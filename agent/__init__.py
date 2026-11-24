@@ -1,5 +1,46 @@
 # MimirAether - Agent Core
 
+
+# ── T102 护栏（2026-11-24）· agent/ 下模块「脚本式直跑」⇒ rc=2 ──────────────
+def refuse_script_style_entry() -> None:
+    """检测「脚本式直跑 agent/ 下的模块」，命中即 rc=2 + 提示（T102）。
+
+    判据（可跑 · 两向）：
+      * 脚本式 = ``sys.modules['__main__'].__spec__ is None``（入口按**文件路径**
+        执行，如 ``python agent/xxx.py``）；
+      * 受支持入口放行：``python -m agent.xxx`` / pytest / ``python gateway/run.py``
+        —— 其 ``__spec__`` 非 None，或入口文件不在本包目录内。
+
+    为什么要有：直跑 agent/ 模块会绕过 gateway 的 run context（trace_id /
+    trigger_source）、配置真源与预算解析，产出的读数与活体不同源 —— 看起来像
+    「量具坏了」，实际是「拿了个影子入口」。
+    """
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    main = _sys.modules.get("__main__")
+    if main is None or getattr(main, "__spec__", None) is not None:
+        return
+    entry = getattr(main, "__file__", "") or ""
+    if not entry:
+        return
+    try:
+        entry_path = _Path(entry).resolve()
+        pkg_dir = _Path(__file__).resolve().parent
+    except Exception:  # pragma: no cover - 护栏不得阻断正常导入
+        return
+    if entry_path.parent == pkg_dir and entry_path.name != "__init__.py":
+        _sys.stderr.write(
+            "[GUARD-T102] 禁止脚本式直跑 agent/ 模块：%s\n"
+            "  改用受支持入口：python -m agent.%s（或服务入口 python gateway/run.py）\n"
+            "  直跑会绕过 run context / 配置真源 / 预算解析 ⇒ 读数与活体不同源。rc=2\n"
+            % (entry_path.name, entry_path.stem)
+        )
+        raise SystemExit(2)
+
+
+refuse_script_style_entry()
+
 from .core_loop import MimirAetherAgent, Message, MessageRole, ToolResult, IterationBudget
 from .exec_mixin import ToolRegistry  # d4 split: compat layer moved out of core_loop
 from .turn_loop import TurnManager, Turn, TurnStatus

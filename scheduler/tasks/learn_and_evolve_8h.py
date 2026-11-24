@@ -72,9 +72,33 @@ def load_state():
     return {"index": 0, "evolved": [], "start_time": datetime.now().isoformat()}
 
 def save_state(state):
+    """原子落盘 8h 状态（T102 · 2026-11-24）。
+
+    原实现 ``state_file.write_text(json.dumps(state, indent=2))`` 无原子性：
+    写入中途被杀（cron SIGTERM / OOM / 断电）就留**半截 JSON**，下次
+    ``load_state()`` 的 ``json.loads`` 直接抛 ⇒ 8h 进度归零且无痕。
+
+    修法：同目录 ``.tmp`` + ``os.replace``（POSIX 原子）。tmp 必须与目标
+    **同目录**——跨挂载点 ``os.replace`` 会 EXDEV 失败，故禁用系统临时目录。
+    失败不吞：清掉 tmp 后原样上抛（写失败要出声）。
+    """
     LEARNINGS_DIR.mkdir(parents=True, exist_ok=True)
     state_file = LEARNINGS_DIR / "learn_evolve_8h_state.json"
-    state_file.write_text(json.dumps(state, indent=2))
+    tmp_file = state_file.with_name(state_file.name + ".tmp")
+    payload = json.dumps(state, indent=2)
+    try:
+        with open(tmp_file, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_file, state_file)
+    except Exception:
+        try:
+            if tmp_file.exists():
+                tmp_file.unlink()
+        except OSError:
+            pass
+        raise
 
 def call_deepseek(prompt, max_tokens=2000):
     """调用DeepSeek API生成代码"""
@@ -245,11 +269,23 @@ def save_evolution_log(topic, status, file_path):
                         _quarantine_corrupt_log()
                         legacy = []
                     if legacy:
-                        with open(EVOLUTION_LOG, "w", encoding="utf-8") as fh:
-                            for rec in legacy:
-                                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                            fh.flush()
-                            os.fsync(fh.fileno())
+                        # T102 同族：迁移改写也走「同目录 tmp + os.replace」，
+                        # 否则迁移中途被杀 ⇒ 进化日志半截、旧记录永久损。
+                        mig_tmp = EVOLUTION_LOG.with_name(EVOLUTION_LOG.name + ".mig.tmp")
+                        try:
+                            with open(mig_tmp, "w", encoding="utf-8") as fh:
+                                for rec in legacy:
+                                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                                fh.flush()
+                                os.fsync(fh.fileno())
+                            os.replace(mig_tmp, EVOLUTION_LOG)
+                        except Exception:
+                            try:
+                                if mig_tmp.exists():
+                                    mig_tmp.unlink()
+                            except OSError:
+                                pass
+                            raise
                 elif head and head != "{":
                     # 非 JSONL 也非旧数组 = 损坏件 ⇒ 隔离改名留盘再从空档起。
                     # 盲追加进垃圾件会把新记录永久埋进不可解析文件，故写前查头。
