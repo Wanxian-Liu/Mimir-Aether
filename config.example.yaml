@@ -23,6 +23,7 @@ agent:
     medium: 40
     long: 90
 
-# E2 句柄化（2026-08-19 · Loki 审计 P1-D——env 单一来源同步）
-tools:
-  artifact_handle_threshold_kb: 30  # 大文件句柄化阈值（>30KB 返回引用）——0=关闭
+# E2 句柄化（2026-08-19 · Loki 审计 P1-D）：阈值真源 = env MIMIR_ARTIFACT_HANDLE_THRESHOLD_KB
+# 消费方 tools/file_tools.py。历史教训（B1-F5 / T107-①）：本文件曾被 install.sh cp 成
+# $MIMIR_HOME/config.yaml 后把同名的 tools.* 死键带回运行时——全仓零读者、却看着像可调旋钮。
+# 铁律：句柄化阈值只许走 env；禁在本模板新增该键（回归闸 gates/verify_config_source.py A9）。
