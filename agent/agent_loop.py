@@ -395,7 +395,13 @@ class MimirAgentLoop:
 
         try:
             from agent.execution_pipeline import start_execution_pipeline
-            start_execution_pipeline(task_name=user_task or self.task_id, session_id=self.task_id)
+            # T98：带上本次 run 的模型（含 override）——session_start 入参优先，
+            # 否则 override run 的轨迹会记成 config 默认值（归因失真）。
+            start_execution_pipeline(
+                task_name=user_task or self.task_id,
+                session_id=self.task_id,
+                model=getattr(self, "model", "") or "",
+            )
         except Exception as exc:
                 logger.warning("[%s] _close_pipeline error: %s", self.task_id[:8], exc)
 

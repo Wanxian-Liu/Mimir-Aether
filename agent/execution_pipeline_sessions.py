@@ -53,7 +53,15 @@ def start_execution_pipeline(
     task_name: str = "",
     session_id: str = "",
     enable_quality: bool = True,
+    model: str = "",
 ) -> ExecutionRecorder:
+    """开一个执行管线会话。
+
+    ``model``（T98 · 第四轮 §五裁定）：本次 run 实际使用的模型（含 override）。
+    非空即 ``session_start`` 行 ``model``/``model_source="session_start"`` 的最高
+    优先来源——override 场景下不再回落到 ``config.yaml`` 默认值（原失真）。
+    缺省空串 ⇒ 行为与改动前完全一致（config → env → 哨兵）。
+    """
     sid = session_id or uuid.uuid4().hex[:12]
     with _session_lock:
         existing = _sessions.get(sid)
@@ -63,7 +71,7 @@ def start_execution_pipeline(
 
         use_quality = enable_quality and tool_quality_enabled()
         quality_mgr = ToolQualityManager(enable_persistence=True) if use_quality else None
-        recorder = ExecutionRecorder(task_name=task_name, session_id=sid)
+        recorder = ExecutionRecorder(task_name=task_name, session_id=sid, model=model)
         _sessions[sid] = _PipelineSession(
             recorder=recorder,
             quality_mgr=quality_mgr,

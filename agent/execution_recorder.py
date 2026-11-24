@@ -41,30 +41,70 @@ def _today_dir() -> Path:
 
 # ── Run provenance (X2-a 同源) ──────────────────────────────────────────────
 
-def _resolve_model_name() -> str:
-    """当前模型名（坑三 F1 根治：session_start 自带 model）。
+# T98（第四轮 §五裁定）：归因链补 ``model_source`` 来源字段——``model`` 说"用了谁"，
+# ``model_source`` 说"这个值是怎么来的"；缺来源字段时，override 场景无法区分
+# 「本次真用了 override」与「记录的是 config 默认值」（原失真即此：只有一个值，
+# 无来源，无法证伪）。
+MODEL_SOURCE_SESSION_START = "session_start"   # 调用方显式传入（含 override）——优先级最高
+MODEL_SOURCE_CONFIG = "config_default"         # config.yaml model.default（与 last_context_usage.json 同源）
+MODEL_SOURCE_ENV = "env"                       # MIMIR_MODEL（子进程 / 无 config 的 runner）
+MODEL_SOURCE_SENTINEL = "sentinel"             # 两源皆空 ⇒ model="unknown"（不写空串）
 
-    与 ``last_context_usage.json`` **同源** —— ``context_usage_snapshot``
-    的 ``_config_default_model()`` 读同一处 ``config.yaml`` 的 ``model.default``，
-    使两条流可直接比对（验收判据：两值相等）。兜底 ``MIMIR_MODEL``；
-    两条来源皆空时返回哨兵 ``"unknown"`` —— **不返回空串**（见下方注释）。
+MODEL_SOURCES = (
+    MODEL_SOURCE_SESSION_START,
+    MODEL_SOURCE_CONFIG,
+    MODEL_SOURCE_ENV,
+    MODEL_SOURCE_SENTINEL,
+)
+
+
+def _resolve_model_with_source(session_model: str = "") -> tuple:
+    """本次 run 的 ``(model, model_source)``。
+
+    **T98 裁定：session_start 入参优先，运行时登记值不立项。** 调用方（agent 循环 /
+    pipeline）开 session 时若已知本次 run 的模型（尤其 override），直接传入——
+    入参非空即最高优先，不再读 config（override 场景下 config 默认值本来就是错的
+    值，读它 = 归因失真）。
+
+    退化链（config 分支与 ``last_context_usage.json`` 同源，验收判据：两值相等）：
+    1. ``session_model`` 非空 ⇒ ``(值, "session_start")``
+    2. ``config.yaml`` 的 ``model.default`` ⇒ ``(值, "config_default")``
+    3. ``MIMIR_MODEL`` ⇒ ``(值, "env")``
+    4. 皆空 ⇒ ``("unknown", "sentinel")`` —— **不返回空串**（见下方注释）
 
     Best-effort：任何异常都不阻断轨迹落盘。
     """
+    explicit = (session_model or "").strip()
+    if explicit:
+        return explicit, MODEL_SOURCE_SESSION_START
+
     value = ""
     try:
         from agent.context_usage_snapshot import _config_default_model
         value = str(_config_default_model() or "").strip()
     except Exception:  # pragma: no cover - 归因不得阻断记录
         value = ""
-    if not value:
-        value = (os.getenv("MIMIR_MODEL") or "").strip()
-    # F1 判据是「session_start 自带**非空** model」：两条来源都取不到时写哨兵，
-    # 不写空串。空串 = 字段在但无信息 ⇒ 归因链静默断掉（下游按 model join 时
-    # 只会看到空白，无法区分「没记录」与「记录了但为空」）。2026-09-13 CI 实证：
-    # 无 config.yaml 且无 MIMIR_MODEL 的 runner 上写 ''，而本地因进程内
-    # MIMIR_MODEL 假绿 —— 与「字段在、信息不在」同型，故双修（产品 + 测试）。
-    return value or "unknown"
+    if value:
+        return value, MODEL_SOURCE_CONFIG
+    env_value = (os.getenv("MIMIR_MODEL") or "").strip()
+    if env_value:
+        return env_value, MODEL_SOURCE_ENV
+    # 两层来源都取不到 ⇒ 写哨兵，不写空串。空串 = 字段在但无信息 ⇒ 归因链静默断掉
+    # （下游按 model join 时只会看到空白，无法区分「没记录」与「记录了但为空」）。
+    # 2026-09-13 CI 实证：无 config.yaml 且无 MIMIR_MODEL 的 runner 上写 ''，而本地
+    # 因进程内 MIMIR_MODEL 假绿 —— 与「字段在、信息不在」同型，故双修（产品 + 测试）。
+    # T98 后哨兵命中率可量：``model_source == "sentinel"`` 的占比即「归因无信息」占比
+    # （第四轮 §五：F1 判据降级为「来源字段齐 + 哨兵命中率」）。
+    return "unknown", MODEL_SOURCE_SENTINEL
+
+
+def _resolve_model_name(session_model: str = "") -> str:
+    """当前模型名（保留既有名字 + 可选入参，值域与来源判定同处一处）。
+
+    原实现（坑三 F1 根治）只读 config/env；T98 起透传 ``session_model`` 到
+    :func:`_resolve_model_with_source` —— 一份逻辑两个出口，避免两处漂移。
+    """
+    return _resolve_model_with_source(session_model)[0]
 
 
 def _trajectory_id_used(session_id: str) -> bool:
@@ -100,7 +140,7 @@ def _unique_session_id(base: str) -> str:
     return "%s-%s" % (base, uuid.uuid4().hex[:12])
 
 
-def _resolve_provenance() -> Dict[str, str]:
+def _resolve_provenance(session_model: str = "") -> Dict[str, str]:
     """``trace_id`` / ``trigger_source`` / ``agent_id`` for the session_start line.
 
     Same provenance **source** as X2-a (``agent/run_context.py``), reached through
@@ -159,11 +199,13 @@ def _resolve_provenance() -> Dict[str, str]:
     if not agent_id_value:
         agent_id_value = (os.getenv("MIMIR_AGENT_ID") or "").strip()
 
+    model_value, model_source = _resolve_model_with_source(session_model)
     return {
         "trace_id": trace_id,
         "trigger_source": trigger_source,
         "agent_id": agent_id_value,
-        "model": _resolve_model_name(),
+        "model": model_value,
+        "model_source": model_source,
     }
 
 
@@ -231,7 +273,7 @@ class ExecutionRecorder:
     The JSONL file can then be fed to the analysis pipeline.
     """
 
-    def __init__(self, task_name: str = "", session_id: str = ""):
+    def __init__(self, task_name: str = "", session_id: str = "", model: str = ""):
         self._task_name = task_name or "unnamed"
         # F4 根治（四方裁决 2026-09-13 · 窗口项 5）：调用方传入的 id 可能
         # 跨会话复用（agent_loop 传 self.task_id），导致同一 raw id 落在多个
@@ -251,7 +293,9 @@ class ExecutionRecorder:
         # Fresh session file (avoid appending to stale trajectories on session reuse)
         # 坑三支持（Hermes 开工令 · X2-a 同源）: session_start 自带归因字段，
         # 使 HF v2 数据管线可直接消费每个会话文件，无需 join。
-        _prov = _resolve_provenance()
+        # T98：``model`` = 本次 run 的模型（含 override）——非空即最高优先来源，
+        # 并同时落 ``model_source`` 说明该值从哪来（第四轮 §五裁定）。
+        _prov = _resolve_provenance(model)
         with open(self._file_path, "w", encoding="utf-8") as f:
             f.write(
                 json.dumps(
@@ -264,6 +308,7 @@ class ExecutionRecorder:
                         "trigger_source": _prov["trigger_source"],
                         "agent_id": _prov["agent_id"],
                         "model": _prov.get("model", ""),
+                        "model_source": _prov.get("model_source", ""),
                     },
                     ensure_ascii=False,
                 )
