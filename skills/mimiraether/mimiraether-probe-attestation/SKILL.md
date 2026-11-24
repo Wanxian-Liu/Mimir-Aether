@@ -5,6 +5,28 @@ description: RS17 探针自证闸——凡声明类结论（未生效/为 0/缺�
 
 # 探针自证闸（Probe Attestation Gate · RS17）
 
+## 同类第 31 种死法：**同一命令差一个旗标——rc 相同，语义相反**（2026-11-24 实测 · T107-② 白名单验收）
+
+**症状**：审计与我都用 `git -C <repo> check-ignore -v <path>` 当判据，读数 rc 恒 `0`——**放行件与未放行件同一个 rc**。差别只在输出里有没有 `!` 前缀：
+
+```
+$ git check-ignore -v scripts/verify_before_report_guard.py     # 已放行
+.gitignore:258:!scripts/verify_before_report_guard.py    rc=0
+$ git check-ignore -v scripts/zz_not_allowlisted.py             # 未放行
+.gitignore:18:scripts/*                                  rc=0
+```
+
+⇒ 「rc=0」被读成「被拦」，于是审计结论「两守卫仍被 .gitignore 拦」在盘面上**永远成立**，修与不修一个读数。**这就是闸门恒不生效的第三种指纹：判据命令本身没有判别力。**
+
+**同族第二坑**：`check-ignore` **对不存在的路径也返回匹配**——`~/.mimiraether/scripts/verify_before_report_guard.py` 实际不存在，`check-ignore -v` 照样报 `.gitignore:18:scripts/*`。「文件不存在」被读成「文件被忽略」，负结论直接假阳。
+
+**判据（三条）**：
+1. **rc 必须有判别力**：忽略判定一律 `check-ignore -q`（忽略 ⇒ rc=0；不忽略 ⇒ rc=1）。`-v` 只用于**看是哪条规则命中**，不用于判定。
+2. **正负控成对**：正控 = 已放行件 `-q` 应 rc=1；负控 = 同目录未放行件 `-q` 应 rc=0。两组读数并列，才是「有界放行 ≠ 放宽整目录」的证据。
+3. **存在性单独测**：`test -e <path>` 与 `check-ignore` 分开报——放行声明（`!scripts/x.py`）**不等于**文件已存在；否则会把「声明」读成「实物」。
+
+**可复用问句**：这条判据，把**被测对象换成反例**再跑一次，读数会变吗？不变 ⇒ 它不是判据，是常量。
+
 ## 同类第 23 种死法：**口径不同源——分母与命中各用一把尺子**（2026-11-13 实测 · T53-P3 子代理清单验收）
 
 **症状**：子代理报「仓面命中 352 / 分母 1170」，我复跑同命令得 **562**；三方都不是算错，是**口径未闭合**：
