@@ -1748,7 +1748,9 @@ def _truncate_content(content: str, filename: str, max_chars: int = CONTEXT_FILE
 def load_soul_md() -> Optional[str]:
     """从MIMIRAETHER_HOME加载SOUL.md内容（Hermès兼容）"""
     try:
-        from agent.mimir_constants import get_mimir_home
+        # T110: 单一真源——走仓库根 mimir_constants；agent.mimir_constants 是遗留解析器
+        # （只认 MIMIR_HOME/~/.mimir），接线即把 SOUL 指错家（见 scripts/smoke_mimir_home.sh §4）
+        from mimir_constants import get_mimir_home
         soul_path = get_mimir_home() / "SOUL.md"
     except Exception as e:
         logger.debug("Could not get MimirAether home for SOUL.md: %s", e)
