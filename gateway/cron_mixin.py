@@ -240,7 +240,9 @@ class CronMixin:
             enabled_toolsets = sorted(_get_platform_tools(user_config, platform_key))
 
             pr = self._provider_routing
-            max_iterations = int(os.getenv("HERMES_MAX_ITERATIONS", "90"))
+            # T100: 真源 = config.yaml agent.max_iterations；env 键 deprecated（仅回落）。
+            from mimir_constants import resolve_max_iterations as _resolve_max_iterations
+            max_iterations = _resolve_max_iterations(caller="gateway.cron_mixin").value
             reasoning_config = self._load_reasoning_config()
             self._reasoning_config = reasoning_config
             self._service_tier = self._load_service_tier()

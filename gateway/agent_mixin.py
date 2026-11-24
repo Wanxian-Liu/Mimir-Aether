@@ -1017,8 +1017,12 @@ class AgentMixin:
                 # (concurrency-safe). Keep os.environ as fallback for CLI/cron.
                 os.environ["HERMES_SESSION_KEY"] = session_key or ""
 
-                # Read from env var or use default (same as CLI)
-                max_iterations = int(os.getenv("HERMES_MAX_ITERATIONS", "90"))
+                # T100: turn 预算真源 = config.yaml 的 agent.max_iterations；
+                # env HERMES_MAX_ITERATIONS 已 deprecated（仅 config 缺键时回落 + 出声）。
+                from mimir_constants import resolve_max_iterations as _resolve_max_iterations
+                max_iterations = _resolve_max_iterations(
+                    caller="gateway.agent_mixin"
+                ).value
             
                 # Map platform enum to the platform hint key the agent understands.
                 # Platform.LOCAL ("local") maps to "cli"; others pass through as-is.

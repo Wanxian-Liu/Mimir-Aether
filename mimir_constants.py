@@ -3,6 +3,7 @@
 import os
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 # Default when no env override (runtime data root; separate from git clone)
 _DEFAULT_MIMIR_HOME = Path.home() / ".mimiraether"
@@ -408,6 +409,155 @@ def load_config_section(section: str, *, caller: str = "config"):
     if doc is not None and isinstance(doc.get(section), dict):
         return doc.get(section), str(primary)
     return {}, str(primary)
+
+# ── turn 预算真源（T100 · 2026-11-24 · 第四轮执行单 §五）──────────────────
+#
+# 裁决原文：真源为 ``config.yaml`` 的结构化键 ``agent.max_iterations``；环境变量
+# 裸键降 **deprecated**；**不复用** ``delegation.max_iterations``（=50，一个键
+# 兼管主循环与子代理 = 语义耦合）；默认值须等于现行为等价值，A/B 对拍行为零变化。
+#
+# 解析顺序（:func:`resolve_max_iterations`，返回值带 **value + source** 双字段）：
+#   ① ``explicit``（调用方显式入参，如 ``mimir chat --max-turns``）
+#   ② config.yaml ``agent.max_iterations``              ← 唯一真源
+#   ③ config.yaml 旧键 ``agent.max_turns`` / 顶层 ``max_turns`` /
+#      顶层 ``max_iterations``（兼容读 · **出声**，禁静默）
+#   ④ 环境裸键 ``MAX_ITERATIONS`` / ``HERMES_MAX_ITERATIONS`` /
+#      ``MIMIRAETHER_MAX_ITERATIONS``（**deprecated** · 出声；仅 ②③ 皆缺时生效）
+#   ⑤ 明示默认 :data:`MAX_ITERATIONS_DEFAULT`（= 90 · 出声）
+#
+# 「默认值 == 现行为等价值」的依据（改动前实读）：``gateway/agent_mixin.py`` 读
+# ``int(os.getenv("HERMES_MAX_ITERATIONS", "90"))``，生产 ``.env`` 裸键
+# ``MAX_ITERATIONS=90`` ⇒ 生效值 90。两向判据 +
+# 「值对但来源错」防护见 ``tests/test_t100_max_iterations_source.py``。
+
+MAX_ITERATIONS_DEFAULT = 90
+
+# deprecated 环境裸键（顺序即回落优先级；仍是**兼容读**，不静默丢弃）
+DEPRECATED_MAX_ITERATIONS_ENV_KEYS = (
+    "MAX_ITERATIONS",
+    "HERMES_MAX_ITERATIONS",
+    "MIMIRAETHER_MAX_ITERATIONS",
+)
+
+_MAX_ITER_WARNED: set = set()
+
+
+class ResolvedMaxIterations(NamedTuple):
+    """turn 预算解析结果：生效值 + 来源（禁只报值——「值对但来源错」是假绿）。"""
+
+    value: int
+    source: str
+    detail: str
+
+    def receipt(self) -> str:
+        return "value=%d source=%s (%s)" % (self.value, self.source, self.detail)
+
+
+def _warn_max_iterations(dedupe_key, message: str) -> None:
+    """出声一次（每 dedupe_key 一次），走 stderr——禁静默降级。"""
+    if dedupe_key in _MAX_ITER_WARNED:
+        return
+    _MAX_ITER_WARNED.add(dedupe_key)
+    print("[max-iterations-source] " + message, file=sys.stderr)
+
+
+def _coerce_max_iterations(raw):
+    """正整数归一；非法/非正 → None（调用方据此出声并降级）。"""
+    if isinstance(raw, bool):
+        return None
+    try:
+        val = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+    return val if val > 0 else None
+
+
+def resolve_max_iterations(explicit=None, *, caller: str = "config") -> ResolvedMaxIterations:
+    """解析主循环 turn 上限 → :class:`ResolvedMaxIterations`（value · source · detail）。
+
+    T100 单源：``config.yaml::agent.max_iterations`` 为真源；环境裸键降 deprecated
+    （仅回落 + 出声）；不复用 ``delegation.max_iterations``。
+    """
+    if explicit is not None:
+        val = _coerce_max_iterations(explicit)
+        if val is not None:
+            return ResolvedMaxIterations(val, "explicit", "%s:max-turns-arg" % caller)
+        _warn_max_iterations(
+            ("explicit", caller),
+            "%s: 显式入参 max_turns=%r 非正整数 ⇒ 忽略，继续按真源解析" % (caller, explicit),
+        )
+
+    primary = get_config_path()
+    agent_cfg, cfg_source = load_config_section("agent", caller=caller)
+
+    # ② 唯一真源 agent.max_iterations（③ 旧键 agent.max_turns 兼容读）
+    if isinstance(agent_cfg, dict):
+        for key in ("max_iterations", "max_turns"):
+            if key not in agent_cfg:
+                continue
+            val = _coerce_max_iterations(agent_cfg[key])
+            if val is None:
+                _warn_max_iterations(
+                    ("cfg-bad", key, str(primary)),
+                    "config %s: agent.%s=%r 非正整数 ⇒ 跳过该键" % (cfg_source, key, agent_cfg[key]),
+                )
+                continue
+            if key == "max_turns":
+                _warn_max_iterations(
+                    ("legacy-agent-max_turns", str(cfg_source)),
+                    "config %s: agent.max_turns 已 deprecated ⇒ 请改 agent.max_iterations（T100）" % cfg_source,
+                )
+                return ResolvedMaxIterations(val, "config.yaml:agent.max_turns(deprecated)", str(cfg_source))
+            return ResolvedMaxIterations(val, "config.yaml:agent.max_iterations", str(cfg_source))
+
+    # ③ 顶层旧键（chat_runner 旧读法兼容；只在 agent 段缺时生效）
+    docs = [(primary, _read_yaml_doc(primary))]
+    docs += [(legacy, _read_yaml_doc(legacy)) for legacy in get_legacy_repo_config_paths()]
+    for doc_path, doc in docs:
+        if not isinstance(doc, dict):
+            continue
+        for key in ("max_turns", "max_iterations"):
+            if key not in doc:
+                continue
+            val = _coerce_max_iterations(doc[key])
+            if val is None:
+                continue
+            _warn_max_iterations(
+                ("legacy-toplevel", key, str(doc_path)),
+                "config %s: 顶层 %s 已 deprecated ⇒ 请移入 agent.max_iterations（T100）" % (doc_path, key),
+            )
+            return ResolvedMaxIterations(val, "config.yaml:%s(deprecated,toplevel)" % key, str(doc_path))
+
+    # ④ 环境裸键（deprecated · 只在 config 无该键时生效）
+    for env_key in DEPRECATED_MAX_ITERATIONS_ENV_KEYS:
+        raw = os.getenv(env_key, "").strip()
+        if not raw:
+            continue
+        val = _coerce_max_iterations(raw)
+        if val is None:
+            _warn_max_iterations(
+                ("env-bad", env_key),
+                "%s: 环境变量 %s=%r 非正整数 ⇒ 跳过" % (caller, env_key, raw),
+            )
+            continue
+        _warn_max_iterations(
+            ("env-used", env_key),
+            "%s: 环境变量 %s=%d 已 deprecated（真源 = %s 的 agent.max_iterations）；"
+            "本值仅在 config 缺该键时生效" % (caller, env_key, val, primary),
+        )
+        return ResolvedMaxIterations(
+            val, "env:%s(deprecated)" % env_key, "config 缺 agent.max_iterations ⇒ 回落"
+        )
+
+    # ⑤ 明示默认（= 改动前现行为等价值）
+    _warn_max_iterations(
+        ("default", caller),
+        "%s: config 与 deprecated env 均无 turn 预算 ⇒ 用明示默认 %d（请写 %s 的 agent.max_iterations）"
+        % (caller, MAX_ITERATIONS_DEFAULT, primary),
+    )
+    return ResolvedMaxIterations(
+        MAX_ITERATIONS_DEFAULT, "default", "no-config-key no-env; %s" % primary
+    )
 
 
 def get_skills_dir() -> Path:

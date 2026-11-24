@@ -21,21 +21,16 @@ def _resolve_model(args: Any) -> str:
 
 
 def _resolve_max_iterations(args: Any) -> int:
-    max_turns = getattr(args, "max_turns", None)
-    if max_turns is not None:
-        return int(max_turns)
-    try:
-        from mimir_cli.config import load_config
+    """CLI ``--max-turns`` 优先；其余走 T100 单源解析。
 
-        cfg = load_config() or {}
-        agent = cfg.get("agent") or {}
-        if "max_turns" in agent:
-            return int(agent["max_turns"])
-        if "max_turns" in cfg:
-            return int(cfg["max_turns"])
-    except Exception:
-        pass
-    return 90
+    真源 = ``config.yaml`` 的 ``agent.max_iterations``（旧键 ``agent.max_turns`` /
+    环境裸键均降 deprecated，回落时出声）。解析器见 ``mimir_constants``。
+    """
+    from mimir_constants import resolve_max_iterations
+
+    return resolve_max_iterations(
+        getattr(args, "max_turns", None), caller="mimir_cli.chat_runner"
+    ).value
 
 
 def apply_chat_env(args: Any) -> None:

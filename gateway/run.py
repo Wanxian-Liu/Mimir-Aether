@@ -179,8 +179,10 @@ if _config_path.exists():
                     os.environ[_env_map["api_key"]] = _api_key
         _agent_cfg = _cfg.get("agent", {})
         if _agent_cfg and isinstance(_agent_cfg, dict):
-            if "max_turns" in _agent_cfg:
-                os.environ["HERMES_MAX_ITERATIONS"] = str(_agent_cfg["max_turns"])
+            # T100: turn 预算真源 = agent.max_iterations（旧键 max_turns 仅兼容桥接）。
+            _mi = _agent_cfg.get("max_iterations", _agent_cfg.get("max_turns"))
+            if _mi is not None:
+                os.environ["HERMES_MAX_ITERATIONS"] = str(_mi)
             # Bridge agent.gateway_timeout → HERMES_AGENT_TIMEOUT env var.
             # Env var from .env takes precedence (already in os.environ).
             if "gateway_timeout" in _agent_cfg and "HERMES_AGENT_TIMEOUT" not in os.environ:

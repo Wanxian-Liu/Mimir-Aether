@@ -572,7 +572,9 @@ class APIServerAdapter(BasePlatformAdapter):
         user_config = _load_gateway_config()
         enabled_toolsets = sorted(_get_platform_tools(user_config, "api_server"))
 
-        max_iterations = int(os.getenv("MIMIRAETHER_MAX_ITERATIONS", "90"))
+        # T100: 真源 = config.yaml agent.max_iterations；env 键 deprecated（仅回落）。
+        from mimir_constants import resolve_max_iterations as _resolve_max_iterations
+        max_iterations = _resolve_max_iterations(caller="gateway.api_server").value
 
         # Load fallback provider chain so the API server platform has the
         # same fallback behaviour as other platforms.
