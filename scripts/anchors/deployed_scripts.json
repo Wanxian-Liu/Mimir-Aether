@@ -3,7 +3,7 @@
   "anchors": [
     {
       "path": "~/.mimiraether/scripts/wiki_quality_gate_monitor.sh",
-      "sha256": "e7f55488fe2dd2740d44dc86f91415e8178f79cbcaad0cefb627b9b26692971d",
+      "sha256": "1ed843b7c00b9faeb013284e16c64adb59d43f22c08352f7c9babecd955c73b1",
       "why": "wiki 质量门禁的 cron 搬运层：调用 repo 侧 wiki_quality_report.py，并把 sidecar 计数搬进 data/ops/gate_issues.jsonl。被改或改回去 ⇒ 判据/播报/计数三处静默失效，git diff 里看不到。"
     }
   ]
