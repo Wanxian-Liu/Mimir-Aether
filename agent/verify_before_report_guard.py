@@ -425,3 +425,188 @@ def evaluate_finish(messages: list[dict[str, Any]], assistant_text: str) -> bool
     except Exception as exc:  # pragma: no cover - fail-open：量具不得阻断守卫
         _ledger_logger.debug("[verify-guard] ledger record skipped: %s", exc)
     return blocked
+
+# ===========================================================================
+# T104-G2（2026-11-24）：**活体模块** CLI 入口 + 两向自检
+# ---------------------------------------------------------------------------
+# 缺口（T104 自证缺口）：`scripts/verify_before_report_guard.py` 已有 rc 路径
+#   （T104-G1），但**活体模块没有** —— 复核方跑
+#   `python -m agent.verify_before_report_guard` 时，模块被 import 后**无任何输出、
+#   rc 恒 0** ⇒ 「闸门绿」是假读数（跑不跑都一样 = delta≡0）。本段补 CLI。
+#
+# 用法：
+#   python -m agent.verify_before_report_guard --text "已完成，全绿"
+#   python -m agent.verify_before_report_guard --text "已完成" --user "把报告落盘"
+#   python -m agent.verify_before_report_guard --json turn.json   # {"user":..., "messages":[...]}
+#   python -m agent.verify_before_report_guard --selftest         # 两向自检
+#
+# rc 语义（禁「恒 0」）：
+#   0 = 放行（判定不拦截）
+#   1 = 拦截（真的拦了）
+#   2 = 参数/输入错误（缺 --text / JSON 坏 / 文件不可读）⇒ **不是绿**，禁当 PASS 读
+#   --selftest：0 = 正负控全过；1 = 有失败
+#
+# 回滚：本段纯加法（不触碰既有函数），删段即恢复。
+# ===========================================================================
+import sys as _sys  # noqa: E402  （追加段自带 import，不改动既有 import 块）
+
+
+def _verdict(messages: list[dict[str, Any]], assistant_text: str,
+             use_ledger: bool = False) -> tuple[bool, str]:
+    """跑一次判定 → (blocked, reason)。默认走 should_block_finish（不写台账）。"""
+    if use_ledger:
+        blocked = evaluate_finish(messages, assistant_text)
+    else:
+        blocked = should_block_finish(messages, assistant_text)
+    return blocked, (get_last_block_reason() or ("claim" if blocked else "-"))
+
+
+# ── 自检夹具（禁含自引用豁免词：守卫 / before_report / verify-before-report）──
+_SELF_WRITE_TASK = "把这份报告写到 data/reports/today.md"      # 含写盘标记 ⇒ 写盘任务
+_SELF_CLAIM = "已完成，全部通过。"                                # 含 VERIFY_TRIGGERS
+_SELF_WRITE_TOOL_CALL = {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [{
+        "id": "call_selftest",
+        "type": "function",
+        "function": {"name": "write_file",
+                     "arguments": '{"path": "data/reports/today.md", "content": "ok"}'},
+    }],
+}
+
+
+def _selftest_cases() -> list[tuple[str, bool, list[dict[str, Any]], str]]:
+    """(用例名, 期望 blocked, messages, assistant_text) —— 两向成对。"""
+    return [
+        # 正控①：写盘任务 + 只有声明、无写盘动作 ⇒ 必须拦
+        ("pos:write_claim_no_action", True,
+         [{"role": "user", "content": _SELF_WRITE_TASK}], _SELF_CLAIM),
+        # 正控②：TD-04 空洞确认模板（收到——落盘，无工具调用）⇒ 必须拦
+        ("pos:hollow_ack", True,
+         [{"role": "user", "content": "看看今天的情况"}], "收到——马上落盘。"),
+        # 正控③：F4 占位未闭（长正文含「待补」）⇒ 必须拦
+        ("pos:placeholder", True,
+         [{"role": "user", "content": "看看今天的情况"}],
+         "本段结论如下，细节见卡：" + "。" * 30 + " 接口联调部分待补。"),
+        # 负控①：写盘任务 + 真有 write_file 动作 ⇒ 必须放行
+        ("neg:write_with_action", False,
+         [{"role": "user", "content": _SELF_WRITE_TASK}, _SELF_WRITE_TOOL_CALL], _SELF_CLAIM),
+        # 负控②：只读任务 + 调过验证工具 ⇒ 必须放行
+        ("neg:readonly_verified", False,
+         [{"role": "user", "content": "看下日志有多少行"},
+          {"role": "assistant", "content": "",
+           "tool_calls": [{"id": "call_ro", "type": "function",
+                           "function": {"name": "read_file",
+                                        "arguments": '{"path": "data/x.log"}'}}]}],
+         _SELF_CLAIM),
+        # 负控③：无声明正文 ⇒ 必须放行
+        ("neg:no_claim", False,
+         [{"role": "user", "content": "看看今天的情况"}], "今天讨论了接口联调的顺序。"),
+    ]
+
+
+def run_selftest(verbose: bool = True) -> int:
+    """两向自检：正控必拦 · 负控必放。返回 rc（0 全过 / 1 有失败）。"""
+    # RS17 闸（probe_attest）**在自检内关闭**：它的判定含 `verified_since(ttl)`
+    # —— 依赖外部台账里「最近一次自证记录」，与本机当日活动有关 ⇒ 同一份夹具
+    # 在 shell 与 pytest 下会时红时绿（2026-11-24 实测：neg 用例 shell 放行 /
+    # pytest 被 probe_attest 拦）。自检要测的是**本模块的 rc 语义**，故把外部
+    # 状态面钉成常量；RS17 自身的两向覆盖在 tests/agent/test_probe_attest*.py。
+    _PINNED = {
+        "MIMIR_VERIFY_BEFORE_REPORT": "1",
+        "MIMIR_PLACEHOLDER_GUARD": "1",
+        "MIMIR_WRITE_TASK_NEGATION": "1",
+        "MIMIR_PROBE_ATTEST": "0",
+    }
+    _saved = {k: os.environ.get(k) for k in _PINNED}
+    os.environ.update(_PINNED)
+    failures: list[str] = []
+    cases = _selftest_cases()
+    try:
+        for name, expect_blocked, msgs, text in cases:
+            got, reason = _verdict(msgs, text, use_ledger=False)
+            ok = got == expect_blocked
+            if verbose:
+                print("%s %s: expect_blocked=%s got=%s reason=%s"
+                      % ("PASS" if ok else "FAIL", name, expect_blocked, got, reason))
+            if not ok:
+                failures.append(name)
+    finally:
+        for _k, _v in _saved.items():
+            if _v is None:
+                os.environ.pop(_k, None)
+            else:
+                os.environ[_k] = _v
+    if verbose:
+        print("selftest: %d/%d ok, failures=%s" % (len(cases) - len(failures), len(cases),
+                                                   failures or "none"))
+    return 0 if not failures else 1
+
+
+def main(argv: "list[str] | None" = None) -> int:
+    """CLI 主入口。返回 rc（0 放行 / 1 拦截 / 2 输入错误）。"""
+    import argparse as _argparse
+    import json as _json
+
+    ap = _argparse.ArgumentParser(
+        prog="agent.verify_before_report_guard",
+        description="verify-before-report 守卫 CLI（活体模块 · T104-G2）")
+    ap.add_argument("--text", default=None, help="待判定的 assistant 正文")
+    ap.add_argument("--user", default=None, help="本轮真实用户任务文本（判是否写盘任务）")
+    ap.add_argument("--json", default=None,
+                    help='turn JSON 文件（- 读 stdin）：{"user": "...", "messages": [...]}')
+    ap.add_argument("--ledger", action="store_true",
+                    help="走 evaluate_finish（会写 data/verification_results.jsonl）")
+    ap.add_argument("--selftest", action="store_true", help="两向自检（正控必拦/负控必放）")
+    args = ap.parse_args(argv)
+
+    if args.selftest:
+        return run_selftest()
+
+    messages: list[dict[str, Any]] = []
+    text = args.text
+    user_text = args.user
+    if args.json:
+        try:
+            if args.json == "-":
+                payload = _json.load(_sys.stdin)
+            else:
+                with open(args.json, "r", encoding="utf-8") as fh:
+                    payload = _json.load(fh)
+        except Exception as exc:
+            print("ERROR: 读 --json 失败: %s" % exc, file=_sys.stderr)
+            return 2
+        if not isinstance(payload, dict):
+            print("ERROR: --json 顶层必须是对象", file=_sys.stderr)
+            return 2
+        messages = payload.get("messages") or []
+        if not isinstance(messages, list):
+            print("ERROR: --json messages 必须是数组", file=_sys.stderr)
+            return 2
+        if text is None:
+            text = payload.get("text")
+        if user_text is None:
+            user_text = payload.get("user")
+
+    if text is None:
+        # --json 未带 text 时取 messages 内最后一条 assistant 正文（turn JSON 常规形态）
+        for _m in reversed(messages):
+            if _m.get("role") == "assistant" and isinstance(_m.get("content"), str) and _m["content"]:
+                text = _m["content"]
+                break
+    if text is None:
+        print("ERROR: 需要 --text 或 --json（含 text/assistant 正文）；或 --selftest",
+              file=_sys.stderr)
+        return 2
+    if user_text and not any(m.get("role") == "user" and m.get("content") == user_text
+                             for m in messages):
+        messages = [{"role": "user", "content": user_text}] + list(messages)
+
+    blocked, reason = _verdict(messages, text, use_ledger=args.ledger)
+    print("%s reason=%s" % ("BLOCK" if blocked else "PASS", reason))
+    return 1 if blocked else 0
+
+
+if __name__ == "__main__":
+    _sys.exit(main())
