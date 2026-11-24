@@ -50,6 +50,12 @@ from urllib.parse import urlparse
 
 from pydantic import Field
 
+# T106 处③：judge 判据取值位锚定（纯函数模块，见 environments/judge_anchor.py）
+try:
+    from environments.judge_anchor import JUDGE_ANCHOR_BOUNDS, anchor_judge_score
+except ImportError:  # 以脚本方式直接运行本文件时（python environments/web_research_env.py）
+    from judge_anchor import JUDGE_ANCHOR_BOUNDS, anchor_judge_score
+
 # Ensure hermes-agent root is on path
 _repo_root = Path(__file__).resolve().parent.parent
 if str(_repo_root) not in sys.path:
@@ -263,6 +269,10 @@ class WebResearchEnv(HermesAgentBaseEnv):
         self._efficiency_buffer: list[float] = []
         self._diversity_buffer: list[float] = []
 
+        # T106 处③：judge 判据锚定落痕（机械产数器 anchor_judge_score 的计数出口）
+        self._judge_anchor_stats: Dict[str, int] = {"total": 0, "clamped": 0, "fallback": 0}
+        self._last_judge_source: str = "unknown"
+
     # ------------------------------------------------------------------
     # 1. Setup — load dataset
     # ------------------------------------------------------------------
@@ -374,10 +384,16 @@ class WebResearchEnv(HermesAgentBaseEnv):
         cfg = self.config
 
         # ---- Signal 1: Answer correctness (LLM judge) ----------------
-        correctness = await self._llm_judge(
+        # T106 处③：judge 返回值经锚定器收敛后才进 reward（不直通）
+        correctness_raw = await self._llm_judge(
             question=item["question"],
             expected=item["answer"],
             model_answer=final_response,
+        )
+        correctness = anchor_judge_score(
+            correctness_raw,
+            source=self._last_judge_source,
+            stats=self._judge_anchor_stats,
         )
 
         # ---- Signal 2: Web tool usage --------------------------------
@@ -415,7 +431,11 @@ class WebResearchEnv(HermesAgentBaseEnv):
         logger.debug(
             f"Reward breakdown — correctness={correctness:.2f}, "
             f"tool_used={tool_used:.1f}, efficiency={efficiency:.2f}, "
-            f"diversity={diversity:.1f} → total={reward:.3f}"
+            f"diversity={diversity:.1f} → total={reward:.3f} "
+            f"(judge_src={self._last_judge_source}, "
+            f"anchor clamped={self._judge_anchor_stats['clamped']}"
+            f"/fallback={self._judge_anchor_stats['fallback']}"
+            f"/total={self._judge_anchor_stats['total']})"
         )
 
         return reward
@@ -618,6 +638,7 @@ class WebResearchEnv(HermesAgentBaseEnv):
         Falls back to keyword heuristic if LLM call fails.
         """
         if not model_answer or not model_answer.strip():
+            self._last_judge_source = "empty"
             return 0.0
 
         judge_prompt = (
@@ -646,10 +667,12 @@ class WebResearchEnv(HermesAgentBaseEnv):
             text = response.choices[0].message.content if response.choices else ""
             parsed = self._parse_judge_json(text)
             if parsed is not None:
+                self._last_judge_source = "llm"
                 return float(parsed)
         except Exception as e:
             logger.debug(f"LLM judge failed: {e}. Using heuristic.")
 
+        self._last_judge_source = "heuristic"
         return self._heuristic_score(expected, model_answer)
 
     @staticmethod
