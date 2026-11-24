@@ -69,13 +69,49 @@ VERIFICATION_TOOL_PATTERNS = [
 ]
 
 
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+# 疑问 / 否定语境标记（只压「紧邻」这一档，不做全句语义判断）
+_QUESTION_AFTER = ("吗", "么", "嘛")
+_NEG_BEFORE = ("没", "未", "别", "不", "无", "尚未", "还没")
+
+
+def _cjk_pattern_hits(text: str, pattern: str) -> bool:
+    r"""CJK 模式的命中判定：去掉 \b（汉字无词边界语义）+ 紧邻疑问/否定短路。
+
+    为什么需要短路：去掉 \b 后 `成功(?:了|地|完成|提交)` 会命中「成功了吗」这种
+    **疑问句**（旧测试把这条当契约，实际是靠 \b 恰好漏检，不是设计）。
+    这里只压「紧邻」一档：疑问词紧随其后、否定词紧邻其前 ⇒ 不算声称。
+    """
+    pat = pattern.replace("\\b", "")
+    for m in re.finditer(pat, text):
+        after = text[m.end():m.end() + 2]
+        before = text[max(0, m.start() - 3):m.start()]
+        if after[:1] in _QUESTION_AFTER or after[:2] in ("了吗", "了没", "了么"):
+            continue
+        if any(before.endswith(x) for x in _NEG_BEFORE):
+            continue
+        return True
+    return False
+
+
 def has_claim(text: str) -> bool:
-    """检查文本是否包含声称性结论"""
+    r"""检查文本是否包含声称性结论
+
+    2026-11-24（T104-G1）修正：原实现对**全部**模式套 `\b`，而 `\b` 只在
+    \w / 非 \w 之间成立 —— 中文汉字彼此都是 \w，故「这个任务已完成」句中
+    **不命中**，仅句首命中。实测（`--selftest` P1/P4）：闸对中文散文近乎全死角，
+    而 rc 又恒 0 ⇒ 双重假绿。修法：含 CJK 的模式去掉 `\b` 并做紧邻疑问/否定短路；
+    ASCII 模式保留 `\b`（防 undone / prefixfixed 之类子串误报）。
+    """
     if not text:
         return False
     text_lower = text.lower()
     for pattern in CLAIM_PATTERNS:
-        if re.search(pattern, text_lower):
+        if _CJK_RE.search(pattern):
+            if _cjk_pattern_hits(text_lower, pattern):
+                return True
+        elif re.search(pattern, text_lower):
             return True
     return False
 
@@ -190,21 +226,104 @@ def proactive_scan(max_lookback: int = 10) -> dict:
     }
 
 
-if __name__ == "__main__":
-    import sys
+def selftest() -> int:
+    """两向 selftest：正控（该拦的拦 / 该放的放）+ 负控（把判据打桩后必红）。
+
+    为什么要有它（T104-G1）：本脚本此前 CLI **无 rc 路径** —— 恒 exit 0 ⇒
+    AGENTS §8.3 把它当 L1 闸门指名时是**假绿**（判据读 rc 永远 0，闸死不自知）。
+    这里把「闸会拦」与「拦的理由是这条判据」同时证出来：
+    负控专治「闸在，但拦的理由不是我以为的那条」。
+
+    rc: 0 = 全部条目符合预期 / 1 = 有条目红（不藏）
+    """
+    cases = []
+
+    def _case(name: str, expected, actual):
+        ok = expected == actual
+        cases.append((name, expected, actual, ok))
+        print("[%s] %s: expected=%s actual=%s" % ("PASS" if ok else "FAIL", name, expected, actual))
+
+    # ── 正控：该拦的拦、该放的放 ──────────────────────────────────
+    _case("P1 声称+无验证调用 → 拦", True,
+          check_verification("这个任务已完成", [{"tool": "web_search"}])["blocked"])
+    _case("P2 声称+read_file → 放", False,
+          check_verification("这个任务已完成", [{"tool": "read_file"}])["blocked"])
+    _case("P3 无声称 → 放（闸只管声称）", False,
+          check_verification("我先看看文件内容", [{"tool": "web_search"}])["blocked"])
+    _case("P4 声称在句中（CJK 无词边界）→ 拦", True,
+          check_verification("文件已经写盘，所以这事已完成，收工。", [{"tool": "web_search"}])["blocked"])
+
+    _saved_env = os.environ.get("MIMIR_VERIFY_BEFORE_REPORT")
+    os.environ["MIMIR_VERIFY_BEFORE_REPORT"] = "0"
+    try:
+        _case("P5 env gate 关闭 → 放", False, check_verification("已完成", [])["blocked"])
+    finally:
+        if _saved_env is None:
+            os.environ.pop("MIMIR_VERIFY_BEFORE_REPORT", None)
+        else:
+            os.environ["MIMIR_VERIFY_BEFORE_REPORT"] = _saved_env
+
+    # ── 负控：把判据打桩，对应断言必须红 ────────────────────────────
+    global CLAIM_PATTERNS
+    _saved_claims = CLAIM_PATTERNS
+    CLAIM_PATTERNS = []
+    try:
+        _case("N1 声称词表打空 → P1 不再拦（该红）", False,
+              check_verification("这个任务已完成", [{"tool": "web_search"}])["blocked"])
+    finally:
+        CLAIM_PATTERNS = _saved_claims
+
+    _saved_fnv = globals()["has_verification_call"]
+    globals()["has_verification_call"] = lambda *a, **k: False
+    try:
+        _case("N2 验证判据打桩为永假 → P2 转拦（该红）", True,
+              check_verification("这个任务已完成", [{"tool": "read_file"}])["blocked"])
+    finally:
+        globals()["has_verification_call"] = _saved_fnv
+
+    _case("N3 只有 write_file（改性调用不算验证）→ 拦", True,
+          check_verification("已完成", [{"tool": "write_file"}])["blocked"])
+    _case("N4 terminal cat 到非持久化路径 → 不算验证 ⇒ 拦", True,
+          check_verification("已完成", [{"tool": "terminal", "args": "cat /tmp/x.log"}])["blocked"])
+
+    failed = [c for c in cases if not c[3]]
+    print("[SELFTEST] %d/%d pass" % (len(cases) - len(failed), len(cases)))
+    return 0 if not failed else 1
+
+
+def main(argv=None) -> int:
+    """CLI 入口 —— 返回 rc（不再恒 0）。
+
+    rc 语义（T104-G1）：
+      --check    : 0 = 放行 / 1 = 拦（blocked=True）
+      --scan     : 0 = 无未处理失败 / 1 = 有未处理失败
+      --selftest : 0 = 两向全绿 / 1 = 有条目红
+    """
     import argparse
 
     parser = argparse.ArgumentParser(description="验证守卫：检查声称前是否先验证")
     parser.add_argument("--check", help="要检查的文本")
     parser.add_argument("--calls", help="逗号分隔的工具调用列表")
     parser.add_argument("--scan", action="store_true", help="主动扫描模式（检查未处理的验证失败）")
-    args = parser.parse_args()
+    parser.add_argument("--selftest", action="store_true", help="两向自测（正控+负控）")
+    args = parser.parse_args(argv)
+
+    if args.selftest:
+        return selftest()
 
     if args.scan:
         result = proactive_scan()
         print(json.dumps(result, indent=2, ensure_ascii=False))
-    else:
-        text = args.check or "已完成"
-        calls = [{"tool": c.strip()} for c in (args.calls or "").split(",") if c.strip()]
-        result = check_verification(text, calls)
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 1 if result.get("has_unresolved_failures") else 0
+
+    text = args.check or "已完成"
+    calls = [{"tool": c.strip()} for c in (args.calls or "").split(",") if c.strip()]
+    result = check_verification(text, calls)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 1 if result.get("blocked") else 0
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(main())

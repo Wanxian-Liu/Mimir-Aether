@@ -154,22 +154,94 @@ class _FakeDatetime(datetime):
         return cls._frozen
 
 
+_HERMETIC_ATTRS = ("LOG_FILE", "LOG_GLOB", "LOG_DIR", "OUT_DIR", "BASELINE_LOG", "SRC_REPO")
+
+
+def _apply_root(root):
+    """G2：把 slo 的全部路径面指到显式根（不隐式读 ~/）。
+
+    供 `--root` 与夹具复用：根下约定 `logs/`（agent.log*）、`slo/`、
+    `data/context_baseline.jsonl`。
+    """
+    root = os.path.abspath(os.path.expanduser(root))
+    if hasattr(slo, "LOG_DIR"):
+        slo.LOG_DIR = os.path.join(root, "logs")
+    if hasattr(slo, "LOG_FILE"):
+        slo.LOG_FILE = os.path.join(root, "logs", "agent.log")
+    if hasattr(slo, "LOG_GLOB"):
+        slo.LOG_GLOB = os.path.join(root, "logs", "agent.log*")
+    if hasattr(slo, "OUT_DIR"):
+        slo.OUT_DIR = os.path.join(root, "slo")
+    if hasattr(slo, "BASELINE_LOG"):
+        slo.BASELINE_LOG = os.path.join(root, "data", "context_baseline.jsonl")
+    if hasattr(slo, "SRC_REPO"):
+        # 导入期 expanduser("~") 快照 —— 双 HOME 下会指到别处（H1 实测到）
+        slo.SRC_REPO = root
+    return root
+
+
+def hermeticity_probe(tmp):
+    """夹具是否真的「关起门来」——返回 (ok, 越线清单)。
+
+    G2 判据（2026-11-19 审计 · 双 HOME 复现）：路径面任一属性或数据源文件
+    落在 tmp 之外，或 HOME 未注入 tmp，即判非 hermetic。
+    """
+    def _inside(path):
+        ap, tp = os.path.abspath(path), os.path.abspath(tmp)
+        return ap == tp or ap.startswith(tp + os.sep)
+
+    outside = []
+    try:
+        for p in slo._log_source_files():
+            if not _inside(p):
+                outside.append("source=%s" % p)
+    except Exception as exc:  # noqa: BLE001 — 探针自身故障也须出声
+        outside.append("probe_error=%r" % (exc,))
+    for key in _HERMETIC_ATTRS:
+        val = getattr(slo, key, None)
+        if isinstance(val, str) and val and not _inside(val):
+            outside.append("%s=%s" % (key, val))
+    if not _inside(os.path.expanduser("~")):
+        outside.append("HOME=%s" % os.path.expanduser("~"))
+    return (not outside), outside
+
+
 @contextmanager
-def _fixture(files, frozen_now=None):
-    """把 LOG_FILE / LOG_GLOB 指到临时目录，跑完还原（不污染真实读数）。"""
-    saved = (slo.LOG_FILE, slo.LOG_GLOB, slo.datetime)
+def _fixture(files, frozen_now=None, inject_home=True):
+    """把 slo 的**全部路径面**指到临时目录 + 注入临时 HOME，跑完逐键还原。
+
+    旧夹具只换 LOG_FILE / LOG_GLOB —— LOG_DIR / OUT_DIR / BASELINE_LOG 仍是
+    导入期 `expanduser("~")` 的快照，于是同一份夹具在两台 HOME 下读到的兜底面
+    不同 ⇒ 判据读数不可复现（G2 审计：双 HOME 复现）。这里一次换全 + HOME 注入。
+    """
+    saved = {k: getattr(slo, k) for k in _HERMETIC_ATTRS if hasattr(slo, k)}
+    saved_dt = slo.datetime
+    saved_home = os.environ.get("HOME")
     tmp = tempfile.mkdtemp(prefix="slo_parity_")
     try:
         for name, content in files.items():
             Path(tmp, name).write_text(content, encoding="utf-8")
-        slo.LOG_FILE = os.path.join(tmp, "agent.log")
-        slo.LOG_GLOB = os.path.join(tmp, "agent.log*")
+        for sub in ("logs", "slo", "data"):
+            os.makedirs(os.path.join(tmp, sub), exist_ok=True)
+        # 主档在 tmp 根与 logs/ 各放一份（两种读法都覆盖）
+        for sub in ("", "logs"):
+            for name, content in files.items():
+                Path(tmp, sub, name).write_text(content, encoding="utf-8")
+        if inject_home:
+            os.environ["HOME"] = tmp
+        _apply_root(tmp)
         if frozen_now is not None:
             _FakeDatetime._frozen = frozen_now
             slo.datetime = _FakeDatetime
         yield tmp
     finally:
-        slo.LOG_FILE, slo.LOG_GLOB, slo.datetime = saved
+        for key, val in saved.items():
+            setattr(slo, key, val)
+        slo.datetime = saved_dt
+        if saved_home is None:
+            os.environ.pop("HOME", None)
+        else:
+            os.environ["HOME"] = saved_home
 
 
 def probe_same_line_class():
@@ -198,7 +270,8 @@ def selftest():
     # 快照不成立时 ⑤ 会比 ② 多一条 => delta=+1 => 假 DRIFT。修后仍须 rc=0。
     with _fixture({"agent.log": _turn_line(now - timedelta(hours=3))}, now) as _tmp:
         def _inject(_d=_tmp):
-            with open(os.path.join(_d, "agent.log"), "a", encoding="utf-8") as fh:
+            # 注入口 = 当前读路径（LOG_FILE），否则夹具换了根这条负控就是空跑
+            with open(slo.LOG_FILE, "a", encoding="utf-8") as fh:
                 fh.write(_turn_line(now - timedelta(hours=1), tid="cccccccc"))
         rc, a, b, _d = evaluate(7, between=_inject)
     results.append(("抖动负控 两段间插入 1 条 turn 应仍一致 rc=0", 0, rc, (1, 1), (a, b)))
@@ -279,10 +352,29 @@ def selftest():
         rc, a, b, _d = evaluate(7)
     results.append(("边界 窗口内无采样点 应一致 rc=0", 0, rc, (0, 0), (a, b)))
 
-    # 判据存活性：两条正则须命中同一批行
-    n_turn, n_eff, n_both = probe_same_line_class()
+    # 判据存活性：两条正则须命中同一批行。
+    # G2：旧实现读**真实** ~/.mimiraether/logs ⇒ 判据随环境漂移（且 H2 那类双 HOME
+    # 复现下结论相反）。现改为①夹具内断言（可复现）②真实日志只打 [OBS] 观察值。
+    _obs_real = probe_same_line_class()
+    with _fixture({"agent.log": _turn_line(now - timedelta(hours=3))}, now):
+        n_turn, n_eff, n_both = probe_same_line_class()
     same = (n_turn == n_eff == n_both) and n_turn > 0
-    results.append(("判据 两正则同行类", True, same, True, same))
+    results.append(("判据 两正则同行类（夹具内 · 可复现）", True, same, True, same))
+    if _obs_real != (same, same, same):
+        print("[OBS] 真实日志 两正则同行类: TURN=%s EFF=%s BOTH=%s"
+              "（环境依赖观察值，不作判据）" % _obs_real)
+
+    # G2 判据：夹具必须真 hermetic（路径面 + HOME），且负控能抓越线
+    with _fixture({"agent.log": _turn_line(now - timedelta(hours=3))}, now) as _t:
+        h_ok, h_out = hermeticity_probe(_t)
+    results.append(("H1 夹具 hermetic（路径面+HOME 全落 tmp）",
+                    0, 0 if h_ok else 1, (True, []), (h_ok, h_out)))
+
+    with _fixture({"agent.log": _turn_line(now - timedelta(hours=3))}, now,
+                  inject_home=False) as _t2:
+        h_ok2, h_out2 = hermeticity_probe(_t2)
+    results.append(("H2 负控 撤掉 HOME 注入 必报越线",
+                    0, 0 if not h_ok2 else 1, (False,), (h_ok2,)))
 
     ok = True
     for name, want_rc, got_rc, want_n, got_n in results:
@@ -301,6 +393,9 @@ def main(argv):
     for i, a in enumerate(argv):
         if a == "--days" and i + 1 < len(argv):
             days = int(argv[i + 1])
+        if a == "--root" and i + 1 < len(argv):
+            # G2：显式读数根（logs/ 下取 agent.log*），不隐式依赖调用方 HOME
+            print("[口径一致闸] root=%s" % _apply_root(argv[i + 1]))
     rc, n_rolling, n_bucket, detail = evaluate(days)
     if rc == 2:
         print(f"[口径一致闸] rc=2 {detail}")

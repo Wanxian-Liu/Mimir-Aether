@@ -62,9 +62,16 @@ def test_has_claim_success_no_suffix() -> None:
 
 
 def test_has_claim_mixed_text() -> None:
-    """'已完成' as part of longer word '已完成验证' should NOT trigger (no word boundary)."""
+    """句中「已完成」必须命中（T104-G1 修正）。
+
+    旧断言 `is False` 把 `\\b` 的副作用当契约：`\\b` 只在 \\w / 非 \\w 之间成立，
+    汉字彼此都是 \\w ⇒ 中文散文里的声称**几乎全漏检**（仅句首命中），而 CLI 又恒
+    exit 0 ⇒ 闸双重假绿。对照组：疑问句「成功了吗」仍须 False（紧邻疑问短路）。
+    """
     long_text = "让我先读一下文件。已完成验证，盘上数据确认无误。"
-    assert has_claim(long_text) is False
+    assert has_claim(long_text) is True
+    assert has_claim("这个任务已完成") is True
+    assert has_claim("尚未完成") is False
 
 def test_has_claim_standalone_chi_done() -> None:
     """Standalone '已完成' (followed by punctuation/newline) MUST trigger."""
