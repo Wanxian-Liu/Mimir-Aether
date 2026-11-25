@@ -847,10 +847,18 @@ class BasePlatformAdapter(ABC):
             if _rec:
                 self._conn_downtime_pending = _rec
                 logger.warning(
-                    "[%s] [CONN-RECOVERED] 断连 %s–%s（%.1f 分钟）——待补报刘哥",
+                    "[%s] [CONN-RECOVERED] 断连 %s–%s（%.1f 分钟）——转对席信箱补报",
                     getattr(self, "name", "platform"),
                     _rec.get("since_h"), _rec.get("until_h"), _rec.get("minutes") or 0.0,
                 )
+                # P1-1（2026-11-25 第六轮裁决）：补报通路走**对席信箱**（出站 buzz kind=9，
+                # 一行：断连起止 / 时长 / 原因类）——不直发刘哥、不硬写 chat_id；
+                # 原始告警不进刘哥通道。投不出去不得阻断连接（report_recovery 内部已降级）。
+                try:
+                    from gateway.conn_report import report_recovery
+                    report_recovery(_rec)
+                except Exception as _rp_exc:  # 补报不得反噬连接
+                    logger.debug("conn_report 降级: %s", _rp_exc)
         except Exception as _cd_exc:  # 账本异常不得影响连接
             logger.debug("conn_downtime note_up 降级: %s", _cd_exc)
         try:
