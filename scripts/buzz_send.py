@@ -71,6 +71,64 @@ KIND_ENUM = {1: "任务令", 2: "回执", 3: "审计票", 4: "待授权", 5: "�
 # 历史漂移键：出现即视为违规（U2 信封契约）
 FORBIDDEN_PAYLOAD_KEYS = ("subject", "body", "text", "message")
 
+# --- 出站留档（2026-11-25 · 第七轮乙段 ①③）----------------------------------
+# 事故根因（实证）：2026-09 报「发件留档已补」，补丁只落在
+# `~/.mimiraether/scripts/buzz_send.py`（副本），网关实际加载的是本文件，
+# 本文件**没有留档段** ⇒ delivery_ledger.jsonl 的 buzz 通道全史只有 1 行（自测件）。
+# 修法：留档写进「被加载的那份」，且**失败不静默**（stderr WARN，投递不受阻）。
+# 边界：不新增返回键（send() 返回值契约不动），留档状态只走 stderr。
+def _data_home() -> Path:
+    """mimir 数据根（与 _os_home() 相反：这一支要的是 ``.mimiraether`` 本身）。"""
+    try:
+        _root = Path(__file__).resolve().parents[1]
+        if str(_root) not in sys.path:
+            sys.path.insert(0, str(_root))
+        from mimir_constants import get_mimir_home  # type: ignore
+
+        return Path(get_mimir_home())
+    except Exception:
+        return Path.home() / ".mimiraether"
+
+
+def delivery_ledger_path() -> Path:
+    """出站台账路径：env ``MIMIR_DELIVERY_LEDGER`` > ``<mimir home>/data/delivery_ledger.jsonl``。"""
+    override = os.environ.get("MIMIR_DELIVERY_LEDGER")
+    if override:
+        return Path(override)
+    return _data_home() / "data" / "delivery_ledger.jsonl"
+
+
+def record_delivery(to: str, content: str, ticket, channel: str = "buzz") -> dict:
+    """出站留档：把一次**已落盘**的投递记进 delivery_ledger.jsonl。
+
+    返回 {"ok": bool, "path": str, ["error": str]} —— 不抛异常、不改 send() 返回值。
+    失败出口 = stderr 一行 ``WARN:``（网关进程落 journal，CLI 落终端）。
+    """
+    import hashlib as _hashlib
+
+    record = {
+        "ts": time.time(),
+        "channel": channel,
+        "target": to,
+        "sha1_12": _hashlib.sha1(content.encode("utf-8")).hexdigest()[:12],
+        "head80": content[:80],
+        "ticket": ticket,
+        "source": "buzz_send",
+    }
+    path = delivery_ledger_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        return {"ok": True, "path": str(path)}
+    except Exception as exc:  # 留档是旁路，绝不阻断投递
+        print(
+            "WARN: 出站留档失败（投递已完成，台账缺此条）"
+            f"ticket={ticket} to={to} reason={exc}",
+            file=sys.stderr,
+        )
+        return {"ok": False, "path": str(path), "error": str(exc)}
+
 # C 组 C4（2026-09-16）· 双重编码守卫。
 # 历史事故：三箱各有 1 行 `card` 字段里存的是**字面** `\u56db\u65b9…`（已二次转义的 JSON 文本），
 # 机器按字段取路径必然取不到；人读 content 正文却看不出问题（人工链路好、机器链路坏）。
@@ -153,6 +211,8 @@ def send(to: str, content: str, kind: int = 1, card: str | None = None,
     # 单次 write + 换行：POSIX 下 O_APPEND 追加写，不整文件重写（并发安全）
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(line + "\n")
+    # 出站留档（乙段 ①）：写进被加载的那份；失败只 WARN 不阻断（③）
+    record_delivery(to, content, env.get("id"))
     # C4 回写校验：末行必须可解析、且 id 与本次信封一致
     # （防截断 / 编码损坏 / 并发错行；不带此行则「写了」不等于「写对了」）
     with open(path, "rb") as fh:
@@ -195,6 +255,8 @@ def append_envelope(to: str, envelope: dict) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(env, ensure_ascii=False) + "\n")
+    # 出站留档（乙段 ①）：append_envelope 同样记台账
+    record_delivery(to, content, env.get("id"))
     with open(path, "rb") as fh:
         tail = fh.read().splitlines()[-1].decode("utf-8")
     try:
