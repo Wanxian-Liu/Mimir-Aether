@@ -28,6 +28,9 @@ from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
+# P0-1：str(error) 落日志前的截断上限（防超长 body 把 agent.log 撑爆）
+_ERROR_MESSAGE_MAX_CHARS = 200
+
 
 # ============================================================================
 # 错误类型枚举
@@ -82,6 +85,10 @@ class ClassifiedError:
     provider: Optional[str] = None
     model: Optional[str] = None
     message: str = ""
+    # P0-1（2026-11-25 双边裁决）：盘上可查的原始证据。
+    # 分工：分类器**只挂证据、不打日志**；唯一日志出口 = core_loop.py `_model_call_adapter` 的 `_decision` 处。
+    error_type: str = ""            # type(error).__name__ —— 如 ProxyError / SSLError / UnsupportedProtocol
+    error_message: str = ""         # str(error) 前 _ERROR_MESSAGE_MAX_CHARS 字（截断，防日志爆量）
     error_context: Dict[str, Any] = field(default_factory=dict)
     
     # 恢复动作提示
@@ -335,6 +342,9 @@ def classify_api_error(
             "provider": provider,
             "model": model,
             "message": _extract_message(error, body),
+            # P0-1：证据随结果对象走 —— 所有出口（含第 7 层 unknown）自然带出
+            "error_type": error_type,
+            "error_message": (str(error) or "")[:_ERROR_MESSAGE_MAX_CHARS],
         }
         defaults.update(overrides)
         return ClassifiedError(**defaults)

@@ -757,10 +757,19 @@ class MimirAgentLoop:
             api_elapsed = _time.monotonic() - api_start
 
             if not response:
+                # P2（2026-11-25 双边裁决）：reason 仍是 empty_response（旧名/判据不动），
+                # 新增 empty_kind 细分：exception=模型调用抛错/超时后被适配器吞成 None；
+                # blank=回了但正文空（见 empty_content 出口）；none=什么都没回。
+                _empty_kind = "none"
+                _mc = getattr(self, "model_call", None)
+                if _mc is not None and getattr(_mc, "last_error_kind", None) == "exception":
+                    _empty_kind = "exception"
+                logger.warning(
+                    "[%s] empty_response empty_kind=%s turn=%d", self.task_id[:8], _empty_kind, turn + 1)
                 raise AgentLoopExit("empty_response", {
                     "messages": messages, "turns_used": turn + 1,
                     "finished_naturally": False, "reasoning_per_turn": reasoning_per_turn,
-                    "tool_errors": tool_errors,
+                    "tool_errors": tool_errors, "empty_kind": _empty_kind,
                 })
 
             # --- Extract response parts (dict, MimirAether-flat, or object) ---

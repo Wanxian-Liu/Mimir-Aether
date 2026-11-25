@@ -954,6 +954,8 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
             _b3_turns = [0]
 
             async def _model_call_adapter(msgs):
+                # P2：每轮清零 —— 空响应归因不能吃上一轮的陈旧标记
+                _model_call_adapter.last_error_kind = None
                 if _b3_policy is not None:
                     try:
                         _b3_turns[0] += 1
@@ -973,8 +975,10 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
                         timeout=3600.0,
                     )
                 except asyncio.TimeoutError:
+                    _model_call_adapter.last_error_kind = "exception"
                     return None
                 except Exception as _e:
+                    _model_call_adapter.last_error_kind = "exception"
                     _err_str = str(_e)
                     _err_lower = _err_str.lower()
                     is_orphan = (
@@ -994,13 +998,8 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
                         _e, provider=self.model.split("/")[0] if "/" in self.model else "",
                         model=self.model,
                     )
-                    logger.debug(
-                        "DecisionRing: %s retryable=%s fallback=%s backoff=%.1fs",
-                        _decision.classified_error.reason.value if _decision.classified_error.reason else "unknown",
-                        _decision.should_retry,
-                        _decision.should_fallback,
-                        _decision.backoff_seconds,
-                    )
+                    # P0-2（2026-11-25 双边裁决）：**唯一日志出口**（下沉为模块级函数，便于探针直调同一条路径）
+                    _log_decision_ring_error(logger, task_id, _decision, _e)
                     await self.handle_error_with_recovery(_e)
                     return None
                 self._compressor_sync_usage_from_llm(_resp, msgs)
@@ -1655,3 +1654,33 @@ def _b3_flush_half_segment(result, messages, task_id, exit_reason, max_turns):
         logger.warning("[B3] 收尾兜底异常（不阻断）: %s", _e)
     return None
 
+
+# ============================================================================
+# P0-2（2026-11-25 双边裁决）：DecisionRing 错误的**唯一日志出口**
+# ============================================================================
+def _log_decision_ring_error(logger, task_id, decision, exc):
+    """把 classify_api_error 挂在结果对象上的证据（error_type / status_code / error_message）
+    落成**一行**日志。第 7 层 unknown 不再静默（由 debug 升 warning）。
+
+    单一出口的理由（裁决问 1）：日志格式只此一处，调用方各自打日志必然分叉。
+    探针直调本函数即可验证同一条生产路径（不复制格式串）。
+    """
+    ce = getattr(decision, "classified_error", None)
+    reason = "unknown"
+    if ce is not None and getattr(ce, "reason", None):
+        reason = getattr(ce.reason, "value", str(ce.reason))
+    log_fn = logger.warning if reason == "unknown" else logger.debug
+    err_type = (getattr(ce, "error_type", "") if ce is not None else "") or type(exc).__name__
+    err_msg = (getattr(ce, "error_message", "") if ce is not None else "") or str(exc)
+    log_fn(
+        "[%s] DecisionRing reason=%s error_type=%s status_code=%s error_msg=%r "
+        "retryable=%s fallback=%s backoff=%.1fs",
+        str(task_id)[:8],
+        reason,
+        err_type,
+        getattr(ce, "status_code", None) if ce is not None else None,
+        (err_msg or "")[:200],
+        getattr(decision, "should_retry", None),
+        getattr(decision, "should_fallback", None),
+        float(getattr(decision, "backoff_seconds", 0.0) or 0.0),
+    )

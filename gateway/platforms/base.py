@@ -839,6 +839,20 @@ class BasePlatformAdapter(ABC):
         self._fatal_error_code = None
         self._fatal_error_message = None
         self._fatal_error_retryable = True
+        # P1-1（2026-11-25 双边裁决问 2）：本域零 token 状态账本——恢复时结账并取回停摆区间。
+        # 补报动作由上层（恢复后第一件事）消费 self._conn_downtime_pending，发不出去不得阻断连接。
+        try:
+            from gateway.conn_downtime import note_up
+            _rec = note_up(getattr(self.platform, "value", str(self.platform)))
+            if _rec:
+                self._conn_downtime_pending = _rec
+                logger.warning(
+                    "[%s] [CONN-RECOVERED] 断连 %s–%s（%.1f 分钟）——待补报刘哥",
+                    getattr(self, "name", "platform"),
+                    _rec.get("since_h"), _rec.get("until_h"), _rec.get("minutes") or 0.0,
+                )
+        except Exception as _cd_exc:  # 账本异常不得影响连接
+            logger.debug("conn_downtime note_up 降级: %s", _cd_exc)
         try:
             from gateway.status import write_runtime_status
             write_runtime_status(platform=self.platform.value, platform_state="connected", error_code=None, error_message=None)
@@ -849,6 +863,11 @@ class BasePlatformAdapter(ABC):
         self._running = False
         if self.has_fatal_error:
             return
+        try:
+            from gateway.conn_downtime import note_down
+            note_down(getattr(self.platform, "value", str(self.platform)))
+        except Exception as _cd_exc:
+            logger.debug("conn_downtime note_down 降级: %s", _cd_exc)
         try:
             from gateway.status import write_runtime_status
             write_runtime_status(platform=self.platform.value, platform_state="disconnected", error_code=None, error_message=None)

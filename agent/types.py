@@ -158,6 +158,8 @@ class AgentLoopResult:
     tool_errors: List[AgentLoopToolError] = field(default_factory=list)
     interrupted: bool = False
     exit_reason: str = ""  # 2026-08-25 修复卡改动3：退出原因（api_failure/empty_response/format_error/no_choices/max_turns/natural/empty_content/verify_exhausted）——供 core_loop 区分"异常退出不得重发旧回复"
+    # P2（2026-11-25 双边裁决）：empty_response 旧名保留，新增语义细分字段（判据不动）
+    empty_kind: str = ""  # exception | blank | none —— 空响应到底是抛错、正文空、还是啥都没回
     # 2026-09-26 P0（复读篇）：**本轮自己的**最终正文，由 agent_loop 显式透传。
     # 契约：非 None ⇒ core_loop 以此为准（空串 ⇒ 明示故障），**禁止**跨轮 reversed() 回捞。
     final_content: "str | None" = None

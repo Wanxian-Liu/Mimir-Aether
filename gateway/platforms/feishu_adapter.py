@@ -44,6 +44,12 @@ logger = logging.getLogger(__name__)
 
 RECONNECT_DELAYS = (2, 5, 10, 30, 60)
 
+# P1-2（2026-11-25 双边裁决）：WS 握手外层看门狗。
+# 根因：lark_oapi 1.6.7 `ws/client.py::_get_conn_url` 的 requests.post 未传 timeout
+#      ⇒ 握手挂死时 Client.start() 永不返回，重连循环永不触发 = 通道静默死亡
+#      （2026-11-24 夜间 13h50m 断连即此形态，靠人撞才发现）。
+WS_CONNECT_WATCHDOG_SECONDS = float(os.environ.get("MIMIR_WS_CONNECT_WATCHDOG_SECONDS", "300"))
+
 
 def _tracked_task(name: str, coro):
     """P0-1: 包装 asyncio Task，确保静默异常被记录。
@@ -714,9 +720,26 @@ class FeishuAdapter(BasePlatformAdapter):
                 continue
             try:
                 self._ws_shutdown.clear()
-                await self._run_blocking_in_daemon_thread(
-                    self._blocking_lark_ws_main
-                )
+                # P1-2：外层看门狗——握手超时不等待线程（Python 线程不可 kill）：
+                # 弃该 daemon 线程，立刻走下一轮重建（新线程 + 新 event loop）。
+                try:
+                    await asyncio.wait_for(
+                        self._run_blocking_in_daemon_thread(self._blocking_lark_ws_main),
+                        timeout=WS_CONNECT_WATCHDOG_SECONDS,
+                    )
+                except asyncio.TimeoutError as _wdt:
+                    self._ws_watchdog_fires = getattr(self, "_ws_watchdog_fires", 0) + 1
+                    logger.warning(
+                        "[%s] [WS-WATCHDOG] connect 超过 %.0fs 未返回"
+                        "（_get_conn_url 无 timeout）——弃线程并重建；累计 %d 次",
+                        self.name, WS_CONNECT_WATCHDOG_SECONDS, self._ws_watchdog_fires,
+                    )
+                    try:
+                        from gateway.conn_downtime import note_down
+                        note_down("feishu", reason="ws_connect_watchdog")
+                    except Exception:
+                        pass
+                    raise TimeoutError(f"ws connect watchdog: {_wdt}") from _wdt
                 breaker.on_success()
                 attempt = 0
             except asyncio.CancelledError:
