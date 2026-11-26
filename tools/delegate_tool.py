@@ -383,17 +383,67 @@ def _build_child_agent(
     effective_provider = override_provider or getattr(parent_agent, "provider", None)
     # NOTE: use getattr for optional parent attrs (Hermes AIAgent vs MimirAetherAgent
     # interface parity) — base_url/providers_* may not exist on all parent types.
-    effective_base_url = override_base_url or getattr(parent_agent, "base_url", None)
+    parent_base_url = getattr(parent_agent, "base_url", None)
+    effective_base_url, base_url_source = _resolve_effective_base_url(
+        delegation_base_url=override_base_url,
+        parent_base_url=parent_base_url,
+        providers_base_url=None,
+        provider=effective_provider,
+    )
+    if not effective_base_url:
+        # B (2026-11-26): delegation 侧未给 base_url 时，逐级回读 config——
+        # providers.<delegation.provider>.base_url，其次 cheap_model.base_url
+        # （仅同 provider）。两处都缺才 raise，且报出三处候选的来源，避免
+        # 「换 provider / 迁移配置就再坏一次」。
+        providers_bu = None
+        cheap_bu = None
+        cheap_prov = None
+        try:
+            from mimir_constants import load_config_section
+
+            if effective_provider:
+                providers_cfg, _p_src = load_config_section(
+                    "providers", caller="tools.delegate_tool.base_url_fallback"
+                )
+                providers_bu = (providers_cfg.get(effective_provider) or {}).get("base_url")
+            routing_cfg, _r_src = load_config_section(
+                "smart_model_routing", caller="tools.delegate_tool.base_url_fallback"
+            )
+            cheap_cfg = (routing_cfg or {}).get("cheap_model") or {}
+            cheap_bu = cheap_cfg.get("base_url")
+            cheap_prov = cheap_cfg.get("provider")
+        except Exception as exc:
+            logger.warning("delegate_task: base_url fallback config read failed: %s", exc)
+
+        effective_base_url, base_url_source = _resolve_effective_base_url(
+            delegation_base_url=None,
+            parent_base_url=parent_base_url,
+            providers_base_url=providers_bu,
+            cheap_model_base_url=cheap_bu,
+            cheap_model_provider=cheap_prov,
+            provider=effective_provider,
+        )
+        if effective_base_url:
+            logger.warning(
+                "delegate_task: base_url resolved via fallback chain — source=%s provider=%s",
+                base_url_source,
+                effective_provider,
+            )
+    if effective_base_url:
+        logger.debug(
+            "delegate_task: base_url source=%s provider=%s", base_url_source, effective_provider
+        )
     if not effective_base_url:
         # Do NOT silently fall back to the provider default URL: child agents
         # would hit the wrong endpoint/model and the failure would look like an
         # unrelated model/provider issue. Make the missing base_url visible.
         raise DelegateBaseUrlMissingError(
-            "delegate_task: no base_url resolved (override_base_url not provided and "
-            f"parent_agent has no base_url; parent type={type(parent_agent).__name__}). "
-            "Child agents would silently fall back to the provider default URL, "
-            "causing model/endpoint mismatch. Configure delegation in config.yaml "
-            "or ensure the parent agent exposes base_url."
+            "delegate_task: no base_url resolved. Tried: delegation.base_url, "
+            f"parent_agent.base_url (type={type(parent_agent).__name__}), "
+            f"providers.{effective_provider}.base_url, "
+            "smart_model_routing.cheap_model.base_url (same-provider only). "
+            "Fix: set providers.<provider>.base_url (e.g. "
+            "https://api.deepseek.com) or delegation.base_url in config.yaml."
         )
     effective_api_key = override_api_key or parent_api_key
     effective_api_mode = override_api_mode or getattr(parent_agent, "api_mode", None)
@@ -1013,6 +1063,51 @@ def _resolve_child_credential_pool(effective_provider: Optional[str], parent_age
             exc,
         )
     return None
+
+
+def _resolve_effective_base_url(
+    *,
+    delegation_base_url,
+    parent_base_url,
+    providers_base_url,
+    cheap_model_base_url=None,
+    cheap_model_provider=None,
+    provider=None,
+):
+    """Resolve the child agent's base_url from an ordered candidate list.
+
+    Returns ``(base_url, source)``; ``(None, "")`` when every candidate is empty.
+    Never raises — the caller decides whether a missing base_url is fatal, which
+    keeps this a pure function with unit-testable positive/negative controls.
+
+    Order (first non-empty wins):
+      1. ``delegation_base_url`` — what ``_resolve_delegation_credentials``
+         already resolved (``delegation.base_url`` or ``providers.<p>.base_url``)
+      2. ``parent_base_url`` — credential inheritance from the parent agent
+      3. ``providers.<provider>.base_url`` read directly — defensive against the
+         resolution path drifting and returning None (B · 2026-11-26)
+      4. ``smart_model_routing.cheap_model.base_url`` — only when the cheap model
+         provider equals the delegation provider (same provider ⇒ same endpoint)
+    """
+    ordered = (
+        ("delegation.base_url|providers.<provider>.base_url", delegation_base_url),
+        ("parent_agent.base_url", parent_base_url),
+        (
+            "providers.%s.base_url" % provider if provider else "providers.<provider>.base_url",
+            providers_base_url,
+        ),
+    )
+    for label, value in ordered:
+        text = str(value or "").strip()
+        if text:
+            return text, label
+
+    cheap_url = str(cheap_model_base_url or "").strip()
+    cheap_prov = str(cheap_model_provider or "").strip()
+    if cheap_url and provider and cheap_prov and cheap_prov == provider:
+        return cheap_url, "smart_model_routing.cheap_model.base_url(provider=%s)" % cheap_prov
+
+    return None, ""
 
 
 def _resolve_delegation_credentials(cfg: dict, parent_agent) -> dict:
