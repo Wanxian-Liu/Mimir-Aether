@@ -50,6 +50,42 @@ RECONNECT_DELAYS = (2, 5, 10, 30, 60)
 #      （2026-11-24 夜间 13h50m 断连即此形态，靠人撞才发现）。
 WS_CONNECT_WATCHDOG_SECONDS = float(os.environ.get("MIMIR_WS_CONNECT_WATCHDOG_SECONDS", "300"))
 
+# P1-2a（2026-11-26 线程泄漏根因修复）：上游 `_get_conn_url` 的 requests.post
+#   未传 timeout ⇒ 握手可永久挂死。这里只给 lark ws 模块的 post 补默认超时
+#   （幂等；不改全局 requests），把「挂死」变成「快速失败」交退避重连处理。
+WS_HANDSHAKE_TIMEOUT_SECONDS = float(os.environ.get("MIMIR_WS_HANDSHAKE_TIMEOUT_SECONDS", "20"))
+# P1-2c：在弃 daemon 线程硬上限——Python 线程不可 kill，只能靠进程重启回收。
+WS_ABANDONED_THREAD_CAP = int(os.environ.get("MIMIR_WS_ABANDONED_THREAD_CAP", "3"))
+
+
+class _RequestsWithTimeout:
+    """给 lark_oapi ws 模块的 requests 加默认 timeout（不动全局 requests）。"""
+
+    def __init__(self, real: Any, timeout: float):
+        self._real = real
+        self._timeout = timeout
+
+    def post(self, *args: Any, **kwargs: Any):
+        kwargs.setdefault("timeout", self._timeout)
+        return self._real.post(*args, **kwargs)
+
+    def __getattr__(self, name: str):
+        return getattr(self._real, name)
+
+
+def _install_lark_handshake_timeout() -> None:
+    """幂等地给 `lark_oapi.ws.client.requests.post` 补默认 timeout。"""
+    try:
+        import lark_oapi.ws.client as _lwc
+
+        cur = _lwc.requests
+        if isinstance(cur, _RequestsWithTimeout):
+            return
+        _lwc.requests = _RequestsWithTimeout(cur, WS_HANDSHAKE_TIMEOUT_SECONDS)
+    except Exception:  # pragma: no cover - 上游结构变化时退化为旧行为
+        pass
+
+
 
 def _tracked_task(name: str, coro):
     """P0-1: 包装 asyncio Task，确保静默异常被记录。
@@ -720,26 +756,8 @@ class FeishuAdapter(BasePlatformAdapter):
                 continue
             try:
                 self._ws_shutdown.clear()
-                # P1-2：外层看门狗——握手超时不等待线程（Python 线程不可 kill）：
-                # 弃该 daemon 线程，立刻走下一轮重建（新线程 + 新 event loop）。
-                try:
-                    await asyncio.wait_for(
-                        self._run_blocking_in_daemon_thread(self._blocking_lark_ws_main),
-                        timeout=WS_CONNECT_WATCHDOG_SECONDS,
-                    )
-                except asyncio.TimeoutError as _wdt:
-                    self._ws_watchdog_fires = getattr(self, "_ws_watchdog_fires", 0) + 1
-                    logger.warning(
-                        "[%s] [WS-WATCHDOG] connect 超过 %.0fs 未返回"
-                        "（_get_conn_url 无 timeout）——弃线程并重建；累计 %d 次",
-                        self.name, WS_CONNECT_WATCHDOG_SECONDS, self._ws_watchdog_fires,
-                    )
-                    try:
-                        from gateway.conn_downtime import note_down
-                        note_down("feishu", reason="ws_connect_watchdog")
-                    except Exception:
-                        pass
-                    raise TimeoutError(f"ws connect watchdog: {_wdt}") from _wdt
+                # P1-2b：看门狗只武装到「握手成功」为止。
+                await self._run_ws_attempt()
                 breaker.on_success()
                 attempt = 0
             except asyncio.CancelledError:
@@ -753,6 +771,66 @@ class FeishuAdapter(BasePlatformAdapter):
             attempt += 1
             logger.info("[%s] Reconnecting lark ws in %ds...", self.name, delay)
             await asyncio.sleep(delay)
+
+    async def _run_ws_attempt(self) -> None:
+        """一次 WS 生命周期：看门狗只覆盖「握手未完成」窗口（P1-2b）。
+
+        根因（2026-11-26）：旧实现 `asyncio.wait_for(_run_blocking_in_daemon_thread(
+        _blocking_lark_ws_main), timeout=300)` 等的是 `Client.start()`——该函数在
+        连接**健康**时永不返回（结尾 `loop.run_until_complete(_select())` 常驻服务）。
+        ⇒ 每 300s 必然超时，把一个活着线程连同其 WS 连接一并弃掉（wait_for 只取消
+        await，杀不掉 Python 线程）：实测稳定 5min/次泄漏 1 线程 + 1 服务端连接，
+        11-25 14:39 起 163 次看门狗 → 服务端连接超限（1000040350 ×1248）→ 线程打满
+        TasksMax=256 → cron 子进程 `can't start new thread`（Errno 11）。
+        """
+        self._ws_connected = threading.Event()
+        started = asyncio.ensure_future(
+            self._run_blocking_in_daemon_thread(self._blocking_lark_ws_main)
+        )
+        try:
+            await self._wait_ws_handshake(started)
+        except asyncio.TimeoutError:
+            started.cancel()
+            self._abandon_ws_thread()
+            raise
+        # 已连接：线程常驻服务，等它自己退出（连接断/进程停/上游自己重连）。
+        await started
+
+    async def _wait_ws_handshake(self, started: "asyncio.Future") -> None:
+        """等首次握手成功；成功即返回，超时抛 asyncio.TimeoutError。"""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + WS_CONNECT_WATCHDOG_SECONDS
+        ev = self._ws_connected
+        while not started.done():
+            if ev.is_set():
+                return
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                raise asyncio.TimeoutError()
+            await asyncio.wait({started}, timeout=min(remaining, 1.0))
+
+    def _abandon_ws_thread(self) -> None:
+        self._ws_watchdog_fires = getattr(self, "_ws_watchdog_fires", 0) + 1
+        self._ws_abandoned_threads = getattr(self, "_ws_abandoned_threads", 0) + 1
+        logger.warning(
+            "[%s] [WS-WATCHDOG] 握手 %.0fs 未完成（_get_conn_url 无 timeout）"
+            "——弃线程并重建；累计 %d 次，在弃线程 %d 个",
+            self.name, WS_CONNECT_WATCHDOG_SECONDS,
+            self._ws_watchdog_fires, self._ws_abandoned_threads,
+        )
+        try:
+            from gateway.conn_downtime import note_down
+            note_down("feishu", reason="ws_connect_watchdog")
+        except Exception:
+            pass
+        # P1-2c 硬上限：线程不可 kill ⇒ 弃线程只能靠进程重启回收；无上限
+        # = 静默累积 15h38m 打满 TasksMax 的死亡形态（systemd Restart=always 兜底）。
+        if self._ws_abandoned_threads > WS_ABANDONED_THREAD_CAP:
+            logger.critical(
+                "[%s] [WS-LEAK-CAP] 在弃线程 %d 个 > 上限 %d——主动退出交 systemd 重启",
+                self.name, self._ws_abandoned_threads, WS_ABANDONED_THREAD_CAP,
+            )
+            os._exit(1)
 
     def _blocking_lark_ws_main(self) -> None:
         # lark_oapi.ws.client binds a module-level ``loop`` at import time via
@@ -771,6 +849,11 @@ class FeishuAdapter(BasePlatformAdapter):
         import lark_oapi.ws.client as lark_ws_client
 
         lark_ws_client.loop = ws_loop
+
+        # P1-2a：握手请求补默认 timeout（幂等，只影响本模块的 requests.post）。
+        _install_lark_handshake_timeout()
+        # 本线程专属的「握手成功」信号（每次 attempt 一个新 Event）。
+        connect_event = self._ws_connected
 
         import lark_oapi as lark
 
@@ -809,6 +892,16 @@ class FeishuAdapter(BasePlatformAdapter):
             log_level=lark.LogLevel.INFO,
             domain=domain,
         )
+        # P1-2b：连接建立（_connect 成功）后才给看门狗「解除武装」的信号；
+        # 上游自动重连也走 _connect，故重连成功同样会置位。
+        _orig_connect = cli._connect
+
+        async def _connect_and_mark() -> None:
+            await _orig_connect()
+            if getattr(cli, "_conn", None) is not None and connect_event is not None:
+                connect_event.set()
+
+        cli._connect = _connect_and_mark  # type: ignore[method-assign]
         try:
             cli.start()
         finally:

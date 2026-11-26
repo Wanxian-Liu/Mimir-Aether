@@ -170,9 +170,16 @@ def test_long_lived_callable_is_never_scheduled_on_default_executor(path) -> Non
 def test_call_sites_use_the_daemon_thread_helper() -> None:
     assert "def _run_blocking_in_daemon_thread(self" in BASE.read_text(encoding="utf-8")
     assert "daemon=True" in BASE.read_text(encoding="utf-8")
+    # 2026-11-26 P1-2b：feishu 的 WS 看门狗改成「只等握手成功」，因此调用方需要
+    # future 句柄（ensure_future 形式）；纯 await 形式拿不到句柄。两种形式都要求
+    # 经由该 helper —— 绝不许回落到 to_thread / run_in_executor（上一条用例已锁死）。
+    allowed = (
+        "await self._run_blocking_in_daemon_thread(",
+        "asyncio.ensure_future( self._run_blocking_in_daemon_thread(",
+    )
     for path in (FEISHU, DINGTALK):
-        src = path.read_text(encoding="utf-8")
-        assert "await self._run_blocking_in_daemon_thread(" in src, path.name
+        flat = " ".join(path.read_text(encoding="utf-8").split())
+        assert any(a in flat for a in allowed), path.name
 
 
 # ------------------------------------------------------- semantics preserved
