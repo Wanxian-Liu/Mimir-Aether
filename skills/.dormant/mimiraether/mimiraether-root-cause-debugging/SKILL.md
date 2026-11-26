@@ -67,6 +67,30 @@ Use for ANY technical issue:
 - 三向读数：① 旧状态首轮（应全量）② 无变化次轮（应**零**拷贝 + 指纹零变化）③ 改 1 个源文件（应**只**拷它 + 其余指纹零变化）。
 - 现场脚手架（负控用的临时 skill）**必须清场**并复检残留，否则污染生产目录与缓存。
 
+## Phase 0.7: 看门狗/超时粒度错配 —— 「100% 误杀健康连接」
+
+症状指纹：**日志间隔整齐到秒**（如每 300s：`WATCHDOG → +60s CONNECTED → +300s WATCHDOG`），
+且同期 `connected/成功` 行数 ≈ 看门狗次数。整齐 = 不是偶发挂死，是**判据错配**。
+
+机理：`asyncio.wait_for(<永不返回的长驻调用>, timeout=N)`。长驻函数按设计不返回
+（如 `lark_ws.Client.start()` 结尾 `loop.run_until_complete(_select())`），
+⇒ 每次必然超时；`wait_for` 只取消 await，**杀不掉 Python 线程** ⇒ 每 N 秒弃掉一个
+**活着**的线程 + 它持有的连接（服务端连接累积 → 上限报错 → 线程打满 TasksMax）。
+
+判据（可跑，二选一）：
+- 数「超时次数」是否 ≈ 「成功次数」：近似 1:1 ⇒ 误杀，不是挂死。
+- 受控差分：同一「健康且永不返回」的桩函数，旧实现 ⇒ TimeoutError，新实现 ⇒ 立即返回。
+
+修法三件（缺一都会复发）：
+1. **看门狗只武装到「首个成功信号」**：成功回调里置 `threading.Event`，等 Event 而不是等函数返回；
+   连上后改 `await started`（线程自行退出才算结束）。
+2. **给上游无 timeout 的阻塞调用补 timeout**（局部包装该模块的 `requests`，别改全局）。
+3. **弃线程要有硬上限**：线程不可 kill ⇒ 超 N 个主动 `os._exit(1)` 交 systemd
+   `Restart=always` 回收；无上限 = 静默累积到 TasksMax 打满。
+
+反教训：为治 A（13h50m 静默死亡）加看门狗，粒度选错造成 B（15h38m 线程泄漏）。
+**加任何 watchdog/超时前先问：我等的这个调用，在正常情况下会返回吗？**
+
 ## The Four Phases
 
 Complete each phase before proceeding to the next.
