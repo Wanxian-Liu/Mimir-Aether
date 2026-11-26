@@ -17,6 +17,7 @@ Handles:
 """
 
 import asyncio
+import atexit
 import hashlib
 import json
 import logging
@@ -30,6 +31,65 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# 搜索索引：单写者线程池（2026-11-26 · 21:19 stall 根因修复 · 修法 A）
+#
+# 实证根因（stack-20261126T131939.323721Z-stall-1097818.txt 主线程 48 帧）：
+#   run_forever -> _run_once -> platform base._process_message_background
+#   -> session.py:1253 append_to_transcript -> :1374 _append_to_sessions_search_index
+#   -> tools/chroma_session_indexer.py:888 _embed_outside_lock -> :636 __call__
+#   -> sentence_transformers.encode (bge-m3 / xlm_roberta CPU 前向)
+# 即：**embedding 推理同步跑在事件循环主线程上**，30s+ 无 heartbeat => watchdog 判 stall。
+# `_embed_outside_lock` 只把 encode 移出 Chroma 写锁，没有移出主线程（名字易误读）。
+#
+# 修法：把「索引写 + embedding」整段丢进 **max_workers=1** 的线程池 —— 单写者保证写入
+# 顺序与 DB/Chroma 的串行语义不变，只是不再占用事件循环。
+# 可用 MIMIR_SEARCH_INDEX_INLINE=1 回退旧的同步路径（负控/排障用）。
+# ---------------------------------------------------------------------------
+_SEARCH_INDEX_EXECUTOR: Optional["ThreadPoolExecutor"] = None
+_SEARCH_INDEX_LOCK = threading.Lock()
+_SEARCH_INDEX_PENDING = 0
+_SEARCH_INDEX_MAX_PENDING = 200
+SEARCH_INDEX_INLINE_ENV = "MIMIR_SEARCH_INDEX_INLINE"
+
+
+def _search_index_inline() -> bool:
+    return str(os.environ.get(SEARCH_INDEX_INLINE_ENV, "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _get_search_index_executor() -> "ThreadPoolExecutor":
+    global _SEARCH_INDEX_EXECUTOR
+    with _SEARCH_INDEX_LOCK:
+        if _SEARCH_INDEX_EXECUTOR is None:
+            from concurrent.futures import ThreadPoolExecutor
+
+            _SEARCH_INDEX_EXECUTOR = ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="idx-search"
+            )
+        return _SEARCH_INDEX_EXECUTOR
+
+
+def search_index_pending() -> int:
+    """当前排队/在跑的索引任务数（可观测字段 · 供冒烟读数）。"""
+    return _SEARCH_INDEX_PENDING
+
+
+def drain_search_index(timeout: float = 10.0) -> bool:
+    """等在途索引任务落盘（退出前调用）。返回 True = 全部完成。"""
+    ex = _SEARCH_INDEX_EXECUTOR
+    if ex is None:
+        return True
+    try:
+        ex.submit(lambda: None).result(timeout=timeout)
+        return True
+    except Exception:  # noqa: BLE001
+        logger.warning("search index drain timeout/err after %.1fs", timeout)
+        return False
+
+
+atexit.register(lambda: drain_search_index(10.0))
+
 
 
 def _now() -> datetime:
@@ -1364,6 +1424,62 @@ class SessionStore:
     def _append_to_sessions_search_index(
         self, session_id: str, message: Dict[str, Any]
     ) -> None:
+        """调度式入口（2026-11-26 修法 A）。
+
+        本方法**不**在调用线程跑 embedding：交给 ``max_workers=1`` 的单写者线程池，
+        顺序与串行语义不变，事件循环不再被 bge-m3 CPU 前向占住。
+        ``MIMIR_SEARCH_INDEX_INLINE=1`` 回退旧同步路径（负控 / 排障用）。
+        """
+        snapshot = dict(message)
+
+        def _job() -> None:
+            self._do_append_to_sessions_search_index(session_id, snapshot)
+
+        self._schedule_search_index("sessions_search_append", _job)
+
+    def _schedule_search_index(self, label: str, job) -> None:
+        """单写者调度器（append / rewrite 共用）。
+
+        inline 环境变量 = 同步执行（负控/排障）；否则入 ``max_workers=1`` 线程池，
+        保 FIFO 顺序。队列打满时丢任务并告警——宁丢一次索引，不阻塞事件循环。
+        """
+        global _SEARCH_INDEX_PENDING
+        if _search_index_inline():
+            job()
+            return
+        with _SEARCH_INDEX_LOCK:
+            if _SEARCH_INDEX_PENDING >= _SEARCH_INDEX_MAX_PENDING:
+                overflow = True
+            else:
+                overflow = False
+                _SEARCH_INDEX_PENDING += 1
+        if overflow:
+            logger.warning(
+                "SEARCH-INDEX-BACKLOG pending>=%d drop task=%s",
+                _SEARCH_INDEX_MAX_PENDING,
+                label,
+            )
+            return
+
+        def _run() -> None:
+            global _SEARCH_INDEX_PENDING
+            try:
+                job()
+            finally:
+                with _SEARCH_INDEX_LOCK:
+                    _SEARCH_INDEX_PENDING -= 1
+
+        try:
+            _get_search_index_executor().submit(_run)
+        except Exception as e:  # noqa: BLE001
+            with _SEARCH_INDEX_LOCK:
+                _SEARCH_INDEX_PENDING -= 1
+            _note_index_failure(label + "_schedule", e)
+
+    def _do_append_to_sessions_search_index(
+        self, session_id: str, message: Dict[str, Any]
+    ) -> None:
+        """真正的索引写（可能含 embedding）——只应在线程池或 inline 模式下调用。"""
         db = self._get_sessions_search_db()
         if db is None:
             return
@@ -1382,6 +1498,17 @@ class SessionStore:
             _note_index_failure("sessions_search_append", e)
 
     def _rewrite_sessions_search_index(
+        self, session_id: str, messages: List[Dict[str, Any]]
+    ) -> None:
+        """改写转录的索引重建 —— 同 §修法 A：不占事件循环（reindex 也会跑 embedding）。"""
+        snapshot = list(messages)
+
+        def _job() -> None:
+            self._do_rewrite_sessions_search_index(session_id, snapshot)
+
+        self._schedule_search_index("sessions_search_rewrite", _job)
+
+    def _do_rewrite_sessions_search_index(
         self, session_id: str, messages: List[Dict[str, Any]]
     ) -> None:
         db = self._get_sessions_search_db()

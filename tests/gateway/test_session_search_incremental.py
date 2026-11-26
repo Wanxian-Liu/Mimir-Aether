@@ -15,6 +15,25 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+def _append_and_drain(store, *args, **kwargs):
+    """2026-11-26 修法 A：索引改为单写者线程池异步落库 ⇒ 断言前必须 drain。
+
+    契约不变（append 之后索引最终可见），变的是**可见时点**：调用方不再等 embedding。
+    """
+    from gateway.session import drain_search_index
+
+    store.append_to_transcript(*args, **kwargs)
+    assert drain_search_index(30.0) is True
+
+
+def _rewrite_and_drain(store, *args, **kwargs):
+    """2026-11-26 修法 A：rewrite 的索引重建同样走单写者线程池 ⇒ 断言前 drain。"""
+    from gateway.session import drain_search_index
+
+    store.rewrite_transcript(*args, **kwargs)
+    assert drain_search_index(30.0) is True
+
+
 @pytest.fixture
 def search_db_path(tmp_path, monkeypatch):
     db_path = tmp_path / "sessions_search.db"
@@ -38,7 +57,7 @@ def test_append_indexes_with_mimir_session_db_env(tmp_path, monkeypatch):
 
     sessions_dir = tmp_path / "sessions"
     store = SessionStore(sessions_dir, load_gateway_config())
-    store.append_to_transcript("sid-mimir", {"role": "user", "content": "mimir env path"})
+    _append_and_drain(store, "sid-mimir", {"role": "user", "content": "mimir env path"})
 
     conn = sqlite3.connect(str(db_path))
     try:
@@ -58,7 +77,7 @@ def test_append_to_transcript_indexes_sessions_search(tmp_path, search_db_path):
     sessions_dir = tmp_path / "sessions"
     store = SessionStore(sessions_dir, load_gateway_config())
     with patch("tools.chroma_session_indexer.sync_message_to_chroma") as mock_chroma:
-        store.append_to_transcript("sid-1", {"role": "user", "content": "hello gateway"})
+        _append_and_drain(store, "sid-1", {"role": "user", "content": "hello gateway"})
         mock_chroma.assert_called_once()
 
     conn = sqlite3.connect(str(search_db_path))
@@ -80,7 +99,7 @@ def test_append_skip_search_index_when_disabled(tmp_path, search_db_path, monkey
 
     sessions_dir = tmp_path / "sessions"
     store = SessionStore(sessions_dir, load_gateway_config())
-    store.append_to_transcript("sid-2", {"role": "user", "content": "hidden"})
+    _append_and_drain(store, "sid-2", {"role": "user", "content": "hidden"})
 
     if not search_db_path.exists():
         return
@@ -98,8 +117,8 @@ def test_rewrite_transcript_reindexes_sessions_search(tmp_path, search_db_path):
 
     sessions_dir = tmp_path / "sessions"
     store = SessionStore(sessions_dir, load_gateway_config())
-    store.append_to_transcript("sid-3", {"role": "user", "content": "old text"})
-    store.rewrite_transcript(
+    _append_and_drain(store, "sid-3", {"role": "user", "content": "old text"})
+    _rewrite_and_drain(store, 
         "sid-3",
         [{"role": "user", "content": "new text only"}],
     )
