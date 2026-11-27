@@ -55,13 +55,18 @@ _WIKILINK/_SOURCE_LINE/_BOOK_CHAPTER/_ANY_BOOK/_BASED_ON_INLINE/_BASED_ON_BLOCK/
     },
     "wiki_card_links": {
         "path": "~/.hermes/scripts/wiki_card_links.py",
-        "recognizes": ["wikilink"],
-        "note": "官方双链计数口径：只数 [[...]]",
+        "recognizes": ["wikilink", "md_link", "source_line", "book_chapter",
+                       "fm_relations", "fm_based_on", "fm_derived_from", "fm_related",
+                       "fm_sources", "fm_parent", "fm_links"],
+        "note": "十一种全计（2026-11-27 B1a 复核）：body_links = wikilink + md_link（L95）；"
+                "--json 另给 body_syntax(source_line/book_chapter, L106-107) 与 fm_syntax 七键（L110-116）。"
+                "真源 sha256 前12位 7acbdb9aa12a",
     },
     "wiki_deadlinks": {
         "path": "~/.hermes/scripts/wiki_deadlinks.py",
-        "recognizes": ["wikilink"],
-        "note": "死链判定：只解 [[...]]",
+        "recognizes": ["wikilink", "md_link"],
+        "note": "默认臂只判 wikilink；md_link 仅 --md-links 臂（opt-in · L179/L191-203 · 口径不转默认）；"
+                "fm_* 七键的值不做存在性判定（L300-301 · 归 B5）。真源 sha256 前12位 beb21a80cb8e",
     },
     "measure_wiki_edges": {
         "path": "~/src/MimirAether/scripts/measure_wiki_edges.py",
