@@ -54,12 +54,18 @@ SYNTAX = {
 CONSUMERS = {
     "graph_leg": {
         "path": "~/.hermes/scripts/rag-eval/graph_leg.py",
-        "recognizes_default": ["wikilink", "source_line", "book_chapter", "fm_based_on", "fm_relations"],
+        "recognizes_default": ["wikilink", "md_link", "source_line", "book_chapter",
+                               "fm_based_on", "fm_relations", "fm_derived_from", "fm_related",
+                               "fm_sources", "fm_parent", "fm_links"],
         "recognizes_optin": [],
-        "note": "8 条 re.compile：_YAML/\
-_WIKILINK/_SOURCE_LINE/_BOOK_CHAPTER/_ANY_BOOK/_BASED_ON_INLINE/_BASED_ON_BLOCK/_RELATIONS_BLOCK。"
-                "另有 _MD_LINK(L466) 与 _DERIVED_FROM_*(L470-472) **未计入任何臂**——"
-                "B1b 在修（分窗提交），新 recognizes 清单由琬弦回报后回填本表。",
+        "note": "T143 B1b 落地后（scripts 仓 25e8e0b · 2026-11-27 琬弦回报）默认臂认 11 种语法，"
+                "**无 opt-in 开关**（CLI 只有 --root / --index-db）=> 全部走默认臂。"
+                "原 5 项：_WIKILINK/_SOURCE_LINE/_BOOK_CHAPTER/_BASED_ON_*/_RELATIONS_BLOCK；"
+                "11-24 4a8484e 已落、调用处无条件执行两项：_MD_LINK(L466->L753) / _DERIVED_FROM_*(L470-472->L696/702/708)；"
+                "本次新增四项 _fm_flat_keys_edges（related / sources / parent / links 扁平键，"
+                "三格式：inline [a, b] / 块列表 / 单值含未加引号 [[x]]；http(s):// 与 mailto: 非边，~/null 不算值），"
+                "并入位置 = expand_one_hop 的 _flat_target_edges 并入点之后；四键不在索引 frontmatter 白名单 => 索引/回退两模式都从盘上补扫，"
+                "不并入 _structure_edges_from_disk（保住 test_graph_leg.py 索引对拍口径）。",
     },
     "wiki_card_links": {
         "path": "~/.hermes/scripts/wiki_card_links.py",
