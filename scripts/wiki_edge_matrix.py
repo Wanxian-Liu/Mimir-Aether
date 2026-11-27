@@ -46,34 +46,51 @@ SYNTAX = {
 }
 
 # 消费者 → 其 docstring/代码声明的解析面（真源：graph_leg.py 的 re.compile 清单）
+#
+# 臂级口径（T145 · 2026-11-27 琬弦派单，B0 结论「md 臂不转默认」的机制化）：
+#   recognizes_default = **默认调用**就跑的面 —— 矩阵只按这一臂报缺口
+#   recognizes_optin   = 仅在**显式开关**下才认的面 —— 单列，不计入缺口（否则「有能力」被读成「已覆盖」）
+# 理由：按能力面记 seen ⇒ 默认臂的真实缺口被自己的能力表掩盖（静默缺口正是本量具要抓的东西）。
 CONSUMERS = {
     "graph_leg": {
         "path": "~/.hermes/scripts/rag-eval/graph_leg.py",
-        "recognizes": ["wikilink", "source_line", "book_chapter", "fm_based_on", "fm_relations"],
+        "recognizes_default": ["wikilink", "source_line", "book_chapter", "fm_based_on", "fm_relations"],
+        "recognizes_optin": [],
         "note": "8 条 re.compile：_YAML/\
-_WIKILINK/_SOURCE_LINE/_BOOK_CHAPTER/_ANY_BOOK/_BASED_ON_INLINE/_BASED_ON_BLOCK/_RELATIONS_BLOCK",
+_WIKILINK/_SOURCE_LINE/_BOOK_CHAPTER/_ANY_BOOK/_BASED_ON_INLINE/_BASED_ON_BLOCK/_RELATIONS_BLOCK。"
+                "另有 _MD_LINK(L466) 与 _DERIVED_FROM_*(L470-472) **未计入任何臂**——"
+                "B1b 在修（分窗提交），新 recognizes 清单由琬弦回报后回填本表。",
     },
     "wiki_card_links": {
         "path": "~/.hermes/scripts/wiki_card_links.py",
-        "recognizes": ["wikilink", "md_link", "source_line", "book_chapter",
-                       "fm_relations", "fm_based_on", "fm_derived_from", "fm_related",
-                       "fm_sources", "fm_parent", "fm_links"],
-        "note": "十一种全计（2026-11-27 B1a 复核）：body_links = wikilink + md_link（L95）；"
-                "--json 另给 body_syntax(source_line/book_chapter, L106-107) 与 fm_syntax 七键（L110-116）。"
-                "真源 sha256 前12位 7acbdb9aa12a",
+        "recognizes_default": ["wikilink", "md_link", "source_line", "book_chapter",
+                               "fm_relations", "fm_based_on", "fm_derived_from", "fm_related",
+                               "fm_sources", "fm_parent", "fm_links"],
+        "recognizes_optin": [],
+        "note": "十一种全计，且**无开关门控**：check()（L91-118）无条件计算 body_links(wikilink+md_link)"
+                "与 body_syntax/fm_syntax 八键 ⇒ 属默认臂，不是 opt-in。真源 sha256 前12位 7acbdb9aa12a",
     },
     "wiki_deadlinks": {
         "path": "~/.hermes/scripts/wiki_deadlinks.py",
-        "recognizes": ["wikilink", "md_link"],
-        "note": "默认臂只判 wikilink；md_link 仅 --md-links 臂（opt-in · L179/L191-203 · 口径不转默认）；"
-                "fm_* 七键的值不做存在性判定（L300-301 · 归 B5）。真源 sha256 前12位 beb21a80cb8e",
+        "recognizes_default": ["wikilink"],
+        "recognizes_optin": ["md_link"],
+        "note": "默认臂只判 wikilink（report md_links=False · L294-296）；md_link 仅 --md-links 臂"
+                "（opt-in · L178/L191-203/L329 门控 · 口径不转默认 B0）⇒ 记 opt-in，不计入默认臂缺口。"
+                "fm_* 七键的值不做存在性判定（L300-301 · 归 B5）⇒ 两臂都不记。真源 sha256 前12位 beb21a80cb8e",
     },
     "measure_wiki_edges": {
         "path": "~/src/MimirAether/scripts/measure_wiki_edges.py",
-        "recognizes": ["wikilink", "fm_relations", "fm_based_on", "fm_derived_from"],
+        "recognizes_default": ["wikilink", "fm_relations", "fm_based_on", "fm_derived_from"],
+        "recognizes_optin": [],
         "note": "本席量具 v3",
     },
 }
+
+# 兼容层：旧调用方读 spec["recognizes"] ⇒ 给并集（**不用于判定**，见 matrix_by_consumer）
+for _n, _s in CONSUMERS.items():
+    _d, _o = _s["recognizes_default"], _s["recognizes_optin"]
+    _s["recognizes"] = list(dict.fromkeys(_d + _o))
+
 
 
 def iter_cards(root: Path | None = None):
@@ -120,7 +137,9 @@ def consumers() -> dict:
             "path": str(spec["path"]),
             "exists": p.exists(),
             "lines": len(p.read_text(encoding="utf-8", errors="ignore").splitlines()) if p.exists() else 0,
-            "recognizes": spec["recognizes"],
+            "recognizes": spec["recognizes"],              # 并集（仅兼容，不作判定）
+            "recognizes_default": spec["recognizes_default"],  # ← 判定臂
+            "recognizes_optin": spec["recognizes_optin"],      # ← 单列，不计缺口
             "note": spec["note"],
         }
     return out
@@ -131,17 +150,32 @@ def matrix_by_consumer(inv: dict, cons: dict) -> dict:
 
     纪律：**不用并集口径**。并集会掩盖单链路缺口——只要有一个消费者认出，
     全局就算「认了」，而真正跑的那条链可能一条都没认。这正是「似是而非」。
+
+    臂级纪律（T145）：**判定只看 recognizes_default**。opt-in 臂单独列为
+    optin_seen / optin_syntaxes —— 它证明「有这能力」，不证明「默认跑时认了」。
     """
     produced = {k for k, v in inv["occurrences"].items() if v > 0}
     grid = {}
+    optin_map = {}
     for cname, c in cons.items():
-        rec = set(c["recognizes"])
+        rec = set(c["recognizes_default"])
+        opt = set(c["recognizes_optin"])
         grid[cname] = {
             syn: ("seen" if syn in rec else "MISSING")
             for syn in sorted(produced)
         }
-    # 每条语法：有几个消费者认
+        # opt-in 臂单列（不计缺口）：只列它确实能认、且默认臂不认的语法
+        optin_map[cname] = {
+            "arm": "opt-in",
+            "counted_in_gaps": False,
+            "syntaxes": sorted(s for s in produced if s in opt and s not in rec),
+        }
+    # 每条语法：有几个消费者**默认臂**认
     coverage = {
+        syn: sum(1 for c in cons.values() if syn in set(c["recognizes_default"]))
+        for syn in sorted(produced)
+    }
+    coverage_union = {
         syn: sum(1 for c in cons.values() if syn in set(c["recognizes"]))
         for syn in sorted(produced)
     }
@@ -154,11 +188,15 @@ def matrix_by_consumer(inv: dict, cons: dict) -> dict:
     }
     return {
         "cards": inv["cards"],
+        "alarm_arm": "default",              # 缺口报警的唯一口径臂
         "produced_occurrences": {s: inv["occurrences"][s] for s in sorted(produced)},
-        "coverage_count": coverage,
+        "coverage_count": coverage,          # 默认臂覆盖数（判定用）
+        "coverage_count_union": coverage_union,  # 并集（仅对比，会掩盖缺口）
         "grid": grid,
+        "optin_arm": optin_map,
         "per_consumer_gaps": per_consumer_gaps,
         "zero_consumer": sorted(s for s in produced if coverage[s] == 0),
+        "zero_consumer_union": sorted(s for s in produced if coverage_union[s] == 0),
     }
 
 
@@ -206,7 +244,23 @@ def selftest() -> int:
     if len(SYNTAX["wikilink"]["re"].findall("[t](./a.md)")) != 0:
         fails.append("wikilink 误吞 md_link")
 
-    total = len(samples) + 2
+    # 臂级自证（T145 · 两向）：opt-in 面必须**不进**默认臂；两臂不得重叠；并集 = 默认 ∪ opt-in
+    for cname, spec in CONSUMERS.items():
+        d, o = set(spec["recognizes_default"]), set(spec["recognizes_optin"])
+        if d & o:
+            fails.append(f"{cname}: 两臂重叠 {sorted(d & o)}（同一语法不能既默认又 opt-in）")
+        if set(spec["recognizes"]) != d | o:
+            fails.append(f"{cname}: 兼容并集 != default∪optin")
+        for syn in o:  # 负控：opt-in 语法在默认臂里必须查不到
+            if syn in d:
+                fails.append(f"{cname}: opt-in 语法 {syn} 出现在了默认臂")
+    # 正控：B0 结论的具象样本 —— wiki_deadlinks 的 md_link 必须在 opt-in 臂
+    if "md_link" not in CONSUMERS["wiki_deadlinks"]["recognizes_optin"]:
+        fails.append("wiki_deadlinks: md_link 未记入 opt-in 臂（B0『md 臂不转默认』被违例）")
+    if "md_link" in CONSUMERS["wiki_deadlinks"]["recognizes_default"]:
+        fails.append("wiki_deadlinks: md_link 误入默认臂（矩阵会把能力当覆盖）")
+
+    total = len(samples) + 2 + len(CONSUMERS) * 3 + 2
     if fails:
         print(f"SELFTEST FAIL ({len(fails)}/{total})")
         for f in fails:
