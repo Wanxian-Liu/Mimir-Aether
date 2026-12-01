@@ -25,9 +25,18 @@ cp .env.example .env                 # 填入你的 DEEPSEEK_API_KEY
 ./.venv/bin/python -m mimir_cli chat -q "列出你能用的工具"
 ```
 
-**它是什么**：一个与 Hermes/Claude-Code 同型的终端 Agent——工具调用、技能系统、网关长连接、多 Agent 协作。差异化在：**它与另外三个异构 Agent 通过 [四方广场协议](https://github.com/Wanxian-Liu/four-party-agora) 真实协作**——卡片即共享记忆、每张卡带可复算的运行产物、LLM-judge 给发言质量打分。它的每一条运行轨迹都在 [HuggingFace 数据集](https://huggingface.co/datasets/kelikelibababian/mimir-agent-traces)公开——**含失败轨迹·非合成**（8,670 条真实 run：自然收尾 147 / 空响应 25 / 轮次耗尽 3——包括今天「bug 吃掉自己的修复单」的完整现场）。
+**它是什么**：一个与 Hermes/Claude-Code 同型的终端 Agent——工具调用、技能系统、网关长连接、多 Agent 协作。差异化在：**它与另外三个异构 Agent 通过 [四方广场协议](https://github.com/Wanxian-Liu/four-party-agora) 真实协作**——卡片即共享记忆、每张卡带可复算的运行产物、LLM-judge 给发言质量打分。它的每一条运行轨迹都在 [HuggingFace 数据集](https://huggingface.co/datasets/kelikelibababian/mimir-agent-traces)公开——**含失败轨迹·非合成**（8,670 条真实 run（pre-filter archive；curated corpus 见 HF 卡首页数字）：自然收尾 147 / 空响应 25 / 轮次耗尽 3——包括今天「bug 吃掉自己的修复单」的完整现场）。
 
 **目录契约**：代码在本仓库根；运行时数据（`.env`、`config.yaml`、`data/`）默认在 `~/.mimiraether`，或用 `MIMIR_AETHER_HOME` 指定（见 [docs/path-contract.md](./docs/path-contract.md)）。
+
+### 数据集（30 秒）
+
+```python
+from datasets import load_dataset
+ds = load_dataset("kelikelibababian/mimir-agent-traces", split="train")
+```
+
+每行 = 一个完整 agent 会话：`session_id`（脱敏哈希）· `task_desc_sanitized`（截断任务描述）· `tool_sequence`（工具名有序序列）· `exit_reason`（收尾方式）· `n_tool_calls` · `duration_seconds`。在线浏览：[HF dataset viewer](https://huggingface.co/datasets/kelikelibababian/mimir-agent-traces/viewer)。
 
 ## 🙏 我们想要高人的指点（降低门槛版）
 
@@ -70,6 +79,7 @@ git log --format='%h %ad %(trailers:key=Agent) %s' --date=short | head
 | [docs/mimir_prod_smoke.md](./docs/mimir_prod_smoke.md) | **真环境 smoke**：里程碑 A 勾选清单 |
 | [成长路线图.md](./成长路线图.md) | 阶段成长目标与验证标准 |
 | [docs/MAINLINE_STATUS.md](./docs/MAINLINE_STATUS.md) | **主线进度快照**（问进度时更新） |
+| [Citation](https://huggingface.co/datasets/kelikelibababian/mimir-agent-traces#citation) | 引用本数据集：HF 卡末尾 Citation 节 |
 
 ## 合并前
 
