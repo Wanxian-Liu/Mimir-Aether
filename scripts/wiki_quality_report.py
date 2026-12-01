@@ -75,7 +75,12 @@ PLACEHOLDER_TARGETS = frozenset({"x", "file", "page", "target", "link", "wikilin
 # 每个目录下的约定名，不是「同页重复」；旧 glob 判重把 README 判成 8 组重复。
 CONVENTIONAL_STEMS = frozenset({"readme", "index", "log", "schema", "agents", "todo", "inbox"})
 
-LINK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
+# `[[:space:]]` 这类 POSIX 字符类不是 wikilink：`[[` 后紧跟 `:name:` + `]` 即字符类形态。
+# 为什么用负向先行、不用 `startswith(':')` 一刀切：`[[memory:ID]]` / `[[tts:text]]` 是**真语法**
+#   （TTS 指令 / 记忆引用），跳过所有以 `:` 开头的会把它们永久挡在量具之外。
+# 形态与 hermes 两尺一致：同插入点（`\[\[` 之后）+ 同一段 `(?!:[A-Za-z]+:\])`，
+#   各尺只保留自己原有的目标字符类，禁自写近似正则。
+LINK_RE = re.compile(r"\[\[(?!:[A-Za-z]+:\])([^\[\]]+)\]\]")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 
