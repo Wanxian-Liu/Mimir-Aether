@@ -410,7 +410,12 @@ def _format_memory_for_distillation(data: Dict) -> str:
 
 
 # ── 写回面：AKL 继承 + 约束合并（2026-10-18 · D1/D2）──────────────
-_AKL_INHERIT_FIELDS = ("importance", "maturity", "last_access", "decay_factor")
+# R3（2026-12-03）：created_at 必须继承。蒸馏每晚由 LLM 重建条目 dict
+# （只带内容字段），本元组是「旧条目 → 同文本新条目」的唯一字段搬运工——
+# 它漏了 created_at ⇒ 写回时该字段已不存在 ⇒ 下游 setdefault 补「现在」
+# ⇒ 20/20 条 KD 同秒（实证 2026-12-03T15:01:24.4045xx）。根因在此，不在
+# persistent_store 的打戳点（那里只能补，不能复原）。
+_AKL_INHERIT_FIELDS = ("importance", "maturity", "last_access", "decay_factor", "created_at")
 
 
 def _norm_mem_text(value: object) -> str:
@@ -1825,6 +1830,34 @@ ALARM_STATE_MISSED = "missed_run"
 _ALARM_STATES = (ALARM_STATE_OK, ALARM_STATE_ZERO, ALARM_STATE_MISSED)
 _ALARM_BACKFILL_MAX = 7      # 未运行夜最多回填天数（防长间隔一次刷满 history）
 
+# ── R1 口径包（2026-12-03 · 收敛卡 §3 R1 / 刘哥批）：history 每条固定四值 ──
+# 为什么必须四值：`changed` 只是一根「变没变」布尔，读不出**怎么变**。四值固定集合
+# `new`（有新条目）/ `merge`（有增有减、新旧并存）/ `evict`（只淘汰没新增）/
+# `none`（没变，或该晚没跑）。写进盘 ⇒ 报告与台账按同一把尺聚合；不新增调度、
+# 不改调用点、不加 cron。集合外组合一律抛错（不静默兜底成 none——那是把失败读成健康）。
+DELTA_KIND_NEW = "new"
+DELTA_KIND_MERGE = "merge"
+DELTA_KIND_EVICT = "evict"
+DELTA_KIND_NONE = "none"
+DELTA_KINDS = (DELTA_KIND_NEW, DELTA_KIND_MERGE, DELTA_KIND_EVICT, DELTA_KIND_NONE)
+
+
+def classify_delta_kind(added: int, removed: int, state: Optional[str] = None) -> str:
+    """一晚增删读数 → 固定四值之一（纯函数，无副作用，便于回归与异源复核）。"""
+    if state == ALARM_STATE_MISSED:
+        return DELTA_KIND_NONE
+    added = int(added or 0)
+    removed = int(removed or 0)
+    if added < 0 or removed < 0:
+        raise ValueError("added/removed 不得为负: %r/%r" % (added, removed))
+    if added and removed:
+        return DELTA_KIND_MERGE
+    if added:
+        return DELTA_KIND_NEW
+    if removed:
+        return DELTA_KIND_EVICT
+    return DELTA_KIND_NONE
+
 
 def _parse_day(value: object) -> Optional[datetime]:
     """`YYYY-MM-DD` → datetime；解析不出返回 None（禁静默兜底成今天）。"""
@@ -1889,6 +1922,7 @@ def _backfill_missed(hist: List[Dict], day: str) -> List[Dict]:
         out.append({
             "date": (last + timedelta(days=1)).strftime("%Y-%m-%d"),
             "state": ALARM_STATE_MISSED, "changed": False, "added": 0, "removed": 0,
+            "delta_kind": DELTA_KIND_NONE,
             "consecutive_zero": 0, "backfilled": True, "gap_days": span,
         })
         logger.warning("[DreamMemory] 蒸馏未运行 %d 晚（超过回填上限 %d），已记汇总一条",
@@ -1898,6 +1932,7 @@ def _backfill_missed(hist: List[Dict], day: str) -> List[Dict]:
         out.append({
             "date": (last + timedelta(days=i)).strftime("%Y-%m-%d"),
             "state": ALARM_STATE_MISSED, "changed": False, "added": 0, "removed": 0,
+            "delta_kind": DELTA_KIND_NONE,
             "consecutive_zero": 0, "backfilled": True,
         })
     logger.warning("[DreamMemory] 蒸馏未运行 %d 晚，已回填 missed_run", span)
@@ -1946,12 +1981,20 @@ def record_alert_night(
     for h in hist:
         if "state" not in h:
             h["state"] = ALARM_STATE_OK if h.get("changed") else ALARM_STATE_ZERO
+        if "delta_kind" not in h:
+            # R1 旧记录补字段：缺 added/removed 的极老记录按 changed 语义折成 0/1
+            h["delta_kind"] = classify_delta_kind(
+                h.get("added") if "added" in h else (1 if h.get("changed") else 0),
+                h.get("removed") or 0, h.get("state"))
     if night_state != ALARM_STATE_MISSED:
         hist = _backfill_missed(hist, day)
+    added_n = len(kd.get("added") or []) + len(lp.get("added") or [])
+    removed_n = len(kd.get("removed") or []) + len(lp.get("removed") or [])
     hist.append({
         "date": day, "state": night_state, "changed": changed,
-        "added": len(kd.get("added") or []) + len(lp.get("added") or []),
-        "removed": len(kd.get("removed") or []) + len(lp.get("removed") or []),
+        "added": added_n,
+        "removed": removed_n,
+        "delta_kind": classify_delta_kind(added_n, removed_n, night_state),
         "consecutive_zero": 0,
     })
     hist.sort(key=lambda h: str(h.get("date") or ""))
