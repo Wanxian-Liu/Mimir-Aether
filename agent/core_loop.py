@@ -529,6 +529,9 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
             logger.warning(f'[CrossSession] Init failed: {e}')
             self._cross_memory = None
 
+    # ⛔ RETIRED（R2 · 2026-12-03 · 收敛卡 §3 R2 P4）：零调用点死方法，勿接回。
+    # 取证：grep -rn "_save_cross_session(" --include=*.py . | grep -v "def " ⇒ 0 行
+    #（`_init_cross_session` 仍活，负责读侧注入；本条只管写侧，写侧从未接线）。
     def _save_cross_session(self):
         """Save current session context to cross-session memory"""
         if not hasattr(self, '_cross_memory') or self._cross_memory is None:

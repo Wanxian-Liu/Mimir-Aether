@@ -108,8 +108,20 @@ def get_sessions_dir() -> Path:
     return get_mimir_home() / "sessions"
 
 
-def get_memory_dir() -> Path:
-    """返回memory目录路径"""
+def get_legacy_memory_dir() -> Path:
+    """【遗留·R2 2026-12-03】返回退役日记层目录（`<home>/memory`）。
+
+    DEPRECATED（刘哥 12-03 批 R2 / 收敛卡 §3 R2 D1）：
+      记忆唯一面 = `<home>/memories`，真源恒为
+      `tools/memory_tool.get_memory_dir()`（gateway 活体 flush 与 memory 工具
+      的读写入口都走那条）。本函数指向的 `memory/` 是已退役日记层
+      （`RETIRED.md` / `capsules/` / `persistent.json` 等），**不再**承载
+      MEMORY.md / USER.md。
+      为什么不改 alias：`memory/` 里仍有退役件需按**旧口径**定位（archive /
+      capsules 沿革检索）；改 alias 会把遗留件静默重定向到活体面。
+      不删文件、不改返回值（行为零变化），只把命名与「唯一面」区分开——
+      生产面 `get_memory_dir` 的**定义**自此仅剩 `tools/memory_tool.py` 一处。
+    """
     return get_mimir_home() / "memory"
 
 
@@ -270,7 +282,7 @@ def ensure_mimir_dirs() -> None:
     dirs = [
         home,
         get_sessions_dir(),
-        get_memory_dir(),
+        get_legacy_memory_dir(),
         get_skills_dir(),
     ]
     for d in dirs:

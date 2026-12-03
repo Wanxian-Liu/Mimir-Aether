@@ -1,3 +1,14 @@
+# ⛔ RETIRED（R2 · 2026-12-03 · 刘哥批 / 收敛卡 §3 R2 P4）——死代码，勿接回
+# 本文件 + agent/core_loop.py 里的这条链**零调用点**：
+#   add_decision / add_pattern / _save_cross_session / _key_decisions
+# 取证（2026-12-03 实跑，全仓 .py，排除 .worktrees/）：
+#   grep -rn "\.add_decision(\|\.add_pattern(\|save_cross_session\|_key_decisions" --include=*.py .
+#   命中仅 3 类：①本文件模块 docstring 的用法示例 ②本文件 __main__ 演示块
+#   ③core_loop.py 里 `def _save_cross_session`（定义处，无任何调用行）
+# 处置：标 RETIRED + 从调用图断开（无调用点可断 ⇒ 显式标注防复活）；文件保留不删。
+# 判据（复核可跑）：
+#   grep -c "RETIRED（R2" agent/cross_session_memory.py  -> 1
+#   grep -rn "_save_cross_session *(" --include=*.py . | grep -v "def " -> 0 行
 """
 跨会话记忆管理器 - CrossSessionMemory
 
