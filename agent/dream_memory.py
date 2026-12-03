@@ -25,7 +25,7 @@ import os
 import sys
 import time
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -558,24 +558,60 @@ def _archive_evicted(kind: str, items: List, reason: str) -> int:
     except (IOError, json.JSONDecodeError):
         existing = []
     stamp = datetime.now(timezone.utc).isoformat()
+    # ── R1 归档去重键（2026-12-03 · 审计条件 1）───────────────────
+    # 为什么必须在**漏斗内**做：调用点有两处（超限截断 L1421 / 约束上限
+    # L1462），只改一处 ⇒ 另一处照旧重复写。判据与 `_diff_memory_arrays`
+    # 同源（`memory_id()` 内容哈希）——两边口径一致，才能保证「delta 看见
+    # 的那条」与「归档去重认的那条」是同一个身份（跨口径比对 = 假阳性工厂）。
+    # 空文本退化为整条 JSON 的稳定哈希：约束类条目 `_item_text(it,"pattern")`
+    # 取不到键 ⇒ 文本恒为空，若都用空 hash 去重会把**不同**约束误并成一条。
+    seen = set()
+    for e in existing:
+        if isinstance(e, dict):
+            _prev = e.get("text") or json.dumps(
+                e.get("item"), ensure_ascii=False, sort_keys=True, default=str
+            )
+            _pid = memory_id(_prev)
+            if _pid:
+                seen.add((e.get("kind"), _pid))
+    appended = 0
     for it in keep:
         tk = "decision" if kind == "key_decisions" else "pattern"
         text = _item_text(it, tk) if isinstance(it, dict) else str(it)
+        _key_text = text or json.dumps(it, ensure_ascii=False, sort_keys=True, default=str)
+        _tid = memory_id(_key_text)
+        if _tid and (kind, _tid) in seen:
+            logger.info(
+                "[DreamMemory] 归档去重命中，跳过重复写入: %s/%s %s",
+                kind, reason, (text or _key_text)[:40],
+            )
+            continue
+        if _tid:
+            seen.add((kind, _tid))
         existing.append(
             {"kind": kind, "reason": reason, "archived_at": stamp, "text": text, "item": it}
         )
+        appended += 1
     dropped = max(0, len(existing) - _ARCHIVE_KEEP)
     if dropped:
         existing = existing[dropped:]
         logger.warning("[DreamMemory] 归档段超上限 %d，丢最旧 %d 条", _ARCHIVE_KEEP, dropped)
+    # 原子写（tmp + os.replace）：直写覆写中途崩 ⇒ 归档段被截成半截 JSON，
+    # 下次读回 JSONDecodeError ⇒ existing=[] ⇒ 归档静默清零。
+    # 样板同 `_save_alert_state` L1750-1752（仓内已有）。
     try:
-        with open(path, "w", encoding="utf-8") as f:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(existing, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
     except IOError as e:
         logger.warning("[DreamMemory] 写归档段失败: %s", e)
         return 0
-    logger.info("[DreamMemory] 归档 %d 条（%s / %s）→ %s", len(keep), kind, reason, path)
-    return len(keep)
+    logger.info(
+        "[DreamMemory] 归档 %d 条（%s / %s）→ %s（去重跳过 %d）",
+        appended, kind, reason, path, len(keep) - appended,
+    )
+    return appended
 
 
 def _clear_failure_record() -> bool:
@@ -1407,9 +1443,23 @@ async def _run_distillation(
     new_patterns_items, inherited_patterns = _inherit_akl(
         data["memory"].get("learned_patterns", []), result.get("learned_patterns", []), "pattern"
     )
-    # D3: 超限截断不许静默——丢弃项落 warning（可 grep）
+    # 超限截断分组（先算差再截断，见下方 R1 换序说明）
     evicted_decisions = new_decisions_items[_MAX_DECISIONS:]
     evicted_patterns = new_patterns_items[_MAX_PATTERNS:]
+
+    # ── R1 差分换序（2026-12-03 · 审计条件 2）─────────────────────
+    # 差分**必须在截断之前**算：截断后算时，「当晚新增但随即被超限截断」的
+    # 条目既不在 old（昨晚没有）、也不在 new（已被切掉）⇒ 既不进 added 也
+    # 不进 removed ⇒ 日报显示 (+0)，与「什么都没变」**不可区分**。
+    # 实证：12-02 有 2 条如此消失（卡① §四 挂账至今）。
+    # 定性（自审 E1 修正）：数据没丢（在归档里），这是**读数修正**不是抢救。
+    # 换序后 `added` 会包含将被截断的条目 ⇒ 归档必须带去重键（见
+    # `_archive_evicted` 的 R1 段），否则同一批条目会被再归档一次（自审 E2）。
+    _delta, _kept_decisions, _kept_patterns = _delta_before_truncate(
+        _old_kd_items, _old_lp_items, new_decisions_items, new_patterns_items
+    )
+
+    # D3: 超限截断不许静默——丢弃项落 warning（可 grep）
     for _label, _dropped, _tk in (
         ("key_decisions", evicted_decisions, "decision"),
         ("learned_patterns", evicted_patterns, "pattern"),
@@ -1419,16 +1469,8 @@ async def _run_distillation(
                 "[DreamMemory] %s 超限截断，丢弃: %s", _label, _item_text(_item, _tk)[:60]
             )
             _archive_evicted(_label, [_item], "truncation")
-    data["memory"]["key_decisions"] = new_decisions_items[:_MAX_DECISIONS]
-    data["memory"]["learned_patterns"] = new_patterns_items[:_MAX_PATTERNS]
-
-    # 身份集合差（2026-11-16）：把日读信号从「条数」改成「身份集合」
-    _delta = _diff_memory_arrays(
-        _old_kd_items,
-        _old_lp_items,
-        data["memory"]["key_decisions"],
-        data["memory"]["learned_patterns"],
-    )
+    data["memory"]["key_decisions"] = _kept_decisions
+    data["memory"]["learned_patterns"] = _kept_patterns
 
     # 注入 ByteRover AKL 字段（importance / maturity / last_access / decay_factor）
     _now_akl = datetime.now(timezone.utc).isoformat()
@@ -1488,6 +1530,9 @@ async def _run_distillation(
     report = (
         f"{_esc_block}"
         f"🔄 梦境蒸馏完成\n"
+        f"  - 三态: {_alarm_state.get('state')}"
+        f"｜连续零增 {_alarm_state.get('consecutive_zero')} 晚"
+        f"｜连续未运行 {_alarm_state.get('consecutive_missed', 0)} 晚\n"
         f"{_delta_alert(_delta)}"
         f"  - key_decisions: {old_decisions} → {new_decisions} "
         f"({new_decisions - old_decisions:+d})\n"
@@ -1691,6 +1736,22 @@ def _diff_memory_arrays(
     return out
 
 
+def _delta_before_truncate(
+    old_decisions: List, old_patterns: List, new_decisions: List, new_patterns: List
+) -> Tuple[Dict, List, List]:
+    """R1（2026-12-03）：**先在未截断的新集合上**算身份差，再返回截断后的集合。
+
+    抽成纯函数是为了能被回归用例直接调用——这段逻辑若留在 `run_dream_cycle`
+    的大函数里，测试只能靠跑整轮蒸馏（要 LLM），等于没有回归保护。
+
+    Returns: (delta, kept_decisions, kept_patterns)
+    """
+    delta = _diff_memory_arrays(old_decisions, old_patterns, new_decisions, new_patterns)
+    delta["key_decisions"]["_truncated"] = max(0, len(new_decisions) - _MAX_DECISIONS)
+    delta["learned_patterns"]["_truncated"] = max(0, len(new_patterns) - _MAX_PATTERNS)
+    return delta, list(new_decisions)[:_MAX_DECISIONS], list(new_patterns)[:_MAX_PATTERNS]
+
+
 def _delta_alert(diff: Dict[str, Dict[str, list]]) -> str:
     """零增/零删 ⇒ 返回告警横幅；否则空串。
 
@@ -1740,7 +1801,9 @@ def _load_alert_state() -> Dict:
         pass
     return {"consecutive_zero": 0, "first_zero_date": None,
             "last_zero_date": None, "escalated": False,
-            "escalated_since": None, "history": []}
+            "escalated_since": None, "history": [],
+            "consecutive_missed": 0, "last_missed_date": None,
+            "state": None, "last_state_date": None, "escalation_reason": None}
 
 
 def _save_alert_state(st: Dict) -> None:
@@ -1752,11 +1815,110 @@ def _save_alert_state(st: Dict) -> None:
     os.replace(tmp, path)
 
 
-def record_alert_night(diff: Dict, today: Optional[str] = None, persist: bool = True) -> Dict:
-    """记一晚零增/增长，返回含 consecutive_zero / escalated / resolved_now 的状态。
+# ── R2/R3 三态 + 日历晚计（2026-12-03 · 审计条件「三态 + missed_run 写入点」）──
+# 三态是**固定集合**：`ok`（有增删）/ `zero_growth`（跑了但零增）/ `missed_run`
+# （该晚没跑）。为什么必须分三态：此前的 0 只有一种含义，把「没跑」算成「无新
+# 知识」⇒ 失败被读成健康（自审 E3：`missed_run` 若只加字段不加写入方 = 空字段）。
+ALARM_STATE_OK = "ok"
+ALARM_STATE_ZERO = "zero_growth"
+ALARM_STATE_MISSED = "missed_run"
+_ALARM_STATES = (ALARM_STATE_OK, ALARM_STATE_ZERO, ALARM_STATE_MISSED)
+_ALARM_BACKFILL_MAX = 7      # 未运行夜最多回填天数（防长间隔一次刷满 history）
+
+
+def _parse_day(value: object) -> Optional[datetime]:
+    """`YYYY-MM-DD` → datetime；解析不出返回 None（禁静默兜底成今天）。"""
+    try:
+        return datetime.strptime(str(value), "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return None
+
+
+def _tail_run(hist: List[Dict], state: str) -> int:
+    """按**日历晚**从 history 尾部回溯，返回尾部连续 `state` 的天数（R3）。
+
+    R3 病灶：此前 `consecutive_zero += 1` 按**调用次数**累加 ⇒ 同一晚被调用
+    3 次就算 3 晚（11-22 实证当晚 3 条记录）⇒「连续 N 晚」名不副实。
+    改日历回溯后：日期不连续即断，同晚重复记录只算 1 晚。
+    """
+    n = 0
+    expect: Optional[datetime] = None
+    for h in reversed(hist or []):
+        if not isinstance(h, dict) or h.get("state") != state:
+            break
+        d = _parse_day(h.get("date"))
+        if d is None:
+            break
+        if expect is not None and d != expect:
+            break
+        n += 1
+        expect = d - timedelta(days=1)
+    return n
+
+
+def _tail_first_day(hist: List[Dict], state: str, n: int) -> Optional[str]:
+    """尾部连续 `n` 晚里最早的那天（= escalated_since）。"""
+    if n <= 0:
+        return None
+    tail = [h for h in (hist or []) if isinstance(h, dict)][-n:]
+    return tail[0].get("date") if tail else None
+
+
+def _backfill_missed(hist: List[Dict], day: str) -> List[Dict]:
+    """**R3 的 `missed_run` 写入点**：把「上次记录到今晚」之间的日期缺口回填成未运行夜。
+
+    为什么写入点只能在这里：某晚真没跑 ⇒ 那晚没有任何进程会写日志，世上不存在
+    「当天写 missed_run」的调用点。唯一能知道「它没跑」的时刻 = **下一次运行时
+    回看日期缺口**。故写入方 = 自愈式回填，不是定时任务。
+    """
+    last = None
+    for h in hist or []:
+        d = _parse_day(h.get("date")) if isinstance(h, dict) else None
+        if d is not None and (last is None or d > last):
+            last = d
+    cur = _parse_day(day)
+    if last is None or cur is None:
+        return list(hist or [])
+    gap = (cur - last).days
+    if gap <= 1:
+        return list(hist or [])
+    out = list(hist or [])
+    span = gap - 1
+    if span > _ALARM_BACKFILL_MAX:
+        # 长间隔（如休眠/迁移）：只记一条汇总，不展开——否则一次接入就把连续计数打满
+        out.append({
+            "date": (last + timedelta(days=1)).strftime("%Y-%m-%d"),
+            "state": ALARM_STATE_MISSED, "changed": False, "added": 0, "removed": 0,
+            "consecutive_zero": 0, "backfilled": True, "gap_days": span,
+        })
+        logger.warning("[DreamMemory] 蒸馏未运行 %d 晚（超过回填上限 %d），已记汇总一条",
+                       span, _ALARM_BACKFILL_MAX)
+        return out
+    for i in range(1, gap):
+        out.append({
+            "date": (last + timedelta(days=i)).strftime("%Y-%m-%d"),
+            "state": ALARM_STATE_MISSED, "changed": False, "added": 0, "removed": 0,
+            "consecutive_zero": 0, "backfilled": True,
+        })
+    logger.warning("[DreamMemory] 蒸馏未运行 %d 晚，已回填 missed_run", span)
+    return out
+
+
+def record_alert_night(
+    diff: Dict,
+    today: Optional[str] = None,
+    persist: bool = True,
+    ran: bool = True,
+    state: Optional[str] = None,
+) -> Dict:
+    """记一晚蒸馏结果，返回含三态 / 连续零增 / 连续未运行 / escalated 的状态。
 
     `diff` 复用 `_diff_memory_arrays` 的**身份集合差**（不是长度差）——
     等长替换必须判「有变化」，见 tests/test_dream_memory_alarm.py 变异点。
+
+    三态（R2）：`ok` 有增删 / `zero_growth` 跑了但零增 / `missed_run` 该晚没跑。
+    `state` 显式传入优先；否则按 `ran` + `changed` 推出。固定集合外的值**抛错**
+    （写坏了要出声——静默兜底成 zero_growth 就是「失败被算成无新问题」）。
     """
     kd = diff.get("key_decisions") or {}
     lp = diff.get("learned_patterns") or {}
@@ -1765,30 +1927,66 @@ def record_alert_night(diff: Dict, today: Optional[str] = None, persist: bool = 
     day = today or datetime.now(timezone.utc).date().isoformat()
     st = _load_alert_state()
     prev_escalated = bool(st.get("escalated"))
-    resolved_now = False
 
-    if changed:
-        resolved_now = prev_escalated or int(st.get("consecutive_zero") or 0) > 0
-        st["consecutive_zero"] = 0
-        st["first_zero_date"] = None
-        st["escalated"] = False
-        st["escalated_since"] = None
+    if state is not None:
+        night_state = str(state)
+    elif not ran:
+        night_state = ALARM_STATE_MISSED
     else:
-        st["consecutive_zero"] = int(st.get("consecutive_zero") or 0) + 1
-        if not st.get("first_zero_date"):
-            st["first_zero_date"] = day
-        st["last_zero_date"] = day
-        if st["consecutive_zero"] >= _ALARM_ESCALATE_NIGHTS:
-            st["escalated"] = True
-            if not st.get("escalated_since"):
-                st["escalated_since"] = st["first_zero_date"]
+        night_state = ALARM_STATE_OK if changed else ALARM_STATE_ZERO
+    if night_state not in _ALARM_STATES:
+        raise ValueError("未知蒸馏告警态: %r（只允许 %s）" % (night_state, _ALARM_STATES))
 
-    hist = st.get("history") or []
-    hist.append({"date": day, "changed": changed,
-                 "added": len(kd.get("added") or []) + len(lp.get("added") or []),
-                 "removed": len(kd.get("removed") or []) + len(lp.get("removed") or []),
-                 "consecutive_zero": st["consecutive_zero"]})
-    st["history"] = hist[-_ALARM_HISTORY_MAX:]
+    resolved_now = bool(prev_escalated) and night_state == ALARM_STATE_OK
+
+    hist = [dict(h) for h in (st.get("history") or []) if isinstance(h, dict)]
+    # R3 同晚去重：同一晚重复记录只留一条（旧口径按调用次数计数 ⇒ 一晚当三晚）
+    hist = [h for h in hist if h.get("date") != day]
+    # 旧记录无 state 字段：按当时的 changed 语义补齐，保证回溯口径统一
+    for h in hist:
+        if "state" not in h:
+            h["state"] = ALARM_STATE_OK if h.get("changed") else ALARM_STATE_ZERO
+    if night_state != ALARM_STATE_MISSED:
+        hist = _backfill_missed(hist, day)
+    hist.append({
+        "date": day, "state": night_state, "changed": changed,
+        "added": len(kd.get("added") or []) + len(lp.get("added") or []),
+        "removed": len(kd.get("removed") or []) + len(lp.get("removed") or []),
+        "consecutive_zero": 0,
+    })
+    hist.sort(key=lambda h: str(h.get("date") or ""))
+    hist = hist[-_ALARM_HISTORY_MAX:]
+
+    consec_zero = _tail_run(hist, ALARM_STATE_ZERO)
+    consec_missed = _tail_run(hist, ALARM_STATE_MISSED)
+    hist[-1]["consecutive_zero"] = consec_zero
+
+    st["history"] = hist
+    st["state"] = night_state
+    st["last_state_date"] = day
+    st["consecutive_zero"] = consec_zero
+    st["consecutive_missed"] = consec_missed
+    if night_state == ALARM_STATE_ZERO:
+        st["last_zero_date"] = day
+        st["first_zero_date"] = _tail_first_day(hist, ALARM_STATE_ZERO, consec_zero)
+    elif night_state == ALARM_STATE_OK:
+        st["first_zero_date"] = None
+    if night_state == ALARM_STATE_MISSED:
+        st["last_missed_date"] = day
+
+    if consec_zero >= _ALARM_ESCALATE_NIGHTS:
+        st["escalated"] = True
+        st["escalation_reason"] = ALARM_STATE_ZERO
+        st["escalated_since"] = _tail_first_day(hist, ALARM_STATE_ZERO, consec_zero)
+    elif consec_missed >= _ALARM_ESCALATE_NIGHTS:
+        st["escalated"] = True
+        st["escalation_reason"] = ALARM_STATE_MISSED
+        st["escalated_since"] = _tail_first_day(hist, ALARM_STATE_MISSED, consec_missed)
+    else:
+        st["escalated"] = False
+        st["escalation_reason"] = None
+        st["escalated_since"] = None
+
     st["resolved_now"] = resolved_now
 
     if persist:
@@ -1799,26 +1997,52 @@ def record_alert_night(diff: Dict, today: Optional[str] = None, persist: bool = 
 
 
 def _sync_alarm_file(st: Dict, day: str) -> None:
-    """留盘：escalated ⇒ 写告警件；自愈 ⇒ 归档（不删，留证据）。"""
+    """留盘：escalated ⇒ 写告警件；自愈 ⇒ 归档（不删，留证据）。
+
+    R2（2026-12-03）：告警件标题按**升级原因**分叉——`zero_growth` 与
+    `missed_run` 是两种完全不同的故障（前者是蒸馏不动点，后者是根本没跑），
+    混成一个标题 ⇒ 值班人第一条动作就会做错。
+    """
     path = _alarm_file_path()
     if st.get("escalated"):
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        reason = st.get("escalation_reason") or ALARM_STATE_ZERO
+        if reason == ALARM_STATE_MISSED:
+            title = "# 🚨 蒸馏未运行告警（未解决）\n\n"
+            detail = (
+                f"- 连续未运行晚数: {st.get('consecutive_missed')}\n"
+                f"- 最近未运行: {st.get('last_missed_date')}\n"
+                "## 判据\n"
+                "日历日期缺口（history 尾部连续 `missed_run`）\n\n"
+                "## 含义\n"
+                "**不是**「无新知识」——是这一晚根本没跑（cron 未触发/进程崩/前置失败）。\n"
+                "此前两种情形都记为 0，失败被读成健康。\n\n"
+                "## 处置\n"
+                "查 `cron/jobs.json` 中蒸馏 job 的最近运行记录与 gateway 日志。\n\n"
+            )
+        else:
+            title = "# 🚨 蒸馏零增告警（未解决）\n\n"
+            detail = (
+                f"- 连续零增晚数: {st.get('consecutive_zero')}\n"
+                f"- 首次零增: {st.get('first_zero_date')}\n"
+                f"- 最近零增: {st.get('last_zero_date')}\n"
+                "## 判据\n"
+                "`added==0 and removed==0`（key_decisions ∪ learned_patterns **身份集合差**）\n\n"
+                "## 含义\n"
+                "蒸馏这一晚对注入面毫无贡献。连续多晚 = 不动点。\n\n"
+                "## 处置\n"
+                "核查 prompt 是否被自身旧输出钉住（commit 9a5e364 / 9d8e82a）。\n\n"
+            )
         body = (
-            "# 🚨 蒸馏零增告警（未解决）\n\n"
-            f"- 连续零增晚数: {st.get('consecutive_zero')}\n"
-            f"- 首次零增: {st.get('first_zero_date')}\n"
-            f"- 最近零增: {st.get('last_zero_date')}\n"
-            f"- 升级阈值: {_ALARM_ESCALATE_NIGHTS} 晚\n"
-            f"- 生成时间: {datetime.now(timezone.utc).isoformat()}\n\n"
-            "## 判据\n"
-            "`added==0 and removed==0`（key_decisions ∪ learned_patterns **身份集合差**）\n\n"
-            "## 含义\n"
-            "蒸馏这一晚对注入面毫无贡献。连续多晚 = 不动点。\n\n"
-            "## 处置\n"
-            "核查 prompt 是否被自身旧输出钉住（commit 9a5e364 / 9d8e82a）。\n\n"
-            "## 自愈\n"
-            "任一次出现增/删即自动把本件归档为 "
-            f"`DREAM_ALARM_UNRESOLVED_RESOLVED_<date>.md`。\n"
+            title
+            + detail
+            + f"- 告警态: {reason}\n"
+            + f"- 升级阈值: {_ALARM_ESCALATE_NIGHTS} 晚\n"
+            + f"- 首次升级: {st.get('escalated_since')}\n"
+            + f"- 生成时间: {datetime.now(timezone.utc).isoformat()}\n\n"
+            + "## 自愈\n"
+            + "任一次出现增/删即自动把本件归档为 "
+            + "`DREAM_ALARM_UNRESOLVED_RESOLVED_<date>.md`。\n"
         )
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -1834,10 +2058,23 @@ def _sync_alarm_file(st: Dict, day: str) -> None:
 
 
 def _escalation_block(st: Dict) -> str:
-    """前置告警块（报告首行）。空串 = 既无升级也无自愈。"""
+    """前置告警块（报告首行）。空串 = 既无升级也无自愈。
+
+    R2：`missed_run` 升级走独立文案——「连续 N 晚零增」与「连续 N 晚没跑」
+    对读者的动作指引不同，共用一句等于把故障类型抹平。
+    """
     if st.get("escalated"):
+        reason = st.get("escalation_reason") or ALARM_STATE_ZERO
+        since = st.get("escalated_since") or "?"
+        if reason == ALARM_STATE_MISSED:
+            n = st.get("consecutive_missed")
+            return (
+                f"[ALARM] 🚨 蒸馏已连续 {n} 晚**未运行**（首次 {since}，阈值 {_ALARM_ESCALATE_NIGHTS} 晚）\n"
+                f"  ⇒ 不是零增：是这一晚根本没跑（失败 ≠ 无新知识）\n"
+                f"  ⇒ 告警件: {_alarm_file_path()}\n"
+                f"  ⇒ 处置: 查蒸馏 job 最近运行记录与 gateway 日志\n"
+            )
         n = st.get("consecutive_zero")
-        since = st.get("escalated_since") or st.get("first_zero_date") or "?"
         return (
             f"[ALARM] 🚨 蒸馏零增已连续 {n} 晚（首次 {since}，阈值 {_ALARM_ESCALATE_NIGHTS} 晚）\n"
             f"  ⇒ 不动点：注入面多晚无任何变化，非偶发\n"
