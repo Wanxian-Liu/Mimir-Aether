@@ -385,13 +385,30 @@ def _apply_lifecycle_decay(data: dict, now: datetime.datetime | None = None) -> 
     return changed
 
 
-def _init_akl_fields(entry: dict) -> dict:
-    """Initialize ByteRover AKL fields for a knowledge entry (kd or lp)."""
+def _init_akl_fields(entry: dict, is_new: bool | None = None) -> dict:
+    """Initialize ByteRover AKL fields for a knowledge entry (kd or lp).
+
+    R3（2026-12-03）：``created_at`` 是条目的**出生时间**，不是「本轮写回
+    时间」。改前它走 ``setdefault``：写回路径（`dream_memory._hydrate_akl_fields`
+    每晚遍历全部条目）遇到**缺字段**的条目就补「现在」⇒ 实测 20/20 条 KD
+    created_at 同秒（2026-12-03T15:01:24.4045xx）⇒ 龄期失真、同分排序退化
+    成「谁后写谁新」。
+
+    ``is_new`` 语义（三态，显式 > 隐式）：
+    - ``True``  ：新建条目 ⇒ 缺失时打戳（已有值不覆盖）。
+    - ``False`` ：写回路径 ⇒ **从不打戳**（缺失就保持缺失——宁缺不伪造龄期）。
+    - ``None``  ：兼容旧调用方 ⇒ 缺失才打戳（= 原 setdefault 语义）。真正的
+      根因修复在 `dream_memory._AKL_INHERIT_FIELDS` 带上 created_at：写回时
+      该字段已在，本函数自然什么也不做；None 只服务于真正的新条目。
+    """
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     entry.setdefault("importance", 50)
     entry.setdefault("maturity", "draft")
     entry.setdefault("last_access", now)
-    entry.setdefault("created_at", now)
+    if is_new is None:
+        is_new = "created_at" not in entry
+    if is_new and "created_at" not in entry:
+        entry["created_at"] = now
     entry.setdefault("access_count", 0)
     entry.setdefault("decay_factor", 0.95)
     return entry

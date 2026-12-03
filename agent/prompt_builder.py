@@ -1108,6 +1108,54 @@ def _memory_row_text(item, primary_key: str) -> str:
     return str(item).strip()
 
 
+def _cross_session_sort_mode() -> str:
+    """R3：注入排序模式。默认 ``importance``；``position`` = 回旧行为（尾切）。
+
+    为什么把开关做成「只认 position 回旧，其余一律新逻辑」：任务书要求
+    「默认新逻辑 + 可用 env 回滚」，而 env 的合法取值只该有一个回滚语义。
+    取白名单式判断（而不是 ``== "importance"``）⇒ 拼错值 / 空值 / 残留旧值
+    都落到新逻辑（默认安全），不会因为一个错值悄悄退回尾切。
+    """
+    raw = os.environ.get("MIMIR_CROSS_SESSION_SORT", "importance").strip().lower()
+    return "position" if raw == "position" else "importance"
+
+
+def _memory_row_sort_key(item):
+    """importance 降序，同分 created_at 新者优先（ISO8601 字典序 == 时间序）。"""
+    if isinstance(item, dict):
+        try:
+            imp = float(item.get("importance"))
+        except (TypeError, ValueError):
+            imp = 0.0
+        return (imp, str(item.get("created_at") or ""))
+    return (0.0, "")
+
+
+def _select_memory_rows(rows: list, limit: int) -> list:
+    """R3：选哪 ``limit`` 条进注入面。
+
+    改前是 ``rows[-limit:]``（尾切）⇒ 一条 importance=38 的老决策被后面
+    20 条 importance=4 的新条目挤出注入面（结构上永远进不来）。
+    现按 importance 降序、同分 created_at 新者优先取前 limit 条；
+    ``MIMIR_CROSS_SESSION_SORT=position`` 时逐字回到尾切（回滚路径）。
+    """
+    if limit <= 0 or not rows or not isinstance(rows, list):
+        return []
+    if _cross_session_sort_mode() == "position":
+        return list(rows[-limit:])
+    # 第三键 = 数组位置（追加序 ⇒ 位置大 = 更晚写入）。为什么必须有它：
+    # 存量里有既无 importance 也无 created_at 的条目（旧 schema / 手工补录），
+    # 它们两键全同 ⇒ 纯 sorted 的稳定性会**保留原序取头部**，把刚追加的那条
+    # 挤出注入面（实测 test_cross_session_grain_b 正是这种形状）。位置作终级
+    # 同分歧义 = 「未插桩时仍按追加时间新者优先」，与旧尾切不冲突。
+    ordered = sorted(
+        enumerate(rows),
+        key=lambda pair: (_memory_row_sort_key(pair[1]), pair[0]),
+        reverse=True,
+    )
+    return [item for _idx, item in ordered[:limit]]
+
+
 def _injected_ids(rows: list, primary_key: str, limit: int) -> list:
     """E1：本轮**实际注入**的条目 id（只算真进了 parts 的行，含 row_max 截断后仍非空的）。"""
     if limit <= 0 or not rows or not isinstance(rows, list):
@@ -1117,7 +1165,7 @@ def _injected_ids(rows: list, primary_key: str, limit: int) -> list:
         from agent.dream_memory import memory_id
     except Exception:
         return []
-    for item in rows[-limit:]:
+    for item in _select_memory_rows(rows, limit):
         text = _memory_row_text(item, primary_key)
         if not text:
             continue
@@ -1138,7 +1186,7 @@ def _append_recent_memory_rows(
 ) -> None:
     if limit <= 0 or not rows or not isinstance(rows, list):
         return
-    tail = rows[-limit:]
+    tail = _select_memory_rows(rows, limit)
     lines: list[str] = []
     for item in tail:
         text = _memory_row_text(item, primary_key)
