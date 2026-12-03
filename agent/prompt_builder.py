@@ -1325,6 +1325,35 @@ def _build_cross_session_context() -> str:
                     parts.append("行为约束(3):")
                     parts.extend(b_lines)
 
+            # R4 会话相教训（2026-12-04 刘哥批 · 收敛卡 §3 R4）——**独立键 + 单独一段 + 限 2 条**。
+            # 为什么单独一段：kd/lp/bc 由蒸馏每晚重写，会话相教训若混进去会被冲掉；
+            # 为什么不走 _append_recent_memory_rows：那条按尾部队列选，龄期老化不参与。
+            try:
+                import time as _sr_time
+
+                from agent import session_reflect as _sr
+
+                _lfs = memory.get(_sr.TARGET_KEY)
+                if isinstance(_lfs, list) and _lfs:
+                    _picked = _sr.select_for_injection(
+                        _lfs,
+                        now=_sr_time.time(),
+                        limit=_cross_session_list_limit("MIMIR_CROSS_SESSION_REFLECT_MAX", 2),
+                    )
+                    _lines = []
+                    for _it in _picked:
+                        _txt = " ".join(str(_it.get("lessons") or "").split())
+                        if not _txt:
+                            continue
+                        if len(_txt) > 160:
+                            _txt = _txt[:159] + "…"
+                        _lines.append(f"- {_txt}")
+                    if _lines:
+                        parts.append(f"会话相教训({len(_lines)}):")
+                        parts.extend(_lines)
+            except Exception as _sr_exc:  # noqa: BLE001 — 注入面 fail-open：段落缺失不阻断会话
+                logger.debug("[R4] session_reflect injection skipped: %s", _sr_exc)
+
             # MimirAether 自我身份边界 — 每次会话自动注入
             try:
                 _home = get_mimir_home()
