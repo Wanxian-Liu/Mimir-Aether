@@ -65,3 +65,30 @@ cd ~/src/MimirAether && ./.venv/bin/python3 -m pytest tests/test_session_reflect
 1. **两副本**：`scripts/dream_memory_cron.sh` 与 `session_reflect_nightly.sh` 在仓内与 `~/.mimiraether/scripts/` 各有一份，**cron 跑的是后者**。改仓内件后必须 `cp` 同步，否则「改了不生效」。
 2. **`session_reflect_state.sessions`** 是累计计数器，重复运行会累加；D2 收尾已按证据里的 distinct session_id 复算回真值（2）。它只作统计，不参与任何门。
 3. **凭证来源**：夜间入口优先继承 env `DEEPSEEK_API_KEY`；无 env 时从 mimir home 的 env 文件取（占位符 `***` 不采用）。缺凭证 ⇒ `stage=map / error=no_credentials`，rc=1 且写告警件——**不会**静默成功。
+
+## §8 打回续单修复：会话结束保存不得吞掉脚本独占键（2026-12-04）
+
+**事故**：09:45:43 夜间脚本把 `memory.learned_from_sessions`(n=3) / `memory.session_reflect_state`(cursor=164623) 活写进 `persistent.json`；09:47:26 agent 会话结束 `CrossSessionMemory.save()` 用**会话开始时**的进程内快照回写 ⇒ 两键被静默丢弃（104181 B），注入面「会话相教训」段随之消失。
+
+**根因**（`agent/cross_session_memory.py`）：`merge_disk_into_memory()` 对顶层键与 `progress` 子键都有 fallthrough，唯独 `memory` 段只做白名单合并（ap/lp/kd/bc）⇒ 脚本独占的 `memory` 子键不在白名单即被吞。同类事故已在上游发生过一次（`progress.milestone_relations`，L418-422 注释）。
+
+**修法（为什么不是哨兵、不是独立文件）**：选「在缺口处补合并」——① `_SCRIPT_OWNED_MEMORY_KEYS = ("learned_from_sessions", "session_reflect_state")`，脚本是唯一写者 ⇒ **磁盘侧胜**（只补缺不够：进程内旧值仍会把新条目压回）；② `memory` 段通用 fallthrough（磁盘有而内存无的子键一律保留），与顶层 / `progress` 同构，杜绝本类事故第三次发生。
+- 否决哨兵（a）：把一次读盘升格成靠哨兵协议维持，哨兵遗留/竞态会退化为偶发丢失，且解决不了「内存有旧值压回新值」。
+- 否决独立文件（c）：第二真源 + 文件生命周期 + 注入面改造，成本与回归面都更大，且与 D1 设计（独立键落在 `persistent.json`）决裂。
+- 删除语义：agent 侧无删除 `memory` 子键的写路径（`save_context` 只 setdefault/append）⇒ 不引入 tombstone；未来若要删，须走显式 tombstone。
+
+**两向复现（复核方原样粘贴）**：
+
+```
+# 修前正控（期望 lost）—— 需先把 agent/cross_session_memory.py 回退到 dd7c192
+cd ~/src/MimirAether && ~/src/MimirAether/.venv/bin/python3 scripts/repro_session_reflect_overwrite.py --home /tmp/r4d2_sandbox_pre --live ~/.mimiraether/data/persistent.json --snapshot ~/.hermes/plans/2026-12-04-R4-D2-验收取证-persistent.json.bak-094726.json --expect lost
+
+# 修后负控（期望 alive）
+cd ~/src/MimirAether && ~/src/MimirAether/.venv/bin/python3 scripts/repro_session_reflect_overwrite.py --home /tmp/r4d2_sandbox_post --live ~/.mimiraether/data/persistent.json --snapshot ~/.hermes/plans/2026-12-04-R4-D2-验收取证-persistent.json.bak-094726.json --expect alive
+```
+
+读数：修前 `n=None evidence=None cursor=None bytes=104181` / 修后 `n=3 evidence=[4, 7, 3] cursor=164623 bytes=108407`。
+
+**回滚（一步）**：`git revert <本单 commit>` —— 改动面 = `agent/cross_session_memory.py`（合并两段）+ `scripts/repro_session_reflect_overwrite.py` + `tests/test_cross_session_merge.py` + 本 runbook + `docs/R4_SESSION_REFLECT_D2_FIX_DESIGN.md`；数据面无需回滚（修复只让键存活，不写新内容）。
+
+**已知边界（写下来而不是让它静默）**：cursor 若再次归零，夜间入口从**最旧** 4000 行（rowid 889–21616）取数，≈1,050,752 tokens_in ≈¥1.10/夜，且 cursor 只推进到 21616（离 164623 差 143007 行）⇒ 要连烧多夜才追平，期间产出的是陈旧教训。是否加「cursor 缺失即拒跑」入口硬闸属新机制，未批不动（读数见回执卡 §6.5）。

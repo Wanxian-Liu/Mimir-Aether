@@ -75,6 +75,16 @@ _LIFECYCLE_FIELDS = (
 )
 
 
+# ── 脚本独占的 memory 子键（R4-D2 打回续单 · 2026-12-04）─────────────────────
+# 谁写：`agent/session_reflect.py`（夜间会话复盘脚本）是这两键的**唯一写者**——
+#   `apply_accepted()` 写 memory.learned_from_sessions（只增不改）、
+#   `set_state()` 写 memory.session_reflect_state（消费位 cursor / 月度花费）。
+# 为什么单列：agent 进程在会话**开始时**载入内存快照，脚本在会话**中途**写盘；
+#   `save()` 收尾回写时内存侧是旧快照 ⇒ 若让内存侧胜，脚本刚写的条目被压回旧值。
+# 方向：磁盘侧胜（脚本为唯一写者）。禁止在 agent 进程内改这两键（改了也会被覆盖）。
+_SCRIPT_OWNED_MEMORY_KEYS = ("learned_from_sessions", "session_reflect_state")
+
+
 def _carry_lifecycle_fields(mem_rows: list, disk_rows: list, id_key: str) -> int:
     """把磁盘侧的生命周期字段覆盖到内存侧同 id 条目（未知键同理随磁盘保留）。
 
@@ -408,6 +418,26 @@ class CrossSessionMemory:
         disk_behavioral = disk_data.get("memory", {}).get("behavioral_constraints")
         if disk_behavioral:
             out.setdefault("memory", {})["behavioral_constraints"] = copy.deepcopy(disk_behavioral)
+
+        # 脚本独占键（会话相）+ memory 段通用 fallthrough（R4-D2 · 2026-12-04 打回修）
+        # 事故：09:45:43 脚本把两键写进 persistent.json（n=3 / cursor=164623），
+        #      09:47:26 agent 会话结束 save() 回写旧内存快照 ⇒ 两键被静默丢弃
+        #      （活文件 104181 B，注入面「会话相教训」段消失）。
+        # 本段之前 memory 段只做白名单合并（ap/lp/kd/bc），与顶层 / progress 的
+        # fallthrough 不对称 —— 同类事故在 progress.milestone_relations 上已发生过一次。
+        disk_memory = disk_data.get("memory")
+        mem_segment = out.setdefault("memory", {})
+        if isinstance(disk_memory, dict):
+            if isinstance(mem_segment, dict):
+                for skill_owned_key in _SCRIPT_OWNED_MEMORY_KEYS:
+                    if skill_owned_key in disk_memory:
+                        mem_segment[skill_owned_key] = copy.deepcopy(disk_memory[skill_owned_key])
+                # Fallthrough：磁盘有而内存无的 memory 子键一律保留（禁白名单式吞字段）
+                for mem_key in disk_memory:
+                    if mem_key not in mem_segment:
+                        mem_segment[mem_key] = copy.deepcopy(disk_memory[mem_key])
+            else:
+                out["memory"] = copy.deepcopy(disk_memory)
 
         # Fallthrough: 保留 disk_data 中所有被 out 遗漏的顶层键
         # 确保 metadata 等手动写入的字段不被静默丢弃
