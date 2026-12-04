@@ -53,3 +53,16 @@ sys.path.insert(0, '.')
 from agent.dream_memory import cli_main
 sys.exit(cli_main())
 "
+
+# ── R4 会话相教训（D2 · 2026-12-04）─────────────────────────────────────────
+# 位置 = 蒸馏维护步骤之「后」，理由（写进 commit 正文的判断件）：
+#   1) 蒸馏是记忆面主路径（写 kd/lp/bc 三数组 + MEMORY.md），会话相只读会话库、只写
+#      独立键 memory.learned_from_sessions；放在之后 ⇒ 主路径先落盘，会话相即使失败
+#      （无凭证 / LLM 超时 / 预算触顶）也不会让主路径产物半途而废。
+#   2) 两者无数据依赖（会话相读已归档会话库，不读蒸馏的产物），故顺序只影响故障隔离，
+#      不影响正确性——唯一硬约束是「不得改变本脚本退出码」。
+# 失败隔离：子脚本失败 ⇒ stderr 打标记 + 子脚本内写告警件；本脚本 rc 不变（维护已成功）。
+# 回滚：export MIMIR_SESSION_REFLECT=0（子脚本读到非 1 即跳过，零写入）。
+MIMIR_SESSION_REFLECT="${MIMIR_SESSION_REFLECT:-1}" \
+bash "$REPO_ROOT/scripts/session_reflect_nightly.sh" || \
+    echo "SESSION-REFLECT-FAILED（梦境维护已完成；会话相失败见告警件）" >&2

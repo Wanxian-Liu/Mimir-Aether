@@ -202,6 +202,45 @@ def _existing_ids(existing: Iterable[Dict]) -> set:
     return ids
 
 
+def _consumed_rowids(existing: Iterable[Dict]) -> set:
+    """已消费证据位（message_rowid）集合——「同一证据不重复提炼」的幂等门。
+
+    为什么要它（2026-12-04 D2 实证）：`memory_id` 是**文本哈希**；重跑同一批数据时
+    模型换句表述即得新 id ⇒ 旧版 G2 只拦逐字重复，实测重跑又入账 3 条（3→6）。
+    证据位是数据侧恒定锚：同一批 rowid 已被某条教训引用 ⇒ 该证据已消费。
+    """
+    seen = set()
+    for e in existing or []:
+        if not isinstance(e, dict):
+            continue
+        for item in e.get("evidence") or []:
+            if not isinstance(item, dict):
+                continue
+            rid = item.get("message_rowid")
+            if rid is None:
+                continue
+            try:
+                seen.add(int(rid))
+            except (TypeError, ValueError):
+                continue
+    return seen
+
+
+def _added_same_day(existing: Iterable[Dict], now: float) -> int:
+    """今夜（同一 UTC 日）已入账条数——G4 配额按「每夜」而非「每次运行」计。"""
+    day = datetime.fromtimestamp(float(now), tz=timezone.utc).date()
+    count = 0
+    for e in existing or []:
+        if not isinstance(e, dict):
+            continue
+        ts = _parse_iso(e.get("created_at"))
+        if ts is None:
+            continue
+        if datetime.fromtimestamp(ts, tz=timezone.utc).date() == day:
+            count += 1
+    return count
+
+
 def gate_candidates(
     candidates: Iterable[Dict],
     existing: Iterable[Dict],
@@ -215,6 +254,7 @@ def gate_candidates(
     from agent.dream_memory import memory_id
 
     seen = _existing_ids(existing)
+    consumed = _consumed_rowids(existing)
     accepted: List[Dict] = []
     rejected: List[Dict] = []
     for cand in candidates or []:
@@ -233,6 +273,16 @@ def gate_candidates(
         if mid in seen:
             rejected.append({"reason": "G2_duplicate", "candidate": cand, "memory_id": mid})
             continue
+        # G2b 证据位去重（幂等）：候选证据里 ≥50% 的 rowid 已被既有教训消费 ⇒ 视为重复。
+        # 阈值 0.5 的理由：同一夜不同教训共享少量证据是正常（实测首夜 3 条互相重叠 1–2 个 rowid）；
+        # 而「重跑同一批数据」时候选证据几乎全被覆盖 ⇒ 判重。夜间正常运行 cursor 已前进，
+        # 证据全是新行 ⇒ 覆盖率 0，不误杀。
+        if consumed and ev:
+            covered = sum(1 for it in ev if int(it.get("message_rowid") or -1) in consumed)
+            if covered >= max(1, int(len(ev) * 0.5)):
+                rejected.append({"reason": "G2b_evidence_consumed", "candidate": cand,
+                                 "covered": covered, "evidence_size": len(ev)})
+                continue
         if already + len(accepted) >= int(per_night):
             rejected.append({"reason": "G4_quota", "candidate": cand})
             continue
@@ -688,7 +738,8 @@ def run(
     report["errors"].extend(usage_stats.get("errors") or [])
 
     existing = (data.get("memory") or {}).get(TARGET_KEY) or []
-    accepted, rejected = gate_candidates(candidates, existing=existing, per_night=per_night)
+    accepted, rejected = gate_candidates(candidates, existing=existing, per_night=per_night,
+                                         already=_added_same_day(existing, now))
     report["accepted"] = len(accepted)
     report["rejected"] = [{"reason": r.get("reason"),
                            "lessons": (r.get("candidate") or {}).get("lessons", "")[:80]

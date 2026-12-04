@@ -1,0 +1,67 @@
+# R4 会话相 · D2 挂载与运维 runbook（2026-12-04）
+
+> 关联：[[四方任务总台账]] · D1 设计 `docs/R4_SESSION_REFLECT_D1_DESIGN.md` · 实现 `agent/session_reflect.py`
+> 回执：`~/wiki/discussions/2026-12-04-R4会话相-D2-回执-mimir.md`
+
+## §1 挂载点（在「记忆维护（每日）」的蒸馏步骤之后）
+
+| 件 | 位 | 作用 |
+|---|---|---|
+| `scripts/dream_memory_cron.sh` | 仓内 + 同步副本 `~/.mimiraether/scripts/`（**cron 实跑位**） | 每日 23:00 先跑梦境蒸馏（维护），**之后**调用下一行 |
+| `scripts/session_reflect_nightly.sh` | 同上 | 会话相夜间入口：开关判定 → 凭证解析 → `session_reflect.run(dry_run=False)` |
+
+**为什么在「之后」而不是「之前」**（派单要求的判断件）：
+
+1. 蒸馏是记忆面**主路径**（写 `key_decisions` / `learned_patterns` / `behavioral_constraints` 与 MEMORY.md）；会话相只读会话库、只写**独立键** `memory.learned_from_sessions`。放之后 ⇒ 主路径先落盘，会话相失败（无凭证 / LLM 超时 / 预算触顶）**不会**让主路径产物半途而废。
+2. 两者**无数据依赖**（会话相读已归档会话库，不读蒸馏产物）⇒ 顺序只影响故障隔离，不影响正确性。
+3. 硬约束只有一条：**不得改变 cron 脚本退出码**。挂载行写成 `cmd || echo SESSION-REFLECT-FAILED >&2`，在 `set -e` 下失败不传播；告警件由 `session_reflect.notify_failure()` 写。
+
+## §2 开关与回滚（两步）
+
+1. **关开关**：`export MIMIR_SESSION_REFLECT=0`（或从 cron 环境摘掉）⇒ 夜间入口打印 `skipped`，零写入零费用。
+2. **回滚代码**：`git revert <D2 commit>`（改动 = `agent/session_reflect.py` 幂等门、`scripts/session_reflect_nightly.sh`、`scripts/dream_memory_cron.sh` 挂载行、本 runbook、测试两例）。
+
+数据侧回滚（仅在需要清空时，**不在常规回滚路径**）：从 `~/.mimiraether/data/persistent.json` 删 `memory.learned_from_sessions` 与 `memory.session_reflect_state` 两个键即可；三数组（kd/lp/bc）从未被本模块写过。
+
+## §3 每晚读数（看什么）
+
+```
+grep '\[session-reflect\]' ~/.mimiraether/logs/cron*.log | tail -5
+```
+
+字段口径：`read_messages` 取数 / `read_sessions` 会话数 / `candidates` 模型产出 / `accepted` 过门 / `added` 实际入账 / `cost_cny` 估算费用（非账单）/ `cursor_before→cursor_after` 消费位 / `budget_stop` 月预算触顶标记。
+
+告警件：`~/.mimiraether/data/DREAM_ALARM_UNRESOLVED.md`（失败时追加；成功不写）。
+
+## §4 月预算闸
+
+`MONTH_BUDGET_CNY = 30.0`（刘哥 12-03 批 ¥15–30/月封顶）。本月已花 + 本次估算 > 30 ⇒ `budget_stop=True`、**中止写入**并回执；累计口径落在 `memory.session_reflect_state.month_spend`（跨月自动归零）。单价按 `PRICE_IN_PER_M=1.0` / `PRICE_OUT_PER_M=2.0`（元/百万 token）估算。
+
+单测（正控 + 负控）：`test_budget_stop_blocks_write`（触顶 ⇒ `wrote=False`、`persistent.json` 字节不变）/ `test_budget_allows_under_cap`。
+
+## §5 幂等（D2 修的那一处）
+
+`memory_id` 是**文本哈希**：重跑同一批数据时模型换句表述即得新 id ⇒ 旧版 G2 只拦逐字重复，实测 12-03 数据重跑又入账 3 条（3→6）。
+
+修法：新增 **G2b 证据位去重**（`_consumed_rowids`）——候选证据里 ≥50% 的 `message_rowid` 已被既有教训引用 ⇒ 判重。阈值 0.5 的理由：同一夜不同教训共享少量证据是正常（首夜 3 条互相重叠 1–2 个 rowid），而重跑同一批数据时候选证据几乎全被覆盖。G4 配额同时改为按**每夜**计（`_added_same_day`），此前 `already` 参数从未传入 ⇒ 配额实为「每次运行 3 条」。
+
+复跑判据（同一批数据连跑两次）：第二次 `accepted=0 / added=0`，`learned_from_sessions` 条数不变。
+
+## §6 复现命令（复核方原样粘贴即得读数）
+
+```
+# 干跑（零写入）：看会在某日提炼出什么
+~/src/MimirAether/.venv/bin/python3 ~/src/MimirAether/scripts/session_reflect_dryrun.py --only-day 2026-12-03
+
+# 夜间入口自检（开关关 ⇒ skipped / rc=0）
+env -u MIMIR_SESSION_REFLECT bash ~/.mimiraether/scripts/session_reflect_nightly.sh; echo rc=$?
+
+# 回归（含幂等两例 + 预算闸三例）
+cd ~/src/MimirAether && ./.venv/bin/python3 -m pytest tests/test_session_reflect.py -q
+```
+
+## §7 已知偏差（写下来而不是让它静默）
+
+1. **两副本**：`scripts/dream_memory_cron.sh` 与 `session_reflect_nightly.sh` 在仓内与 `~/.mimiraether/scripts/` 各有一份，**cron 跑的是后者**。改仓内件后必须 `cp` 同步，否则「改了不生效」。
+2. **`session_reflect_state.sessions`** 是累计计数器，重复运行会累加；D2 收尾已按证据里的 distinct session_id 复算回真值（2）。它只作统计，不参与任何门。
+3. **凭证来源**：夜间入口优先继承 env `DEEPSEEK_API_KEY`；无 env 时从 mimir home 的 env 文件取（占位符 `***` 不采用）。缺凭证 ⇒ `stage=map / error=no_credentials`，rc=1 且写告警件——**不会**静默成功。

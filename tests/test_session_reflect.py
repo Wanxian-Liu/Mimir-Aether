@@ -402,3 +402,59 @@ def test_notify_failure_appends_to_dream_alarm(tmp_path, monkeypatch):
     text = alarm.read_text(encoding="utf-8")
     assert "既有告警" in text and "会话相提炼失败" in text and "boom" in text
     assert sr.notify_failure({"errors": []}) is None
+
+
+# ── ⑤ 幂等 / G4 每夜配额（2026-12-04 D2 实证补丁）───────────────────────────
+def test_rerun_same_evidence_is_idempotent(tmp_path, monkeypatch):
+    """重跑同一批数据 ⇒ accepted=0（证据位已消费），条数不增。
+
+    护的事故（D2 实测）：memory_id 是文本哈希，重跑时模型换句表述 ⇒ 旧版 G2 只拦逐字
+    重复，实测 12-03 数据重跑又入账 3 条（3→6）。
+    """
+    db = _mk_db(tmp_path, [("s1", "user", "问题一", None, 1.0, 1),
+                           ("s2", "user", "问题二", None, 2.0, 1)])
+    pj = tmp_path / "persistent.json"
+    pj.write_text(json.dumps({"memory": {}}), encoding="utf-8")
+    monkeypatch.setenv("MIMIR_SESSION_REFLECT", "1")
+    monkeypatch.setattr(sr, "notify_failure", lambda rep: None)
+    cand = _cand("证据已消费的教训")
+    # only_day 强制走「按日回灌」路径（cursor=0），这才是重跑同一批数据的真实场景
+    only = "1970-01-01"
+    first = sr.run(db_path=db, persistent_path=pj, dry_run=False, only_day=only,
+                   llm=_stub_llm({"lessons": [cand]}))
+    n1 = len(json.loads(pj.read_text())["memory"][sr.TARGET_KEY])
+    second = sr.run(db_path=db, persistent_path=pj, dry_run=False, only_day=only,
+                    llm=_stub_llm({"lessons": [dict(cand, lessons="换句表述的同一教训")]}))
+    n2 = len(json.loads(pj.read_text())["memory"][sr.TARGET_KEY])
+    assert first["accepted"] == 1 and n1 == 1
+    assert second["accepted"] == 0 and n2 == 1
+    assert any(r.get("reason") == "G2b_evidence_consumed" for r in second["rejected"])
+
+
+def test_quota_counts_entries_added_tonight(tmp_path, monkeypatch):
+    """G4 配额按「每夜」计：今夜已入账 2 条 + 候选 2 条 ⇒ 只再收 1 条。"""
+    import time as _t
+
+    now = _t.time()
+    db = _mk_db(tmp_path, [("s1", "user", "问题一", None, 1.0, 1),
+                           ("s2", "user", "问题二", None, 2.0, 1)])
+    pj = tmp_path / "persistent.json"
+    seeded = {"memory": {sr.TARGET_KEY: [
+        {"lessons": "今夜甲", "memory_id": "seed-a", "created_at": sr._iso(now),
+         "importance": 3, "evidence": [{"session_file": "x", "message_rowid": 9001,
+                                        "session_id": "s1"}], "source": "session_reflect"},
+        {"lessons": "今夜乙", "memory_id": "seed-b", "created_at": sr._iso(now),
+         "importance": 3, "evidence": [{"session_file": "x", "message_rowid": 9002,
+                                        "session_id": "s2"}], "source": "session_reflect"},
+    ]}}
+    pj.write_text(json.dumps(seeded, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setenv("MIMIR_SESSION_REFLECT", "1")
+    monkeypatch.setattr(sr, "notify_failure", lambda rep: None)
+    payload = {"lessons": [_cand("候选甲", rowids=(9101, 9102)),
+                           _cand("候选乙", rowids=(9103, 9104))]}
+    rep = sr.run(db_path=db, persistent_path=pj, dry_run=False,
+                 llm=_stub_llm(payload))
+    rows = json.loads(pj.read_text())["memory"][sr.TARGET_KEY]
+    assert rep["accepted"] == 1, rep
+    assert len(rows) == 3
+    assert any(r.get("reason") == "G4_quota" for r in rep["rejected"])
