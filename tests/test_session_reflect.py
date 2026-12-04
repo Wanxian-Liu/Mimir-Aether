@@ -432,14 +432,19 @@ def test_rerun_same_evidence_is_idempotent(tmp_path, monkeypatch):
 
 
 def test_quota_counts_entries_added_tonight(tmp_path, monkeypatch):
-    """G4 配额按「每夜」计：今夜已入账 2 条 + 候选 2 条 ⇒ 只再收 1 条。"""
+    """G4 配额按「每夜」计：今夜已入账 2 条 + 候选 2 条 ⇒ 只再收 1 条。
+
+    注意：本用例假定「消费位已初始化」⇒ 必须显式带 STATE_KEY。缺键（= 首跑）
+    会走 D2 二次打回的基线分支（不回溯最旧行），那是另一条被测语义。
+    """
     import time as _t
 
     now = _t.time()
     db = _mk_db(tmp_path, [("s1", "user", "问题一", None, 1.0, 1),
                            ("s2", "user", "问题二", None, 2.0, 1)])
     pj = tmp_path / "persistent.json"
-    seeded = {"memory": {sr.TARGET_KEY: [
+    seeded = {"memory": {sr.STATE_KEY: {"cursor": 0, "last_run": None, "sessions": 0},
+                        sr.TARGET_KEY: [
         {"lessons": "今夜甲", "memory_id": "seed-a", "created_at": sr._iso(now),
          "importance": 3, "evidence": [{"session_file": "x", "message_rowid": 9001,
                                         "session_id": "s1"}], "source": "session_reflect"},
@@ -458,3 +463,56 @@ def test_quota_counts_entries_added_tonight(tmp_path, monkeypatch):
     assert rep["accepted"] == 1, rep
     assert len(rows) == 3
     assert any(r.get("reason") == "G4_quota" for r in rep["rejected"])
+
+
+# ── ⑥ cursor 缺省行为（2026-12-04 D2 二次打回 · 判断件一）────────────────────
+def test_missing_state_key_baselines_to_max_rowid(tmp_path, monkeypatch):
+    """缺键首跑 ⇒ 以当前最大 rowid 为基线，**不回溯**最旧 4000 行。
+
+    护的事故（卡 §6.5 实测）：`get_state()` 缺键回 0 ⇒ `fetch_messages(cursor=0)`
+    从最旧行取（命中 rowid 889–21616 的旧会话：63 会话 / 168 万字符 / ≈¥1.10 一夜，
+    cursor 只推到 21616）⇒ 连续多夜重复烧钱，产出陈旧教训。
+    修法：缺键时基线 = `SELECT MAX(id)`，首次只落基线、零 LLM 调用、零花费。
+    """
+    db = _mk_db(tmp_path, [("s1", "user", "旧问题一", None, 1.0, 1),
+                           ("s2", "user", "旧问题二", None, 2.0, 1),
+                           ("s1", "assistant", "旧回答", None, 3.0, 2)])
+    pj = tmp_path / "persistent.json"
+    pj.write_text(json.dumps({"memory": {}}), encoding="utf-8")
+    monkeypatch.setenv("MIMIR_SESSION_REFLECT", "1")
+    monkeypatch.setattr(sr, "notify_failure", lambda rep: None)
+    calls = []
+
+    def _boom(prompt, max_tokens):  # 基线跑不该有任何 LLM 调用
+        calls.append(prompt)
+        return '{"lessons": []}', {"prompt_tokens": 0, "completion_tokens": 0,
+                                   "finish_reason": "stop", "error": None}
+
+    rep = sr.run(db_path=db, persistent_path=pj, dry_run=False, llm=_boom)
+    assert rep["read_messages"] == 0, rep          # 旧行一条没取
+    assert rep["read_sessions"] == 0, rep
+    assert rep["cursor_baseline"] == 3
+    assert rep["cursor_baseline_reason"] == "state_key_absent"
+    assert calls == []                            # 没烧 LLM
+    assert rep["cost_cny"] == 0.0
+    state = json.loads(pj.read_text())["memory"][sr.STATE_KEY]
+    assert state["cursor"] == 3                   # 基线落盘 ⇒ 下次只取此后的新行
+
+
+def test_explicit_state_cursor_zero_is_respected(tmp_path, monkeypatch):
+    """键存在且 cursor=0（有人显式重置）⇒ 照常从最旧取，不被基线逻辑劫持。
+
+    「缺键」与「显式 0」必须分开判：把显式重置也改成基线，等于让人无法主动重跑。
+    """
+    db = _mk_db(tmp_path, [("s1", "user", "问题一", None, 1.0, 1),
+                           ("s2", "user", "问题二", None, 2.0, 1)])
+    pj = tmp_path / "persistent.json"
+    pj.write_text(json.dumps({"memory": {sr.STATE_KEY: {
+        "cursor": 0, "last_run": None, "sessions": 0}}}), encoding="utf-8")
+    monkeypatch.setenv("MIMIR_SESSION_REFLECT", "1")
+    monkeypatch.setattr(sr, "notify_failure", lambda rep: None)
+    rep = sr.run(db_path=db, persistent_path=pj, dry_run=False,
+                 llm=_stub_llm({"lessons": []}))
+    assert rep["read_messages"] == 2, rep         # 照常取
+    assert "cursor_baseline" not in rep            # 未走基线分支
+    assert rep["cursor_after"] == 2

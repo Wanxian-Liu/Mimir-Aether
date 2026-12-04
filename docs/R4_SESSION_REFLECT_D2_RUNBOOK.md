@@ -92,3 +92,40 @@ cd ~/src/MimirAether && ~/src/MimirAether/.venv/bin/python3 scripts/repro_sessio
 **回滚（一步）**：`git revert <本单 commit>` —— 改动面 = `agent/cross_session_memory.py`（合并两段）+ `scripts/repro_session_reflect_overwrite.py` + `tests/test_cross_session_merge.py` + 本 runbook + `docs/R4_SESSION_REFLECT_D2_FIX_DESIGN.md`；数据面无需回滚（修复只让键存活，不写新内容）。
 
 **已知边界（写下来而不是让它静默）**：cursor 若再次归零，夜间入口从**最旧** 4000 行（rowid 889–21616）取数，≈1,050,752 tokens_in ≈¥1.10/夜，且 cursor 只推进到 21616（离 164623 差 143007 行）⇒ 要连烧多夜才追平，期间产出的是陈旧教训。是否加「cursor 缺失即拒跑」入口硬闸属新机制，未批不动（读数见回执卡 §6.5）。
+
+## §9 cursor 缺省行为（缺键 = 首跑基线）+ 修复上线编排（2026-12-04 二次打回）
+
+### §9.1 改了什么
+
+`agent/session_reflect.py`：
+
+- 新增 `has_state(data)` —— 单独判「`memory.session_reflect_state` 键在不在」，**不改** `get_state()` 返回值（缺键仍回 0，既有调用方语义不变）。
+- 新增 `max_rowid(conn)` —— `SELECT COALESCE(MAX(id), 0) FROM messages`。
+- `run()`：**非 only_day 且缺键**时 `fetch_cursor = max_rowid(conn)`，并把 `cursor_baseline` / `cursor_baseline_reason="state_key_absent"` 写进报告；`cursor_after = next_cursor(raw, max(fetch_cursor, 旧 cursor))` 保持单调。
+
+### §9.2 为什么选「缺省取当前最大 rowid」而不是「缺失即拒跑」
+
+| 判据 | 取最大 rowid（采纳） | 缺失即拒跑+告警（否决） |
+|---|---|---|
+| 首跑后果 | 只学此后的新消息，零 LLM 调用、零花费、cursor 立即落基线 | 会话相教训永久不产出，直到人手工写 cursor —— 等于把功能默认关死 |
+| 新机制成本 | 一条 `SELECT MAX(id)`（同连接，已有只读 conn），无新文件/新开关/新告警通道 | 要新增告警通道 + 人工处置流程（建前两问 Q-a：谁在等它 —— 答不出具体受益人） |
+| 事故面 | 无：基线跑不花一分钱，最坏是「首夜没有教训」 | 拒跑静默 ⇒ 与「开关关着」不可区分，下一个人只会看到「没产出」 |
+| 回滚 | 删分支即回旧行为（旧行为可复现：`git revert <本单>`) | 需要再造一套「如何解除拒跑」的运维动作 |
+
+一句话：**首夜该做的不是「补历史」，是「上基线」**；历史陈旧会话的教训价值低，钱花在上面是负收益（卡 §6.5 实测 ≈¥1.10/夜 × 多夜）。显式 `cursor=0`（键存在）**照常从最旧取** —— 那是有人主动重置，必须尊重；两种态由 `has_state()` 分开判，单测两向都钉住。
+
+### §9.3 上线编排（为什么必须「先重启、再回填」）
+
+旧进程（02:06:04 启动）跑的是修前代码，**在它里面的任何会话结束保存都会再把两键吞掉** ⇒ 回填必须发生在**新进程**里，且回填后还要有一次**真实的会话结束保存**才算活体验收：
+
+1. buzz 回 hermes「即将重启」；
+2. `systemctl --user restart mimiraether.service`（**仅一次**，起不来不重试）；
+3. 新进程内由一个真实会话（一次性 cron）做回填 —— 该会话开始时快照里**没有**两键，回填发生在会话中途，恰好复现事故时序；
+4. 该会话结束 ⇒ 新代码 `save()` 合并磁盘侧 ⇒ 两键存活；
+5. 第二个一次性任务（数分钟后）读活文件：两键在、`n=3`、`evidence [4,7,3]`、`cursor=164623`、注入段「会话相教训(2):」N=2、三数组 sha 不变。
+
+### §9.4 回滚（两条，分开）
+
+- **代码**：`git revert <本单 commit>`（`agent/session_reflect.py` 的 `has_state`/`max_rowid`/`run()` 三处 + 两个单测 + 本 runbook 节）。
+- **重启**：重启本身无「回滚」动作 —— 旧进程已不存在；若要回到修前行为，revert 后再 `systemctl --user restart mimiraether.service` 一次（仍只一次）。
+- **数据**：无需回滚（本单只给 `session_reflect_state` 落基线，不改教训内容）。

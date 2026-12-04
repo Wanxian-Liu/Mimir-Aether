@@ -397,6 +397,35 @@ def set_state(data: Dict, cursor: int, last_run: Optional[str], sessions: int = 
         "sessions": int(sessions),
     }
 
+def has_state(data: Dict) -> bool:
+    """`memory.session_reflect_state` 是否**真的存在**。
+
+    与 `get_state()` 的分界（2026-12-04 D2 二次打回 · 判断件一）：
+    `get_state()` 把「缺键」与「显式 cursor=0」都压成 0，调用方无法区分
+    「首跑（从未初始化）」与「有人显式把消费位重置到 0」。前者必须给基线（只学新消息），
+    后者必须被尊重（照常从 0 取）；所以「键在不在」单独成函数，不改 `get_state()` 的返回值
+    （既有调用方语义不变）。
+    """
+    memory = (data or {}).get("memory") if isinstance(data, dict) else None
+    if not isinstance(memory, dict):
+        return False
+    return isinstance(memory.get(STATE_KEY), dict)
+
+
+def max_rowid(conn: sqlite3.Connection) -> int:
+    """库内当前最大消息 rowid；空库回 0。缺键首跑拿它当基线。"""
+    try:
+        row = conn.execute("SELECT COALESCE(MAX(id), 0) AS top FROM messages").fetchone()
+    except sqlite3.Error:
+        return 0
+    if row is None:
+        return 0
+    try:
+        return int(row["top"] or 0)
+    except (IndexError, KeyError, TypeError):
+        return int(row[0] or 0)
+
+
 
 # ── 提示词（判断层，不是工具技巧）──────────────────────────────────────────
 MAP_SYSTEM = (
@@ -702,6 +731,8 @@ def run(
             report["errors"].append({"stage": "load_persistent", "error": str(exc)})
             data = {}
     state = get_state(data)
+    state_initialized = has_state(data)
+    fetch_cursor = int(state["cursor"])
     report["cursor_before"] = state["cursor"]
 
     if not report["enabled"] and not dry_run:
@@ -714,8 +745,18 @@ def run(
             # 定点 dry-run：按日取会话（不受 cursor 限制，也不推进 cursor 之外的假设）
             keep = sessions_in_day(conn, only_day)
             raw = fetch_messages(conn, cursor=0, limit=limit, session_ids=keep)
+            fetch_cursor = 0
         else:
-            raw = fetch_messages(conn, cursor=state["cursor"], limit=limit)
+            if not state_initialized:
+                # 缺键首跑：以库内当前最大 rowid 为基线——只学此后新消息，**不回溯**。
+                # 实证（2026-12-04 卡 §6.5）：cursor=0 会命中 rowid 889–21616 的旧会话，
+                # 63 会话 / 1,681,204 字符 / ≈¥1.10 一夜，且 cursor 只推到 21616
+                #（离 164623 还差 14 万行）⇒ 连续多夜重复烧钱，产出的是陈旧教训。
+                # 显式 cursor=0（键存在）不在此列：那是有人主动重置，照常取。
+                fetch_cursor = max_rowid(conn)
+                report["cursor_baseline"] = fetch_cursor
+                report["cursor_baseline_reason"] = "state_key_absent"
+            raw = fetch_messages(conn, cursor=fetch_cursor, limit=limit)
         filtered = filter_messages(raw)
     except sqlite3.Error as exc:
         report["errors"].append({"stage": "fetch", "error": str(exc)})
@@ -725,7 +766,7 @@ def run(
     report["read_messages"] = len(raw)
     report["read_sessions"] = len({r.get("session_id") for r in raw})
     report["interactive_messages"] = len(filtered)
-    report["cursor_after"] = next_cursor(raw, state["cursor"])
+    report["cursor_after"] = next_cursor(raw, max(fetch_cursor, int(state["cursor"])))
 
     usage_stats = {"prompt_tokens": 0, "completion_tokens": 0, "errors": []}
     candidates: List[Dict] = []
