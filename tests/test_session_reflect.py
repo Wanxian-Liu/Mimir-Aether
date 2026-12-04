@@ -250,7 +250,10 @@ def test_state_roundtrip(tmp_path):
     pj.write_text(json.dumps(data), encoding="utf-8")
     st = sr.get_state(json.loads(pj.read_text()))
     assert st["cursor"] == 42 and st["sessions"] == 3
-    assert sr.get_state({"memory": {}}) == {"cursor": 0, "last_run": None, "sessions": 0}
+    st0 = sr.get_state({"memory": {}})
+    assert (st0["cursor"], st0["last_run"], st0["sessions"]) == (0, None, 0)
+    # F1：月账键必须出现在读面（否则 budget_allows 永远按「本月 0 花费」算）
+    assert st0["month"] is None and st0["month_spend"] == 0.0
 
 
 # ── 注入面（prompt_builder 活体路径）────────────────────────────────────────
@@ -516,3 +519,133 @@ def test_explicit_state_cursor_zero_is_respected(tmp_path, monkeypatch):
     assert rep["read_messages"] == 2, rep         # 照常取
     assert "cursor_baseline" not in rep            # 未走基线分支
     assert rep["cursor_after"] == 2
+
+
+# ── ⑦ 收尾整改（F0 反向丢更新 / F1 预算台账落盘）· 2026-12-04 ────────────────
+def test_write_window_does_not_clobber_concurrent_update(tmp_path, monkeypatch):
+    """F0：本进程「读盘后、写盘前」活文件被他方更新 ⇒ 他方更新不得被整体覆盖盖回。
+
+    护的事故（SRE 深审 P2）：修前 run() 落盘 = 裸 `+ ".tmp"` → json.dump → os.replace，
+    写的是本进程开头读到的整份快照 ⇒ 中间若有 agent 会话结束保存（并发写者），
+    对方新写的条目、推进的 cursor/sessions、以及三数组都会被盖回旧值（反向丢更新）。
+    修后：persistent_store.read_modify_write 在全局写窗口内**重读**，只并入本轮增量。
+    """
+    import time as _t
+
+    db = _mk_db(tmp_path, [("s1", "user", "问题一", None, 1.0, 1),
+                           ("s2", "user", "问题二", None, 2.0, 1)])
+    pj = tmp_path / "persistent.json"
+    pj.write_text(json.dumps({"memory": {
+        sr.STATE_KEY: {"cursor": 0, "last_run": None, "sessions": 0},
+        sr.TARGET_KEY: [],
+    }}, ensure_ascii=False), encoding="utf-8")
+
+    injected = {"done": False}
+
+    def _concurrent(prompt, max_tokens):
+        # 模拟「他方在本进程读盘之后、写盘之前完成一次保存」（只注入一次：map 阶段会多次调 LLM）
+        if injected["done"]:
+            return json.dumps({"lessons": []}, ensure_ascii=False), {
+                "prompt_tokens": 100, "completion_tokens": 50,
+                "finish_reason": "stop", "error": None}
+        injected["done"] = True
+        live = json.loads(pj.read_text())
+        live["memory"][sr.TARGET_KEY].append({
+            "lessons": "他方并发写的教训", "memory_id": "other-party",
+            "created_at": sr._iso(_t.time()), "importance": 9,
+            "evidence": [], "source": "agent_session_end"})
+        live["memory"][sr.STATE_KEY].update({"cursor": 900, "sessions": 7})
+        live["memory"]["key_decisions"] = [{"decision": "他方决策"}]
+        pj.write_text(json.dumps(live, ensure_ascii=False), encoding="utf-8")
+        return json.dumps({"lessons": [_cand("本轮教训")]}, ensure_ascii=False), {
+            "prompt_tokens": 100, "completion_tokens": 50,
+            "finish_reason": "stop", "error": None}
+
+    monkeypatch.setenv("MIMIR_SESSION_REFLECT", "1")
+    monkeypatch.setattr(sr, "notify_failure", lambda rep: None)
+    rep = sr.run(db_path=db, persistent_path=pj, dry_run=False, llm=_concurrent)
+    assert rep["wrote"] is True, rep
+    assert rep["added"] == 1, rep
+
+    live = json.loads(pj.read_text())["memory"]
+    ids = [e.get("memory_id") for e in live[sr.TARGET_KEY]]
+    assert "other-party" in ids, live[sr.TARGET_KEY]        # 他方条目存活
+    assert len(live[sr.TARGET_KEY]) == 2, live[sr.TARGET_KEY]  # 本轮只 append，不覆盖
+    assert live[sr.STATE_KEY]["cursor"] >= 900                 # 游标未被盖回
+    assert live[sr.STATE_KEY]["sessions"] >= 7                 # 会话计数未被吞掉
+    assert live["key_decisions"] == [{"decision": "他方决策"}]  # 三数组未被整体覆盖
+
+
+def test_budget_accumulates_across_runs(tmp_path, monkeypatch):
+    """F1：月账跨运行累计（修前 record_spend 在 os.replace 之后 ⇒ 永不落盘）。"""
+    import time as _t
+
+    db = _mk_db(tmp_path, [("s1", "user", "问题一", None, 1.0, 1),
+                           ("s2", "user", "问题二", None, 2.0, 1)])
+    pj = tmp_path / "persistent.json"
+    pj.write_text(json.dumps({"memory": {
+        sr.STATE_KEY: {"cursor": 0, "last_run": None, "sessions": 0}}}), encoding="utf-8")
+    monkeypatch.setenv("MIMIR_SESSION_REFLECT", "1")
+    monkeypatch.setattr(sr, "notify_failure", lambda rep: None)
+    only = "1970-01-01"   # 按日回灌：两次运行都真取数、都真烧钱
+
+    r1 = sr.run(db_path=db, persistent_path=pj, dry_run=False, only_day=only,
+                llm=_stub_llm({"lessons": [_cand("累计教训甲")]}))
+    m1 = json.loads(pj.read_text())["memory"][sr.STATE_KEY]["month_spend"]
+    r2 = sr.run(db_path=db, persistent_path=pj, dry_run=False, only_day=only,
+                llm=_stub_llm({"lessons": []}))
+    st2 = json.loads(pj.read_text())["memory"][sr.STATE_KEY]
+
+    assert r1["cost_cny"] > 0 and r2["cost_cny"] > 0, (r1["cost_cny"], r2["cost_cny"])
+    assert m1 == pytest.approx(r1["cost_cny"], rel=1e-6)          # 第一次就落盘
+    assert st2["month_spend"] == pytest.approx(m1 + r2["cost_cny"], rel=1e-6)  # 跨运行累加
+    assert st2["month"] == sr._month_key(_t.time())               # 月键未被 set_state 抹掉
+
+
+def test_budget_cap_blocks_after_accumulation(tmp_path, monkeypatch):
+    """F1：累计到 ¥30 后封顶 ⇒ wrote=False 且**活文件字节不变**（一个字节都不写）。"""
+    import time as _t
+
+    db = _mk_db(tmp_path, [("s1", "user", "问题一", None, 1.0, 1),
+                           ("s2", "user", "问题二", None, 2.0, 1)])
+    pj = tmp_path / "persistent.json"
+    pj.write_text(json.dumps({"memory": {
+        sr.STATE_KEY: {"cursor": 0, "last_run": None, "sessions": 0}}}), encoding="utf-8")
+    monkeypatch.setenv("MIMIR_SESSION_REFLECT", "1")
+    monkeypatch.setattr(sr, "notify_failure", lambda rep: None)
+    only = "1970-01-01"
+
+    sr.run(db_path=db, persistent_path=pj, dry_run=False, only_day=only,
+           llm=_stub_llm({"lessons": [_cand("封顶前教训")]}))
+    # 模拟「本月累计已顶到封顶」（等价于多夜累积），随后再跑一次
+    live = json.loads(pj.read_text())
+    live["memory"][sr.STATE_KEY]["month"] = sr._month_key(_t.time())
+    live["memory"][sr.STATE_KEY]["month_spend"] = sr.MONTH_BUDGET_CNY
+    pj.write_text(json.dumps(live, ensure_ascii=False), encoding="utf-8")
+    before = pj.read_bytes()
+
+    rep = sr.run(db_path=db, persistent_path=pj, dry_run=False, only_day=only,
+                 llm=_stub_llm({"lessons": [_cand("封顶后教训")]}))
+    assert rep["wrote"] is False and rep.get("budget_stop") is True, rep
+    assert pj.read_bytes() == before
+
+
+def test_g2b_threshold_is_ceil_half_not_floor():
+    """F4：G2b 取整方向 = 文档「≥50%」⇒ ceil(n/2)；不得向下取整（n=3 时 1/3 就判重）。
+
+    边界三例：n=3 covered=1 ⇒ 33%（收）· n=3 covered=2 ⇒ 67%（拒）· n=4 covered=2 ⇒ 50%（拒）。
+    """
+    def _existing(rowids):
+        return [{"lessons": "既有", "memory_id": "seed", "created_at": sr._iso(1_800_000_000.0),
+                 "importance": 3, "source": "session_reflect",
+                 "evidence": [{"session_file": "x", "message_rowid": r, "session_id": "s1"} for r in rowids]}]
+
+    def _run(rowids, consumed):
+        cand = {"lessons": "候选教训", "evidence": [
+            {"session_file": "x", "message_rowid": r, "session_id": "s%s" % (i % 3)} for i, r in enumerate(rowids)]}
+        acc, rej = sr.gate_candidates([cand], existing=_existing(consumed), per_night=5)
+        return len(acc), [r.get("reason") for r in rej]
+
+    assert _run((1, 2, 3), [1])[0] == 1                       # 1/3 命中 ⇒ 收（floor 版会误拒）
+    assert _run((1, 2, 30), [1, 2])[1] == ["G2b_evidence_consumed"]      # 2/3 ⇒ 拒
+    assert _run((1, 2, 30, 40), [1, 2])[1] == ["G2b_evidence_consumed"]  # 2/4 = 50% ⇒ 拒

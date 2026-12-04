@@ -18,10 +18,12 @@
 
 ## §2 开关与回滚（两步）
 
-1. **关开关**：`export MIMIR_SESSION_REFLECT=0`（或从 cron 环境摘掉）⇒ 夜间入口打印 `skipped`，零写入零费用。
+1. **关开关**（改 cron job 的环境，不是交互 shell）：在 job 环境里显式置 `MIMIR_SESSION_REFLECT=0`，或把 `scripts/dream_memory_cron.sh` 里的会话相挂载行注释掉 ⇒ 夜间入口打印 `skipped`，零写入零费用。
+   - **为什么不是 `export`**（2026-12-04 收尾整改 P2）：挂载行默认是**开**（`MIMIR_SESSION_REFLECT="${MIMIR_SESSION_REFLECT:-1}"`），而 cron 执行的是它自己的 job 环境 —— 交互 shell 里 `export` 的值传不进 job，写了也照跑。
 2. **回滚代码**：`git revert <D2 commit>`（改动 = `agent/session_reflect.py` 幂等门、`scripts/session_reflect_nightly.sh`、`scripts/dream_memory_cron.sh` 挂载行、本 runbook、测试两例）。
 
-数据侧回滚（仅在需要清空时，**不在常规回滚路径**）：从 `~/.mimiraether/data/persistent.json` 删 `memory.learned_from_sessions` 与 `memory.session_reflect_state` 两个键即可；三数组（kd/lp/bc）从未被本模块写过。
+数据侧回滚（仅在需要清空时，**不在常规回滚路径**）：从 `~/.mimiraether/data/persistent.json` 删 `memory.learned_from_sessions` 与 `memory.session_reflect_state` 两个键，**删完必须重启一次** `systemctl --user restart mimiraether.service`；三数组（kd/lp/bc）从未被本模块写过。
+   - **为什么必须重启**（2026-12-04 收尾整改 P2）：agent 进程内存里还留着**会话开始时**的快照，删键后不重启，下一次会话结束 `save()` 就按 §8 那条合并规则把两个键写回来（删了等于没删）。重启只需一次。
 
 ## §3 每晚读数（看什么）
 
@@ -78,6 +80,8 @@ cd ~/src/MimirAether && ./.venv/bin/python3 -m pytest tests/test_session_reflect
 - 删除语义：agent 侧无删除 `memory` 子键的写路径（`save_context` 只 setdefault/append）⇒ 不引入 tombstone；未来若要删，须走显式 tombstone。
 
 **两向复现（复核方原样粘贴）**：
+
+> **今日复核请以修前备份副本作 `--live`**（2026-12-04 收尾整改 P3）：`~/.hermes/plans/2026-12-04-R4-D2-验收取证-persistent.json.bak-094726.json`。活文件已被后续收尾改动写过，直接对活文件跑不再是 09:47 那一刻的事故现场；`--snapshot` 仍取同一份备份（旧代码丢键与否只取决于 `memory` 段白名单，不依赖两文件差异）。
 
 ```
 # 修前正控（期望 lost）—— 需先把 agent/cross_session_memory.py 回退到 dd7c192

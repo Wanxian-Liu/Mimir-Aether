@@ -277,9 +277,13 @@ def gate_candidates(
         # 阈值 0.5 的理由：同一夜不同教训共享少量证据是正常（实测首夜 3 条互相重叠 1–2 个 rowid）；
         # 而「重跑同一批数据」时候选证据几乎全被覆盖 ⇒ 判重。夜间正常运行 cursor 已前进，
         # 证据全是新行 ⇒ 覆盖率 0，不误杀。
+        # F4（2026-12-04 收尾整改）：取整方向对齐**文档口径「≥50%」**，即 ceil(n/2)
+        # ——原 `int(n * 0.5)` 是**向下取整**，n=3 时 1 条命中即判重（33%，未过半数），
+        # 与文档冲突且会误杀「跨夜少量共享证据」这一常态。选改代码而不改文档：
+        # 文档写的是判据语义（过半数才算重复），代码是实现；把文档改松等于放宽闸门。
         if consumed and ev:
             covered = sum(1 for it in ev if int(it.get("message_rowid") or -1) in consumed)
-            if covered >= max(1, int(len(ev) * 0.5)):
+            if covered >= max(1, (len(ev) + 1) // 2):  # ceil(n/2)
                 rejected.append({"reason": "G2b_evidence_consumed", "candidate": cand,
                                  "covered": covered, "evidence_size": len(ev)})
                 continue
@@ -381,21 +385,39 @@ def get_state(data: Dict) -> Dict:
     memory = (data or {}).get("memory") if isinstance(data, dict) else None
     st = (memory or {}).get(STATE_KEY) if isinstance(memory, dict) else None
     if not isinstance(st, dict):
-        return {"cursor": 0, "last_run": None, "sessions": 0}
+        return {"cursor": 0, "last_run": None, "sessions": 0,
+                "month": None, "month_spend": 0.0}
+    # F1（2026-12-04 收尾整改）：month / month_spend 是月度预算闸的**唯一**读面，
+    # 修前 get_state/set_state 都只认三键 ⇒ 月账每次被抹掉，¥30/月 退化为单次闸。
     return {
         "cursor": int(st.get("cursor") or 0),
         "last_run": st.get("last_run"),
         "sessions": int(st.get("sessions") or 0),
+        "month": st.get("month"),
+        "month_spend": round(float(st.get("month_spend") or 0.0), 6),
     }
 
 
 def set_state(data: Dict, cursor: int, last_run: Optional[str], sessions: int = 0) -> None:
+    """写状态三键；**已存在的月账键（month / month_spend）原样留住**。
+
+    F1（2026-12-04 收尾整改）：修前此处整 dict 重建 ⇒ 每次 set_state 都顺手抹掉
+    month/month_spend，`budget_allows` 于是永远读到「本月已花 0」⇒ 月度闸退化。
+    留住而不是「补默认值」：无月账时不伪造键（缺失即未花费，语义由 budget_allows 给）。
+    """
     memory = data.setdefault("memory", {})
-    memory[STATE_KEY] = {
+    prev = memory.get(STATE_KEY) if isinstance(memory.get(STATE_KEY), dict) else {}
+    st = {
         "cursor": int(cursor),
         "last_run": last_run,
         "sessions": int(sessions),
     }
+    for k in ("month", "month_spend"):
+        if k in prev:
+            st[k] = prev[k]
+    memory[STATE_KEY] = st
+
+
 
 def has_state(data: Dict) -> bool:
     """`memory.session_reflect_state` 是否**真的存在**。
@@ -810,17 +832,33 @@ def run(
         notify_failure(report)
         return report
 
-    added = apply_accepted(data, accepted, now=now)
-    set_state(data, cursor=report["cursor_after"], last_run=_iso(now),
-              sessions=int(state.get("sessions") or 0) + report["read_sessions"])
+    # ── 落盘：走 persistent_store 单写窗口（F0/F1 · 2026-12-04 收尾整改）─────
+    # 修前：裸 `+ ".tmp"` → json.dump(data) → os.replace 整文件覆盖。本进程「读盘→写盘」
+    # 之间若有 agent 会话结束保存，对方新写的条目与推进的进度会被盖回旧值（反向丢更新）。
+    # 修后：锁内重读活文件，只并入**本轮增量**，其余（他方新增条目 / 他方推进的游标与
+    # 会话计数 / 三数组）一律以锁内值为准，不做整体覆盖。
+    from pathlib import Path as _Path
+    from agent import persistent_store as _ps
+
+    _target = _Path(str(persistent_path))
+    if not _target.exists():  # 首跑无文件：先落下空骨架（否则单写窗口拒绝在空库上开窗）
+        _ps.save({"memory": {}}, path=_target)
+
+    def _mutate(live: Dict) -> None:
+        report["added"] = apply_accepted(live, accepted, now=now)
+        live_state = get_state(live)
+        set_state(
+            live,
+            # 游标只进不退：他方（或本进程早前一次运行）推进过的不许被本轮盖回。
+            cursor=max(int(live_state.get("cursor") or 0), int(report["cursor_after"])),
+            last_run=_iso(now),
+            sessions=int(live_state.get("sessions") or 0) + int(report["read_sessions"]),
+        )
+        record_spend(live, now, report["cost_cny"])  # 先计账、再随同一次原子落盘写出
+
     try:
-        tmp = str(persistent_path) + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, ensure_ascii=False, indent=2)
-        os.replace(tmp, str(persistent_path))
-        record_spend(data, now, report["cost_cny"])
+        _ps.read_modify_write(_mutate, path=_target)
         report["wrote"] = True
-        report["added"] = added
-    except OSError as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         report["errors"].append({"stage": "write", "error": str(exc)})
     return report
