@@ -1,4 +1,4 @@
---- /home/rayliu/src/MimirAether/scripts/migrations/20260917_h2_cross_run/pre/core_loop.py	2026-09-17 22:16:48.647613524 +0800
+--- /home/<user>/src/MimirAether/scripts/migrations/20260917_h2_cross_run/pre/core_loop.py	2026-09-17 22:16:48.647613524 +0800
 +++ agent/core_loop.py	2026-09-17 22:16:53.807680840 +0800
 @@ -422,6 +422,12 @@
              _threshold_percent, _threshold_source,

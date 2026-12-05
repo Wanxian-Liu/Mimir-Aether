@@ -1,5 +1,5 @@
---- /home/rayliu/.mimiraether/backups/20260917-p0b-action-gate/beta_chain.py.pre	2026-09-15 23:28:34.178293329 +0800
-+++ /home/rayliu/.mimiraether/scripts/beta_chain.py	2026-09-17 21:43:19.027578108 +0800
+--- /home/<user>/.mimiraether/backups/20260917-p0b-action-gate/beta_chain.py.pre	2026-09-15 23:28:34.178293329 +0800
++++ /home/<user>/.mimiraether/scripts/beta_chain.py	2026-09-17 21:43:19.027578108 +0800
 @@ -23,6 +23,37 @@
  RE_DISP = re.compile(r"\[beta\] 段(\d+)/(\d+)")
  
@@ -8,7 +8,7 @@
 +# 为什么加：段8 是「rc=0 + 零嵌入」，账本（W-beta2）看不见 —— checkpoint 已经写进
 +# phase_b_segments.json 才被对账发现。账本层断言 != 动作层闸门。
 +# 本闸不看 rc / 不看日志 / 不看账本，只看 DB 里真有那段的向量。
-+GATE_REPO = "/home/rayliu/src/MimirAether"
++GATE_REPO = "/home/<user>/src/MimirAether"
 +GATE_PY = GATE_REPO + "/.venv/bin/python3"
 +FULL_LIST = f"{BASE}/phase_b_full.json"
 +DB_VEC = f"{BASE}/wiki_ctx_v2.db"

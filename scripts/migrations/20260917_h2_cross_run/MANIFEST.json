@@ -46,7 +46,7 @@
     "coverage": "scripts/post_measure_coverage.py + tests/scripts/test_post_measure_coverage.py 6 passed（含「缺目标必须 rc=2」假绿防护）；H2 前基线 coverage=0.0128、sources={pre_h2:1}",
     "regression": "tests/agent+tests/gateway+tests/scripts 1268 passed / 5 skipped"
   },
-  "rollback": "cp /home/rayliu/src/MimirAether/scripts/migrations/20260917_h2_cross_run/pre/<f> /home/rayliu/src/MimirAether/<f> 三个文件（或 git revert 本 commit）；数据面无残留：pending store 为空时目录不存在",
+  "rollback": "cp /home/<user>/src/MimirAether/scripts/migrations/20260917_h2_cross_run/pre/<f> /home/<user>/src/MimirAether/<f> 三个文件（或 git revert 本 commit）；数据面无残留：pending store 为空时目录不存在",
   "limits": [
     "**生效需重启** gateway（compressor 只在 __init__ 读参 + 绑定在 agent 构造处）",
     "跨 run 的 post_actual 仍可能含非压缩因素（上一轮工具输出增长等）⇒ net 是乐观上界",

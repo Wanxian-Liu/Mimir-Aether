@@ -1,5 +1,5 @@
---- /home/rayliu/src/MimirAether/scripts/migrations/20260917_t32_audit_head_field/pre/commit-msg	2026-09-16 17:26:48.386608882 +0800
-+++ /home/rayliu/src/MimirAether/scripts/git-hooks/commit-msg	2026-09-17 21:59:37.926669025 +0800
+--- /home/<user>/src/MimirAether/scripts/migrations/20260917_t32_audit_head_field/pre/commit-msg	2026-09-16 17:26:48.386608882 +0800
++++ /home/<user>/src/MimirAether/scripts/git-hooks/commit-msg	2026-09-17 21:59:37.926669025 +0800
 @@ -111,9 +111,9 @@
  
  _dir=$(dirname "$TRACE_LOG" 2>/dev/null)

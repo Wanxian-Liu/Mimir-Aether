@@ -40,37 +40,37 @@
   ],
   "installed": [
     {
-      "repo": "/home/rayliu/src/MimirAether",
+      "repo": "/home/<user>/src/MimirAether",
       "installed_name": "commit-msg-mimir-sign",
       "sha256": "d5d1e19e55d853a33560c9404e050d78fba0c7a2bd685e4056b97f62a4d4fb45",
       "equals_source": true
     },
     {
-      "repo": "/home/rayliu/src/MimirAether",
+      "repo": "/home/<user>/src/MimirAether",
       "installed_name": "pre-commit-mimir-audit",
       "sha256": "a89cd27b65eeaff12608767a6482f7eebd1d707803c8d9e7b4f5331399f2e451",
       "equals_source": true
     },
     {
-      "repo": "/home/rayliu/src/MimirAether",
+      "repo": "/home/<user>/src/MimirAether",
       "installed_name": "pre-push-mimir-guard",
       "sha256": "6bd16db58ebb6d38e188a30f07ec0898449848f5c6e3176aa5e77517738434be",
       "equals_source": true
     },
     {
-      "repo": "/home/rayliu/wiki",
+      "repo": "/home/<user>/wiki",
       "installed_name": "commit-msg-mimir-sign",
       "sha256": "d5d1e19e55d853a33560c9404e050d78fba0c7a2bd685e4056b97f62a4d4fb45",
       "equals_source": true
     },
     {
-      "repo": "/home/rayliu/wiki",
+      "repo": "/home/<user>/wiki",
       "installed_name": "pre-commit-mimir-audit",
       "sha256": "a89cd27b65eeaff12608767a6482f7eebd1d707803c8d9e7b4f5331399f2e451",
       "equals_source": true
     },
     {
-      "repo": "/home/rayliu/wiki",
+      "repo": "/home/<user>/wiki",
       "installed_name": "pre-push-mimir-guard",
       "sha256": "6bd16db58ebb6d38e188a30f07ec0898449848f5c6e3176aa5e77517738434be",
       "equals_source": true
@@ -82,7 +82,7 @@
     "e2e": "临时仓装源件钩子 + 两次提交 ⇒ 4 行台账，head_before/head/amend 齐备；root 提交 head_before='no-head'；参数对齐（committer/head_author 解析正常）",
     "drift": "源件 vs 安装件 6/6 MATCH（逐字节）"
   },
-  "rollback": "cp /home/rayliu/src/MimirAether/scripts/migrations/20260917_t32_audit_head_field/pre/<hook> /home/rayliu/src/MimirAether/scripts/git-hooks/<hook> && sh scripts/install-git-hooks.sh [--repo ~/wiki]",
+  "rollback": "cp /home/<user>/src/MimirAether/scripts/migrations/20260917_t32_audit_head_field/pre/<hook> /home/<user>/src/MimirAether/scripts/git-hooks/<hook> && sh scripts/install-git-hooks.sh [--repo ~/wiki]",
   "limits": [
     "字段增量为向后兼容（旧读者忽略未知键）；新的读者若只看 head_before 会漏历史行 —— who_did.py 已做回退",
     "amend 情形仍未补『结果提交 sha』：该 sha 在 pre-commit/commit-msg 时刻**尚不存在**，需 post-commit 钩子；而两仓 post-commit 是 OpenClaw 的符号链接（m4-status-hook.sh）⇒ 跨域，未擅动"

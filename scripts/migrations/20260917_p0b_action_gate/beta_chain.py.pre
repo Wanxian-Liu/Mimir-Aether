@@ -13,13 +13,13 @@
 """
 import json, os, re, subprocess, sys, time
 
-BASE = "/home/rayliu/.hermes/scripts/rag-eval"
-SCRIPT_DIR = "/home/rayliu/.openclaw/workspace/skills/rag-3c-shadow-embed"
-PY = "/home/rayliu/.hermes/hermes-agent/.venv/bin/python3"
+BASE = "/home/<user>/.hermes/scripts/rag-eval"
+SCRIPT_DIR = "/home/<user>/.openclaw/workspace/skills/rag-3c-shadow-embed"
+PY = "/home/<user>/.hermes/hermes-agent/.venv/bin/python3"
 SEG_STATE = f"{BASE}/phase_b_segments.json"
-COVERAGE = "/home/rayliu/.mimiraether/data/phase_b/segment_coverage.json"
-LEDGER_PY = "/home/rayliu/.mimiraether/scripts/beta_seg_ledger.py"
-LEDGER = "/home/rayliu/.mimiraether/data/phase_b/segment_ledger.jsonl"
+COVERAGE = "/home/<user>/.mimiraether/data/phase_b/segment_coverage.json"
+LEDGER_PY = "/home/<user>/.mimiraether/scripts/beta_seg_ledger.py"
+LEDGER = "/home/<user>/.mimiraether/data/phase_b/segment_ledger.jsonl"
 RE_DISP = re.compile(r"\[beta\] 段(\d+)/(\d+)")
 
 
