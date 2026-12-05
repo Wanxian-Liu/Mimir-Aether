@@ -1,6 +1,6 @@
 # [DORMANT] mimiraether-agent-iq-measurement
 
-**沉寂时间**: 2026-11-18T12:02:31.844928+00:00
+**沉寂时间**: 2026-11-24T02:00:46.955551+00:00
 **原始分类**: mimiraether
 **描述**: 测「Agent 综合智商」的外部标尺与方法学（ARC-AGI-3 RHAE / Gaia2 cost Pareto / METR 度量学 / τ²-bench pass^k / AMA-Bench）+ 自评机制的 7 条硬前置（量具存活 / 反背题 / 成本口径 / 异源裁判 / 失败注入 / 人类基线 / 时间维度）。触发词：你进化了么/评分/benchmark/IQ 复评/测智商/进化评估。
 **触发阈值**: 60天未触碰

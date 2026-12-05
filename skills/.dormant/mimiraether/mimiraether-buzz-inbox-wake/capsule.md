@@ -1,6 +1,6 @@
 # [DORMANT] mimiraether-buzz-inbox-wake
 
-**沉寂时间**: 2026-11-21T06:40:45.305433+00:00
+**沉寂时间**: 2026-11-24T02:00:47.030549+00:00
 **原始分类**: mimiraether
 **描述**: 处理「自动唤醒·Buzz 收件箱」新行：判定需行动/纯通知、并发唤起去重、原子追加 inbox-processed.log、讨论卡段追加 + notes 索引维护 + 双仓 commit。触发词：自动唤醒/Buzz收件箱/processed N lines (up to M)。
 **触发阈值**: 60天未触碰
