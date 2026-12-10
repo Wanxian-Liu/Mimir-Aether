@@ -20,11 +20,42 @@ Both ``code_execution_tool.py`` and ``tools/environments/local.py`` consult
 from __future__ import annotations
 
 import logging
+import re
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Iterable
 
 logger = logging.getLogger(__name__)
+
+# ── 密钥名排除（2026-12-10 自改第二批第 5 条 · 琬弦放行）──
+# deny 优先于 allow：**即使技能 frontmatter 声明 / 用户 config 列了白名单**，名字末段属
+# 密钥族的变量也不传进沙箱子进程。判据是「末段」而非「子串」——避免误伤
+# `TOKENIZERS_PARALLELISM` 这类合法配置项（无下划线段），也不拦 `PUBLIC_KEY_PATH`
+# （末段 PATH）与 `SECRET_NAME`（末段 NAME）。
+_SECRET_LAST_SEGMENTS = frozenset({
+    "KEY", "TOKEN", "SECRET", "SECRETS", "PASSWORD", "PASSWD", "PWD", "PASSPHRASE",
+    "CREDENTIAL", "CREDENTIALS", "AUTH", "BEARER", "COOKIE", "SALT", "JWT", "CERT",
+})
+# 连写形态（无分隔符）也要拦
+_SECRET_SUFFIXES = ("APIKEY", "ACCESSKEY", "PRIVATEKEY", "SECRETKEY", "KEYMATERIAL")
+
+_SEG_RE = re.compile(r"[^A-Za-z0-9]+")
+
+
+def is_secret_env_name(var_name: str) -> bool:
+    """变量名是否属密钥族（True = 不许 passthrough）。
+
+    纯函数、无 IO，判据脚本与单测共用同一口径。
+    """
+    name = (var_name or "").strip()
+    if not name:
+        return False
+    upper = name.upper()
+    if any(upper.endswith(sfx) for sfx in _SECRET_SUFFIXES):
+        return True
+    segs = [s for s in _SEG_RE.split(upper) if s]
+    return bool(segs) and segs[-1] in _SECRET_LAST_SEGMENTS
+
 
 # Session-scoped set of env var names that should pass through to sandboxes.
 # Backed by ContextVar to prevent cross-session data bleed in the gateway pipeline.
@@ -52,9 +83,14 @@ def register_env_passthrough(var_names: Iterable[str]) -> None:
     """
     for name in var_names:
         name = name.strip()
-        if name:
-            _get_allowed().add(name)
-            logger.debug("env passthrough: registered %s", name)
+        if not name:
+            continue
+        if is_secret_env_name(name):
+            # deny 优先：声明也白搭，并出声（审计可 grep，不静默丢）
+            logger.warning("env passthrough: 拒绝密钥族变量 %s（deny 优先于 allow）", name)
+            continue
+        _get_allowed().add(name)
+        logger.debug("env passthrough: registered %s", name)
 
 
 def _get_config_path() -> Path:
@@ -95,6 +131,8 @@ def is_env_passthrough(var_name: str) -> bool:
     Returns ``True`` if the variable was registered by a skill or listed in
     the user's ``tools.env_passthrough`` config.
     """
+    if is_secret_env_name(var_name):
+        return False
     if var_name in _get_allowed():
         return True
     return var_name in _load_config_passthrough()
@@ -102,7 +140,8 @@ def is_env_passthrough(var_name: str) -> bool:
 
 def get_all_passthrough() -> frozenset[str]:
     """Return the union of skill-registered and config-based passthrough vars."""
-    return frozenset(_get_allowed()) | _load_config_passthrough()
+    return frozenset(n for n in (frozenset(_get_allowed()) | _load_config_passthrough())
+                     if not is_secret_env_name(n))
 
 
 def clear_env_passthrough() -> None:

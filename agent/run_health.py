@@ -29,7 +29,8 @@
 ## 阈值（env，可调）
 - `MIMIR_RUN_HEALTH_EMPTY_THRESHOLD`（默认 2）：当日 `empty_content` 计数
 - `MIMIR_RUN_HEALTH_MAXTURNS_THRESHOLD`（默认 1）：当日 `max_turns` 计数
-- `silent_death`（静默死族总数 = 上述两类 + `verify_exhausted` + `circuit_breaker`）**只进
+- `silent_death`（静默死族总数 = `empty_content` + `verify_exhausted` + `circuit_breaker`；
+  2026-12-10 起 **不含 `max_turns`**——顶棚退出单列计，避免同一事件二次计数）**只进
   state/ledger 计数、不出声**——出声面严格等于任务书点名的两类，避免同一事实两声。
 """
 from __future__ import annotations
@@ -44,7 +45,12 @@ from typing import Any, Dict, Iterable, List, Optional
 logger = logging.getLogger(__name__)
 
 # 静默死族（计数用；判据串来自 core_loop 收尾表，不新增分类）
-SILENT_DEATH_REASONS = ("empty_content", "max_turns", "verify_exhausted", "circuit_breaker")
+# 2026-12-10 口径统一（审计总账第 3 条 · 琬弦放行）：`max_turns` **移出静默死族**。
+# 实证：当日 max_turns=1 必然 silent_death=1，同一事件被计两次；近 7 天 ledger
+# max_turns 7 行、告警 3 条全同形。顶棚退出属「计划内收束」，不是无人值守失联。
+SILENT_DEATH_REASONS = ("empty_content", "verify_exhausted", "circuit_breaker")
+# 顶棚退出（单列计数：仍以自身键进 counts，不再并入 silent_death）
+PLANNED_EXIT_REASON = "max_turns"
 
 # 逐类阈值映射：kind -> (env, default)。**出声只挂任务书点名的两类**（empty_content /
 # max_turns）——`silent_death` 只进计数（state/ledger，供外部巡视读），不单独出声：
@@ -162,6 +168,7 @@ def record_run_exit(
     task_id: str = "",
     session_id: str = "",
     content_len: int = 0,
+    content_len_source: str = "caller",
     now: Optional[_dt.datetime] = None,
 ) -> Dict[str, Any]:
     """一个 run 收尾时调用：落 ledger + 算当日计数 + 越线出声。
@@ -183,6 +190,8 @@ def record_run_exit(
             "task_id": str(task_id or ""),
             "session_id": str(session_id or ""),
             "content_len": int(content_len or 0),
+            # 真源标记：final_content / session_tail / none / caller（旧调用方）
+            "content_len_source": str(content_len_source or "caller"),
         }
         _append_jsonl(ledger_path(), rec)
 

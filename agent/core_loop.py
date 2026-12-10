@@ -1119,6 +1119,25 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
             try:
                 from agent.run_health import record_run_exit as _record_run_exit
 
+                # 2026-12-10 口径统一（审计第 3 条）：content_len 以**会话尾记录**为真源。
+                # 病灶：max_turns 类退出时 _result.final_content 多为空（框架随后才代写半段），
+                # 旧值 7/7 全 0，与「会话尾有完整交付」两把尺打架。取二者较大值并标来源。
+                _rh_own_len = len(str(getattr(_result, "final_content", "") or ""))
+                _rh_tail_len = 0
+                for _rh_md in reversed(list(getattr(_result, "messages", None) or [])):
+                    if not isinstance(_rh_md, dict):
+                        continue
+                    if _rh_md.get("role") == "assistant" and _rh_md.get("content"):
+                        _rh_tail_len = len(str(_rh_md.get("content")))
+                        break
+                _rh_content_len = max(_rh_own_len, _rh_tail_len)
+                if _rh_own_len >= _rh_tail_len and _rh_own_len:
+                    _rh_content_src = "final_content"
+                elif _rh_tail_len:
+                    _rh_content_src = "session_tail"
+                else:
+                    _rh_content_src = "none"
+
                 _rh = _record_run_exit(
                     _exit_reason,
                     turns_used=int(getattr(_result, "turns_used", 0) or 0),
@@ -1129,7 +1148,8 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
                     ),
                     task_id=str(task_id or ""),
                     session_id=str(session_id or ""),
-                    content_len=len(str(getattr(_result, "final_content", "") or "")),
+                    content_len=_rh_content_len,
+                    content_len_source=_rh_content_src,
                 )
                 if _rh.get("fired"):
                     logger.error("[%s] [RUN_HEALTH] 当日越线出声: %s",

@@ -50,7 +50,7 @@ def test_daily_counts_filters_by_day_and_aggregates_silent_death():
     assert c["runs"] == 4
     assert c["empty_content"] == 1
     assert c["max_turns"] == 1
-    assert c["silent_death"] == 3          # empty_content + max_turns + verify_exhausted
+    assert c["silent_death"] == 2          # empty_content + verify_exhausted（max_turns 2026-12-10 移出静默死族）
     assert "natural" not in c or c["natural"] == 1
 
 
@@ -95,7 +95,8 @@ def test_record_run_exit_fires_once_per_day_and_keeps_counting(home):
 
 def test_record_run_exit_max_turns_default_threshold_fires_on_first(home):
     r = rh.record_run_exit("max_turns", turns_used=120, max_turns=120)
-    assert r["fired"] == ["max_turns=1>=1"] and r["counts"]["silent_death"] == 1
+    assert r["fired"] == ["max_turns=1>=1"] and r["counts"]["silent_death"] == 0
+    # 2026-12-10 口径统一：顶棚退出不再计入静默死（同一事件不二次计数）
 
 
 def test_state_file_snapshot_carries_counts_and_alerted_flags(home):
@@ -148,3 +149,23 @@ def test_core_loop_wires_record_run_exit_at_exit_reason():
     text = src.read_text(encoding="utf-8")
     assert "from agent.run_health import record_run_exit" in text
     assert "_record_run_exit(\n                    _exit_reason," in text
+
+# ── 2026-12-10 口径统一（审计总账第 3 条）负控 ──
+def test_max_turns_not_counted_as_silent_death(home):
+    """对照：max_turns 只以自身键计一次，silent_death 不涨（同一事件不二次计数）。"""
+    r = rh.record_run_exit("max_turns", turns_used=90, max_turns=90, content_len=500,
+                           content_len_source="session_tail")
+    assert r["counts"]["max_turns"] == 1
+    assert r["counts"]["silent_death"] == 0
+    assert "max_turns" not in rh.SILENT_DEATH_REASONS
+    assert rh.PLANNED_EXIT_REASON == "max_turns"
+
+
+def test_content_len_source_persisted(home):
+    """content_len 必须带真源标记（防「0 值被当成无交付」再次两把尺打架）。"""
+    rh.record_run_exit("max_turns", content_len=1234, content_len_source="session_tail")
+    line = rh.ledger_path().read_text(encoding="utf-8").strip().splitlines()[-1]
+    import json as _json
+    rec = _json.loads(line)
+    assert rec["content_len"] == 1234
+    assert rec["content_len_source"] == "session_tail"
