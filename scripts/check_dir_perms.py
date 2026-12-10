@@ -40,6 +40,14 @@ def scan(root: Path) -> list[str]:
     bad: list[str] = []
     if not root.exists():
         return bad
+    # 根目录自身也判（探针负控实证：只 walk 子项会漏掉 root 本身）
+    if not root.is_symlink():
+        try:
+            rmode = stat.S_IMODE(root.lstat().st_mode)
+            if rmode & 0o077 or ((root.is_dir()) and (rmode & 0o700) != 0o700):
+                bad.append("%04o %s（根目录）" % (rmode, root))
+        except OSError:
+            pass
     for dirpath, dirnames, filenames in os.walk(root):
         for name in dirnames + filenames:
             p = Path(dirpath) / name
