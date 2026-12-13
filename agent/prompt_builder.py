@@ -711,7 +711,7 @@ def build_context_files_prompt(
 
         soul_path = get_mimir_home() / "SOUL.md"
         if soul_path.exists():
-            content = load_context_file(soul_path, "SOUL.md")
+            content = load_context_file(soul_path, "SOUL.md", strip_frontmatter=True)
             if content:
                 sections.append(content)
     
