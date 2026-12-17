@@ -439,15 +439,15 @@ async def _feishu_download_image_async(
 
     ct = resp.headers.get("Content-Type", "")
     ext_map = {
-        "image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg",
-        "image/gif": "gif", "image/webp": "webp", "image/bmp": "bmp",
+        "image/png": ".png", "image/jpeg": ".jpg", "image/jpg": ".jpg",
+        "image/gif": ".gif", "image/webp": ".webp", "image/bmp": ".bmp",
     }
-    ext = "jpg"
+    ext = ".jpg"
     for mime, e in ext_map.items():
         if mime in ct:
             ext = e
             break
-    path = cache_image_from_bytes(data, image_key, ext=ext)
+    path = cache_image_from_bytes(data, ext=ext)
     logger.info("[feishu] Image downloaded (async): %s (%d bytes, key=%s…)", path, len(data), image_key[:20])
     return path
 
