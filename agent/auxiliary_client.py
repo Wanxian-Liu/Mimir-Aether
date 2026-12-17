@@ -88,6 +88,22 @@ _PROVIDER_ALIASES = {
 }
 
 
+def _expand_env_ref(value: Any) -> str:
+    """Expand a ``${VAR}`` / ``$VAR`` config value into the environment value.
+
+    config.yaml stores provider keys as ``api_key: ${DEEPSEEK_API_KEY}``; when
+    read through yaml.safe_load the value is the literal reference, so it must
+    be expanded before being handed to an SDK client.
+    """
+    s = str(value or "").strip()
+    if not s.startswith("$"):
+        return s
+    name = s[2:-1].strip() if (s.startswith("${") and s.endswith("}")) else s[1:].strip()
+    if not name or not name.replace("_", "a").isalnum() or name[0].isdigit():
+        return s
+    return os.getenv(name, "").strip() or s
+
+
 def _normalize_aux_provider(provider: Optional[str]) -> str:
     normalized = (provider or "auto").strip().lower()
     if normalized.startswith("custom:"):
@@ -127,6 +143,9 @@ _API_KEY_PROVIDER_AUX_MODELS: Dict[str, str] = {
 # "exotic provider" branch checks this before falling back to the main model.
 _PROVIDER_VISION_MODELS: Dict[str, str] = {
     "xiaomi": "mimo-v2-omni",
+    # deepseek-flash natively accepts image_url content parts
+    # (https://api-docs.deepseek.com/guides/vision).
+    "deepseek": "deepseek-flash",
 }
 
 # OpenRouter app attribution headers
@@ -811,6 +830,24 @@ def _read_main_provider() -> str:
             provider = model_cfg.get("provider", "")
             if isinstance(provider, str) and provider.strip():
                 return provider.strip().lower()
+            # fall back to the "<provider>/<model>" prefix of model.default
+            default = model_cfg.get("default", "")
+            if isinstance(default, str) and "/" in default:
+                prefix = default.split("/", 1)[0].strip().lower()
+                known = set()
+                try:
+                    providers = cfg.get("providers", {})
+                    if isinstance(providers, dict):
+                        known.update(k.strip().lower() for k in providers)
+                except Exception:
+                    pass
+                try:
+                    from agent.provider_registry import PROVIDER_REGISTRY
+                    known.update(PROVIDER_REGISTRY.keys())
+                except Exception:
+                    pass
+                if prefix in known:
+                    return prefix
     except Exception:
         pass
     return ""
@@ -1413,9 +1450,9 @@ def resolve_provider_client(
         custom_entry = _get_named_custom_provider(provider)
         if custom_entry:
             custom_base = custom_entry.get("base_url", "").strip()
-            custom_key = custom_entry.get("api_key", "").strip()
+            custom_key = _expand_env_ref(custom_entry.get("api_key", ""))
             custom_key_env = custom_entry.get("key_env", "").strip()
-            if not custom_key and custom_key_env:
+            if (not custom_key or custom_key.startswith("$")) and custom_key_env:
                 custom_key = os.getenv(custom_key_env, "").strip()
             custom_key = custom_key or "no-key-required"
             if custom_base:
@@ -1613,6 +1650,26 @@ def _supports_openai_chat_vision_model(model: Optional[str]) -> bool:
         return False
     name = str(model).split("/")[-1].lower()
     return name not in _TEXT_ONLY_VISION_MODELS
+
+
+def _vision_extra_body_for_model(
+    provider: Optional[str],
+    model: Optional[str],
+    extra_body: Optional[dict] = None,
+) -> Optional[dict]:
+    """Provider-specific extra_body for vision calls.
+
+    DeepSeek flash models default to thinking mode; with a small max_tokens the
+    reasoning trace consumes the budget and ``content`` comes back empty.  The
+    vision path forces ``thinking: {type: disabled}`` for those models.
+    """
+    name = str(model or "").split("/")[-1].lower()
+    prov = (provider or "").strip().lower()
+    if not (name.startswith("deepseek-flash") or (prov == "deepseek" and "flash" in name)):
+        return extra_body
+    merged = dict(extra_body or {})
+    merged.setdefault("thinking", {"type": "disabled"})
+    return merged
 
 
 def _normalize_vision_provider(provider: Optional[str]) -> str:
@@ -2291,6 +2348,7 @@ def call_llm(
                 f"Run: hermes setup"
             )
         resolved_provider = effective_provider or resolved_provider
+        extra_body = _vision_extra_body_for_model(resolved_provider, final_model, extra_body)
     else:
         client, final_model = _get_cached_client(
             resolved_provider,
@@ -2499,6 +2557,7 @@ async def async_call_llm(
                 f"Run: hermes setup"
             )
         resolved_provider = effective_provider or resolved_provider
+        extra_body = _vision_extra_body_for_model(resolved_provider, final_model, extra_body)
     else:
         client, final_model = _get_cached_client(
             resolved_provider,

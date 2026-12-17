@@ -90,6 +90,8 @@ _API_KEY_PROVIDER_AUX_MODELS: Dict[str, str] = {
 
 _PROVIDER_VISION_MODELS: Dict[str, str] = {
     "xiaomi": "mimo-v2-omni",
+    # deepseek-flash natively accepts image_url content parts.
+    "deepseek": "deepseek-flash",
 }
 
 # OpenRouter attribution headers
