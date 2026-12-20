@@ -435,3 +435,64 @@ mimir_cli    40,444     scripts      37,580
 - [ ] `engine.search()` 对 CJK 查询走 trigram 表，英文仍走 unicode61
 - [ ] 索引体积 214MB 的取舍需刘哥拍板（磁盘换 700× 速度）
 - [ ] 回归：`session_search` 中文查询命中数不得低于 LIKE 路径
+
+---
+
+## §9 · W2 性能第一批（2026-12-21 · commit e538833）
+
+### 根因（B1 立尺指认 H5 = 102ms，占非 LLM 开销 94%）
+
+`messages_fts` 用 **unicode61** 分词器，把**连续中文串当单个 token** ⇒
+`MATCH '记忆提纯'` 命中 **0 行**（前缀 `记忆提纯*` 也只 8 行，与 LIKE 的 103 行不等价）
+⇒ 中文查询全部降级 **LIKE 全表扫描**（141ms / 12 万行）。
+
+**第二层根因（B2 漏网）**：`FTS5SearchEngine._init_schema()` 无条件跑 `INIT_SCRIPT`，
+而真实库（`sessions_search.db` / `fts5_search.db`）用的是**老 schema**
+（`sessions.started_at` / `messages.timestamp`，无 `created_at` / `content_hash`）
+⇒ 每次 open 抛 `no such column: created_at` ⇒ **fts5 路径从未成功过**，
+全部静默降级到 LIKE。
+
+### 修法
+
+| 文件 | 改动 |
+|---|---|
+| `tools/fts5_search/schema.py` | `FTS5_TRIGRAM_SCHEMA`（trigram 表）+ `contains_cjk()` 按 CJK 分流 |
+| `tools/fts5_search/engine.py` | `_ensure_trigram_table`（按需建 + 空表自动回填）· `_trigram_available`（缓存，不 COUNT）· `_execute_fts_search` 按 CJK 选表 · `_is_legacy_schema` 兼容老库列名 |
+| `scripts/rebuild_trigram_index.py` | 显式重建（`--db` 可指） |
+| `tests/tools/test_w2_trigram_cjk_search.py` | 6 个回归（正控 + 负控 + 老 schema） |
+
+### 实测读数
+
+| 指标 | 修前 | 修后 |
+|---|---|---|
+| `session_search("记忆提纯")` p50 | 141 ms | **5.7 ms** |
+| `session_search("空跑闸门")` p50 | 141 ms | **25.2 ms** |
+| engine 层 search | 143 ms | **1.9 ms** |
+| trigram 索引体积 | — | +214 MB（主库 385 MB / 副库 232 MB） |
+
+**⚠️ 踩到的坑（已修）**：`_trigram_available()` 里 `COUNT(*)` 12 万行 = 57ms，
+每次 open 都付 ⇒ 把 2ms 的查询拖回 60ms。改为**只查表存在性**（不 COUNT），
+行数一致性交给 `rebuild_trigram_index.py` 显式校验。
+
+### 测试
+
+- `tests/tools/test_w2_trigram_cjk_search.py` **6 passed**
+- `tools/fts5_search/test_engine.py` **24 passed**
+- `tests/tools/` **298 passed / 1 failed**（失败 = `test_memory_hygiene_gate.py` 路径拼成
+  `.mimiraether/.mimiraether`，**与本次改动无关**，既有问题）
+
+### 未闭项
+
+1. 副库 `fts5_search.db`（92,134 行）与主库 `sessions_search.db`（121,007 行）
+   **两份都在用** —— 谁在写谁在读未查清（B2 测绘漏项）
+2. `_session_search_via_like` 在真实库上抛 `no such column: s.started_at`
+   （like 路径也没兼容老 schema）—— 本次未动
+3. `search_history` 表在真实库不存在 ⇒ 每次查询打一条 WARNING 日志（噪声）
+4. trigram 索引 +214MB —— 需决定是否长期保留（可随时 `DROP TABLE` 回滚）
+
+### 重跑命令
+
+```
+~/src/MimirAether/.venv/bin/python3 -m pytest tests/tools/test_w2_trigram_cjk_search.py -q
+```
+复算数字: 6 passed
