@@ -99,6 +99,50 @@ CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
 """
 
 # ============================================================================
+# W2（2026-12-21）：中文子串检索 —— trigram 分词器 FTS5 表
+#
+# 背景（B1 实测）：`messages_fts` 用 unicode61 分词器，把**连续中文串当单个
+# token** ⇒ `MATCH '记忆提纯'` 命中 0 行（前缀 `记忆提纯*` 也只 8 行，且与
+# LIKE 的 103 行不等价）。中文查询因此全部落到 LIKE 全表扫描：141ms / 12 万行。
+#
+# 修法：加一张 trigram 表的影子索引。trigram 对任意 >=3 字符的子串可索引，
+# 中文子串查询 0.2ms（对比 141ms，~700x）。
+#
+# 代价：索引体积 ~214MB（原库 113MB）。故**不放进 INIT_SCRIPT** —— 由
+# `FTS5SearchEngine._ensure_trigram_table()` 按需建（与 UNIQUE_INDEX 同款
+# 「尽力创建 + 失败留痕」模式），避免每次 open 都跑建表。
+# ============================================================================
+TRIGRAM_TABLE_NAME = "messages_fts_trigram"
+
+FTS5_TRIGRAM_SCHEMA = """
+-- trigram 分词器 FTS5 表（中文子串检索）
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts_trigram USING fts5(
+    content,
+    tokenize='trigram'
+);
+"""
+
+# 中文（CJK）判定：查询含任一 CJK 字符 ⇒ 走 trigram 表
+CJK_RANGES = (
+    (0x4E00, 0x9FFF),    # CJK Unified Ideographs
+    (0x3400, 0x4DBF),    # CJK Extension A
+    (0x3040, 0x30FF),    # Hiragana + Katakana
+    (0xAC00, 0xD7AF),    # Hangul
+    (0xF900, 0xFAFF),    # CJK Compatibility Ideographs
+)
+
+
+def contains_cjk(text: str) -> bool:
+    """查询是否含 CJK 字符（决定走 trigram 还是 unicode61 表）。"""
+    for ch in text or "":
+        cp = ord(ch)
+        for lo, hi in CJK_RANGES:
+            if lo <= cp <= hi:
+                return True
+    return False
+
+
+# ============================================================================
 # 搜索历史与缓存Schema
 # ============================================================================
 

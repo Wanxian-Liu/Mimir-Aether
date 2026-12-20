@@ -291,15 +291,48 @@ class FTS5SearchEngine:
         # 而不是"记得别重跑"的意志。历史库有重复时降级但留痕（见方法注释）。
         self._ensure_unique_index()
     
+    def _is_legacy_schema(self) -> bool:
+        """库是否已是老 schema（sessions_search.db 的形态）。
+
+        判据：messages 表存在但**没有** created_at 列（而 sessions 有 started_at）。
+        """
+        try:
+            cols = {
+                r[1] for r in self._conn.execute("PRAGMA table_info(messages)")
+            }
+        except sqlite3.OperationalError:
+            return False
+        if not cols:
+            return False  # 空库 ⇒ 走正常建表
+        return "created_at" not in cols and "timestamp" in cols
+
     def _init_schema(self) -> None:
-        """初始化数据库schema"""
+        """初始化数据库schema。
+
+        W2：真实库（sessions_search.db）用的是**老 schema**——
+        `sessions(session_id, source, started_at, ended_at, title, message_count)`
+        / `messages(id, session_id, role, content, tool_name, timestamp, seq)`，
+        没有 `created_at` / `content_hash` 列。旧实现无条件跑 INIT_SCRIPT ⇒ 每次
+        open 都抛 `no such column: created_at` ⇒ fts5 路径**从未成功过**，
+        全部静默降级到 LIKE（141ms）。
+
+        这里先探测既有表结构：若已是老 schema ⇒ 跳过 INIT_SCRIPT（只补建
+        FTS5 表），避免把库改坏。
+        """
         from .schema import INIT_SCRIPT, TRIGGERS
-        
-        # 执行初始化脚本
-        self._conn.executescript(INIT_SCRIPT)
+
+        legacy = self._is_legacy_schema()
+        if legacy:
+            logger.info("[W2] 检测到老 schema 库，跳过 INIT_SCRIPT（只补建 FTS 表）")
+        else:
+            # 执行初始化脚本
+            self._conn.executescript(INIT_SCRIPT)
         
         # 创建FTS5虚拟表
         self._create_fts5_table()
+
+        # W2：trigram 影子表（中文子串检索）—— 尽力创建，失败留痕不阻断
+        self._ensure_trigram_table()
         
         # 创建触发器
         for trigger_name, trigger_sql in TRIGGERS.items():
@@ -327,6 +360,104 @@ class FTS5SearchEngine:
             if statement:
                 self._conn.execute(statement)
     
+    def _invalidate_trigram_cache(self) -> None:
+        self._trigram_ok = None
+
+    def _insert_trigram_row(self, rowid: int, content: str) -> None:
+        """W2：往 trigram 影子表写一行（表不存在时静默跳过）。"""
+        from .schema import TRIGRAM_TABLE_NAME
+
+        try:
+            self._conn.execute(
+                f"INSERT INTO {TRIGRAM_TABLE_NAME}(rowid, content) VALUES (?, ?)",
+                (rowid, content),
+            )
+        except sqlite3.OperationalError:
+            pass  # 表未建（旧库/旧 sqlite）⇒ 不影响主路径
+
+    def _trigram_available(self) -> bool:
+        """trigram 影子表是否可用（表存在即可 —— 不 COUNT，见上）。"""
+        cached = getattr(self, "_trigram_ok", None)
+        if cached is not None:
+            return cached
+
+        from .schema import TRIGRAM_TABLE_NAME
+
+        try:
+            cur = self._conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                (TRIGRAM_TABLE_NAME,),
+            )
+            self._trigram_ok = cur.fetchone() is not None
+        except sqlite3.OperationalError:
+            self._trigram_ok = False
+        return self._trigram_ok
+
+    def _backfill_trigram_table(self) -> int:
+        """把 messages 全量灌进 trigram 影子表（表空时调用）。
+
+        返回灌入行数。失败不抛（降级回 LIKE）。
+        """
+        from .schema import TRIGRAM_TABLE_NAME
+
+        try:
+            rows = self._conn.execute(
+                "SELECT id, content FROM messages WHERE content IS NOT NULL"
+            ).fetchall()
+            if not rows:
+                return 0
+            self._conn.executemany(
+                f"INSERT INTO {TRIGRAM_TABLE_NAME}(rowid, content) VALUES (?, ?)",
+                [(r[0], r[1]) for r in rows],
+            )
+            self._conn.commit()
+            logger.info("[W2] trigram 回填 %d 行", len(rows))
+            return len(rows)
+        except sqlite3.OperationalError as exc:
+            logger.warning("[W2] trigram 回填失败：%s", exc)
+            return 0
+
+    def _ensure_trigram_table(self) -> None:
+        """W2：建立 trigram 影子表（中文子串检索）。
+
+        unicode61 把连续中文串当单个 token ⇒ 中文子串查询命中 0，只能落 LIKE
+        全表扫描（141ms）。trigram 表让中文子串走索引（~2ms）。
+
+        建表**不在 INIT_SCRIPT** 里（索引 ~214MB）：这里按需建 + 失败留痕。
+
+        ⚠️ **不做 COUNT 校验**：12 万行 COUNT(*) 要 57ms，而本方法每次 open
+        都跑 ⇒ 会把 2ms 的查询拖回 60ms（实测）。行数一致性由
+        `scripts/rebuild_trigram_index.py` 显式校验并打印，不放在热路径。
+        """
+        from .schema import FTS5_TRIGRAM_SCHEMA, TRIGRAM_TABLE_NAME
+
+        try:
+            cur = self._conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                (TRIGRAM_TABLE_NAME,),
+            )
+            created = cur.fetchone() is None
+            if created:
+                self._conn.executescript(FTS5_TRIGRAM_SCHEMA)
+                self._conn.commit()
+
+            # 空表 + 库里有消息 ⇒ 自动回填（否则老库永远查不到中文）
+            # ⚠️ 只在「trigram 表 0 行」时做 —— 那是 O(1) 的 COUNT，
+            # 不是每次 open 都付 57ms 的全表 COUNT。
+            n_tri = self._conn.execute(
+                f"SELECT COUNT(*) FROM {TRIGRAM_TABLE_NAME} LIMIT 1"
+            ).fetchone()[0]
+            if n_tri == 0:
+                self._backfill_trigram_table()
+
+            self._record_index_status(
+                "trigram_table", "created" if created else "ok"
+            )
+        except sqlite3.OperationalError as exc:
+            # trigram 分词器不可用（旧 sqlite）⇒ 降级回 unicode61 + LIKE
+            self._record_index_status("trigram_table", f"unavailable:{exc}")
+            logger.warning("[W2] trigram 表不可用，中文查询仍走 LIKE：%s", exc)
+
     def _ensure_unique_index(self) -> None:
         """RS20：建立 (session_id, content_hash) 唯一约束，让重复插入自己暴露。
 
@@ -442,6 +573,9 @@ class FTS5SearchEngine:
         self._conn.execute("""
             INSERT INTO messages_fts(rowid, content) VALUES (?, ?)
         """, (msg_id, content))
+
+        # W2：同步写 trigram 影子表（表存在时）
+        self._insert_trigram_row(msg_id, content)
         
         # 更新会话消息数
         self._conn.execute("""
@@ -506,7 +640,10 @@ class FTS5SearchEngine:
                 self._conn.execute("""
                     INSERT INTO messages_fts(rowid, content) VALUES (?, ?)
                 """, (msg_id, content))
-                
+
+                # W2：同步写 trigram 影子表
+                self._insert_trigram_row(msg_id, content)
+
                 indexed += 1
                 inserted_per_session[session_id] = inserted_per_session.get(session_id, 0) + 1
             
@@ -601,25 +738,39 @@ class FTS5SearchEngine:
         query: str,
         options: SearchOptions,
     ) -> List[SearchResult]:
-        """执行FTS5搜索"""
+        """执行FTS5搜索。
+
+        W2：查询含 CJK ⇒ 走 trigram 影子表（中文子串可索引）；
+        否则走原 unicode61 表。trigram 表不可用时自动回落。
+        """
+        from .schema import TRIGRAM_TABLE_NAME, contains_cjk
+
+        table = "messages_fts"
+        if contains_cjk(options.query) and self._trigram_available():
+            table = TRIGRAM_TABLE_NAME
         results: Dict[str, SearchResult] = {}
-        
+
+        # W2：老 schema 的列名不同（timestamp / started_at）
+        legacy = self._is_legacy_schema()
+        msg_ts = "m.timestamp" if legacy else "m.created_at"
+        sess_ts = "s.started_at" if legacy else "s.created_at"
+
         # 构建SQL
-        sql = """
+        sql = f"""
             SELECT 
                 m.session_id,
                 m.id as rowid,
                 m.role,
                 m.content,
-                m.created_at,
+                {msg_ts},
                 s.title,
                 s.source,
-                s.created_at as session_created_at,
-                bm25(messages_fts)
-            FROM messages_fts
-            JOIN messages m ON messages_fts.rowid = m.id
+                {sess_ts} as session_created_at,
+                bm25({table})
+            FROM {table}
+            JOIN messages m ON {table}.rowid = m.id
             JOIN sessions s ON m.session_id = s.session_id
-            WHERE messages_fts MATCH ?
+            WHERE {table} MATCH ?
         """
         params: List[Any] = [query]
         
@@ -628,7 +779,7 @@ class FTS5SearchEngine:
             sql += f" AND m.session_id IN ({placeholders})"
             params.extend(options.session_ids)
         
-        sql += " ORDER BY bm25(messages_fts) DESC LIMIT 1000"
+        sql += f" ORDER BY bm25({table}) DESC LIMIT 1000"
         
         try:
             cursor = self._conn.execute(sql, params)
@@ -883,8 +1034,12 @@ class FTS5SearchEngine:
         """重建FTS5索引"""
         logger.info("Rebuilding FTS5 index...")
         
-        # 清空FTS5表
+        # 清空FTS5表（W2：trigram 影子表一并清）
         self._conn.execute("DELETE FROM messages_fts")
+        try:
+            self._conn.execute("DELETE FROM messages_fts_trigram")
+        except sqlite3.OperationalError:
+            pass
         
         # 收集所有消息进行重新索引
         cursor = self._conn.execute("""
@@ -898,6 +1053,8 @@ class FTS5SearchEngine:
                 self._conn.execute("""
                     INSERT INTO messages_fts(rowid, content) VALUES (?, ?)
                 """, (msg_id, content))
+                # W2：trigram 影子表同步重建
+                self._insert_trigram_row(msg_id, content)
         
         logger.info("FTS5 index rebuild complete")
     
