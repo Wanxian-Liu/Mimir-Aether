@@ -392,3 +392,46 @@ mimir_cli    40,444     scripts      37,580
 重跑命令: cd ~/src/MimirAether && bash benchmarks/perf/run_all.sh 10 2>&1 | tail -8
 复算数字: 末行 "=== done ==="，前面 5 行 H* 读数
 ```
+
+
+---
+
+## §10 · W2 性能第一批 · H5 会话检索拆解（根因已定位）
+
+### 10.1 拆解读数（同一查询 `记忆提纯`，limit=5, session_limit=3）
+
+| 路径 | p50 (ms) | 命中数 |
+|---|---|---|
+| `_session_search_via_fts5` | 4.86 | **0** |
+| `_semantic_search_with_fuse` | 5.68 | 0 (status=ok) |
+| `_session_search_via_fusion` | 14.18 | 0 |
+| **`_session_search_via_like`** | **143.55** | 3 |
+| 完整 `session_search()` | 100.29 | 3 |
+
+`db.search()` 143.78ms 中，**post-process 只占 0.1ms** —— 全部时间在 SQL 层。
+裸 SQL `SELECT ... FROM messages WHERE content LIKE '%记忆提纯%'` = **141.08ms**（120,942 行 / 4,917 万字符全表扫描）。
+
+### 10.2 根因：FTS5 对中文子串**查不到**，于是每次都掉进 LIKE 全表扫描
+
+- `fts5_search.db` 的 `messages_fts` 用 `tokenize='unicode61 remove_diacritics 2'`
+- unicode61 把**连续 CJK 串当成一个 token** ⇒ `MATCH '记忆提纯'` 只在「该 4 字整串恰好是一个 token」时才命中
+- 实测：`MATCH '记忆提纯'` = **0 行**；`MATCH '记忆*'` = 3785；`MATCH '"记忆"'` = 746；`MATCH '记忆提纯*'` = 8（前缀才命中，**不等价于 LIKE 的 103 行**）
+- 后端 `hybrid` 的流程是 fts5 → 空 → 掉到 LIKE ⇒ **中文查询 100% 走最慢的路**
+
+### 10.3 修复方案（已实测，未落地）
+
+**trigram tokenizer**（sqlite 3.53.1 自带，可用）：
+
+| 指标 | 读数 |
+|---|---|
+| `MATCH '记忆提纯'` 命中 | **34**（与 LIKE 的 34 在 fts5 库内一致） |
+| 查询耗时 | **0.2 ms**（vs LIKE 141ms ⇒ **~700×**） |
+| 建索引耗时 | 9.71 s（92,134 行） |
+| 索引体积 | 214 MB（原库 113 MB） |
+
+### 10.4 待办（W2-1）
+
+- [ ] 在 `fts5_search/schema.py` 增加 trigram 表（或改 tokenizer），并写迁移脚本
+- [ ] `engine.search()` 对 CJK 查询走 trigram 表，英文仍走 unicode61
+- [ ] 索引体积 214MB 的取舍需刘哥拍板（磁盘换 700× 速度）
+- [ ] 回归：`session_search` 中文查询命中数不得低于 LIKE 路径
