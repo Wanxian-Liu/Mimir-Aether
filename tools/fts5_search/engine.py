@@ -484,7 +484,7 @@ class FTS5SearchEngine:
                 UNIQUE_INDEX_STATUS_KEY, groups, excess,
             )
         except sqlite3.OperationalError as exc:  # pragma: no cover - 表缺失等
-            logger.warning("[RS20] 唯一索引创建跳过：%s", exc)
+            logger.debug("[RS20] 唯一索引创建跳过（老 schema 已知）：%s", exc)
         else:
             self._record_index_status(UNIQUE_INDEX_STATUS_KEY, "ok")
 
@@ -933,10 +933,15 @@ class FTS5SearchEngine:
         """获取缓存的搜索结果"""
         query_hash = self._compute_query_hash(options)
         
-        cursor = self._conn.execute("""
-            SELECT results_json, expires_at FROM query_cache
-            WHERE query_hash = ?
-        """, (query_hash,))
+        # 老 schema 库（sessions_search.db）没有 query_cache 表 ⇒ 无缓存可读，
+        # 不是异常。无 try 时这里抛 OperationalError 会让整条 search() 崩。
+        try:
+            cursor = self._conn.execute("""
+                SELECT results_json, expires_at FROM query_cache
+                WHERE query_hash = ?
+            """, (query_hash,))
+        except sqlite3.Error:
+            return None
         
         row = cursor.fetchone()
         if row is None:
@@ -1012,7 +1017,7 @@ class FTS5SearchEngine:
                     )
                 """, (count - CACHE_MAX_SIZE,))
         except sqlite3.Error as e:
-            logger.warning("Failed to cache search results: %s", e)
+            logger.debug("Failed to cache search results (老 schema 无 query_cache 表): %s", e)
     
     def _compute_query_hash(self, options: SearchOptions) -> str:
         """计算查询哈希"""
@@ -1030,7 +1035,7 @@ class FTS5SearchEngine:
                 VALUES (?, ?, ?, ?, ?)
             """, (query, normalized, result_count, took_ms, now))
         except sqlite3.Error as e:
-            logger.warning("Failed to record search history: %s", e)
+            logger.debug("Failed to record search history (老 schema 无 search_history 表): %s", e)
     
     def rebuild_index(self) -> None:
         """重建FTS5索引"""

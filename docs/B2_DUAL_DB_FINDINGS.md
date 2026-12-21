@@ -200,3 +200,44 @@ n_tri = self._conn.execute(
 
 **`COUNT(*)` 加 `LIMIT 1` 不等于 O(1)** —— 聚合函数必须先扫完全表才能出结果，
 LIMIT 只限制返回几行。要探测「表有没有行」用 `SELECT 1 ... LIMIT 1`。
+
+
+---
+
+## §10 统一后暴露的 schema 缺口（2026-12-21）
+
+### 10.1 现象：`search()` 直接崩溃，不只是 stderr 噪音
+
+统一 `_default_fts5_db_path()` → `sessions_search.db` 后，用 engine 直接搜索：
+
+```
+RC 1
+WARNING:tools.fts5_search.engine:[RS20] 唯一索引创建跳过：no such column: content_hash
+sqlite3.OperationalError: no such table: query_cache
+  at engine.py:936 _get_cached
+```
+
+**根因**：`sessions_search.db` 是老 schema（`started_at`/`timestamp`/`seq`），
+缺 `FTS5SearchEngine` 期望的三样东西：
+
+| 缺什么 | 在哪用 | 后果 |
+|---|---|---|
+| `messages.content_hash` 列 | `engine.py:564` `index_message` INSERT | 写路径抛错 |
+| `messages` 唯一索引 `(session_id, content_hash)` | `engine.py:464` `_ensure_unique_index` | 只 WARNING（已 try） |
+| `query_cache` 表 | `engine.py:936` `_get_cached` | **读路径崩溃**（无 try） |
+| `search_history` 表 | `engine.py:1029` `_record_search` | WARNING（已 try） |
+
+### 10.2 为什么线上没崩
+
+`tools/session_search_tool.py` 走的是**自己的** fts5 分支（`_session_search_via_fts5`），
+不是 `FTS5SearchEngine.search()` 的完整路径 ⇒ 没触发 `_get_cached`。
+
+**但**：`_get_cached` 无 try 保护 = 定时炸弹——任何直接调 `engine.search()` 的路径
+（含 backfill 自检、未来的 fusion 改造）都会崩。
+
+### 10.3 待补清单（下一步）
+
+1. `_get_cached` / `_cache_results` 加 try（表不存在时静默跳过，与 `_record_search` 同款）
+2. `_ensure_unique_index` 的 WARNING 降级为 debug（老库没有该列是已知的，不是异常）
+3. `index_message` 对老 schema 的 INSERT 需要列自适应（或明确：老库只读不写）
+4. 补一条回归：老 schema 库上 `engine.search()` 不抛错

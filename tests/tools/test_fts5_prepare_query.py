@@ -60,3 +60,43 @@ def test_session_search_backend_env(monkeypatch):
     assert get_session_search_backend() == "semantic_hybrid"
     monkeypatch.setenv("SESSION_SEARCH_BACKEND", "bogus")
     assert get_session_search_backend() == "hybrid"
+
+
+def test_legacy_schema_search_does_not_raise(tmp_path):
+    """老 schema 库（无 query_cache / search_history / content_hash 列）上
+    engine.search() 不得抛错——sessions_search.db 就是这种库。
+
+    2026-12-21 实证：_get_cached 无 try 保护 ⇒ no such table: query_cache
+    ⇒ 整条 search() 崩（RC 1）。
+    """
+    import sqlite3
+
+    db_path = tmp_path / "legacy.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(
+        """
+        CREATE TABLE sessions (
+            session_id TEXT PRIMARY KEY, source TEXT, started_at REAL,
+            ended_at REAL, title TEXT, message_count INTEGER DEFAULT 0
+        );
+        CREATE TABLE messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, role TEXT,
+            content TEXT, tool_name TEXT, timestamp REAL, seq INTEGER
+        );
+        """
+    )
+    conn.execute("INSERT INTO sessions (session_id, source) VALUES ('s1','test')")
+    conn.execute(
+        "INSERT INTO messages (session_id, role, content) VALUES ('s1','user','记忆提纯 test')"
+    )
+    conn.commit()
+    conn.close()
+
+    engine = FTS5SearchEngine(str(db_path))
+    try:
+        from tools.fts5_search.engine import SearchOptions
+
+        resp = engine.search(SearchOptions(query="记忆提纯", limit=5))
+        assert resp is not None
+    finally:
+        engine.close()
