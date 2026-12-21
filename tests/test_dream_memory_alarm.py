@@ -106,3 +106,40 @@ def test_prepend_makes_alarm_first_line(isolated):
     report = f"{dm._escalation_block(st)}🔄 梦境蒸馏完成\n  - key_decisions: 18 → 18 (+0)\n"
     first = report.splitlines()[0]
     assert first.startswith("[ALARM]"), f"首行不是告警: {first[:40]}"
+
+
+# --- 上游无料豁免（2026-12-21 · B0/R11）----------------------------------
+# 两向：
+#   正控 = 上游无料（upstream_has_delta=False）⇒ idle，不计连续零增、不升级
+#   负控 = 上游有料却零增（默认 True）⇒ 照旧 zero_growth 并累计升级（真故障路径不受影响）
+
+
+def test_upstream_no_delta_is_idle_not_zero_growth(isolated):
+    """上游无料 ⇒ 记 idle，不计连续零增、不升级（避免「上游断供」被误报成「蒸馏坏了」）。"""
+    for d in ("2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"):
+        st = dm.record_alert_night(
+            _zero_diff(), today=d, upstream_has_delta=False)
+    assert st["state"] == dm.ALARM_STATE_IDLE
+    assert st["consecutive_zero"] == 0, "上游无料不得累计连续零增"
+    assert st["escalated"] is False, "上游无料不得升级告警"
+    assert not (isolated / "data" / "DREAM_ALARM_UNRESOLVED.md").exists()
+
+
+def test_upstream_has_delta_zero_growth_still_escalates(isolated):
+    """负控：上游有料却零增 ⇒ 照旧 zero_growth 并升级（真故障路径不受豁免影响）。"""
+    for d in ("2026-12-15", "2026-12-16", "2026-12-17"):
+        st = dm.record_alert_night(_zero_diff(), today=d)  # upstream_has_delta 默认 True
+    assert st["state"] == dm.ALARM_STATE_ZERO
+    assert st["consecutive_zero"] == 3
+    assert st["escalated"] is True
+    assert (isolated / "data" / "DREAM_ALARM_UNRESOLVED.md").exists()
+
+
+def test_idle_breaks_zero_streak(isolated):
+    """idle 打断连续零增：有料零增 2 晚 + idle 1 晚 ⇒ 连续计数归零（不升级）。"""
+    for d in ("2026-12-15", "2026-12-16"):
+        dm.record_alert_night(_zero_diff(), today=d)
+    st = dm.record_alert_night(_zero_diff(), today="2026-12-17", upstream_has_delta=False)
+    assert st["state"] == dm.ALARM_STATE_IDLE
+    assert st["consecutive_zero"] == 0
+    assert st["escalated"] is False

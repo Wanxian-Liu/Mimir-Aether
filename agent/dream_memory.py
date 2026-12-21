@@ -1530,7 +1530,8 @@ async def _run_distillation(
         if isinstance(d, dict) and d.get("cause_chain")
     )
 
-    _alarm_state = record_alert_night(_delta, persist=not dry_run)
+    _alarm_state = record_alert_night(
+        _delta, persist=not dry_run, upstream_has_delta=_upstream_has_delta)
     _esc_block = _escalation_block(_alarm_state)
     report = (
         f"{_esc_block}"
@@ -1597,6 +1598,10 @@ async def run_dream_cycle(dry_run: bool = False) -> Tuple[bool, str]:
         _load_memory_markdown(memory_md_path),
         _mem_block.get(_DISTILL_MD_STATE_KEY) or {},
     )
+    # 上游无料判定（2026-12-21 · B0/R11）：`_md_mode == "none"` = MEMORY.md 增量分支
+    # 无料（游标已追平）⇒ 取数面输入与上一晚逐字相同 ⇒ 零增是预期行为，不算故障。
+    # 真故障路径（上游有料却零增）不受影响：那时 _md_mode != "none" ⇒ 照旧累计升级。
+    _upstream_has_delta = (_md_mode != "none")
     metrics = distillation_input_metrics(memory_text)
     if not memory_text.strip():
         logger.info(
@@ -1827,7 +1832,11 @@ def _save_alert_state(st: Dict) -> None:
 ALARM_STATE_OK = "ok"
 ALARM_STATE_ZERO = "zero_growth"
 ALARM_STATE_MISSED = "missed_run"
-_ALARM_STATES = (ALARM_STATE_OK, ALARM_STATE_ZERO, ALARM_STATE_MISSED)
+# 四态（2026-12-21 · B0/R11 上游无料豁免）：`idle` = 跑了、零增、但**上游无料**
+# （取数面 md_delta=none 且三数组已满 ⇒ 输入与上一晚逐字相同 ⇒ 零增是预期行为）。
+# 与 `zero_growth` 分界：`zero_growth` = 上游有料却零增 ⇒ **真故障**，照旧累计升级。
+ALARM_STATE_IDLE = "idle"
+_ALARM_STATES = (ALARM_STATE_OK, ALARM_STATE_ZERO, ALARM_STATE_MISSED, ALARM_STATE_IDLE)
 _ALARM_BACKFILL_MAX = 7      # 未运行夜最多回填天数（防长间隔一次刷满 history）
 
 # ── R1 口径包（2026-12-03 · 收敛卡 §3 R1 / 刘哥批）：history 每条固定四值 ──
@@ -1945,6 +1954,7 @@ def record_alert_night(
     persist: bool = True,
     ran: bool = True,
     state: Optional[str] = None,
+    upstream_has_delta: bool = True,
 ) -> Dict:
     """记一晚蒸馏结果，返回含三态 / 连续零增 / 连续未运行 / escalated 的状态。
 
@@ -1954,6 +1964,14 @@ def record_alert_night(
     三态（R2）：`ok` 有增删 / `zero_growth` 跑了但零增 / `missed_run` 该晚没跑。
     `state` 显式传入优先；否则按 `ran` + `changed` 推出。固定集合外的值**抛错**
     （写坏了要出声——静默兜底成 zero_growth 就是「失败被算成无新问题」）。
+
+    `upstream_has_delta`（2026-12-21 · B0/R11）：
+      **上游无料豁免**。取数面 `md_delta=none` 且三数组已满时，LLM 拿到的输入与
+      上一晚**逐字相同** ⇒ 产出必然与旧条目重复 ⇒ 零增是**预期行为**，不是故障。
+      此时 `upstream_has_delta=False` ⇒ 该晚记为 `ALARM_STATE_IDLE`（不计连续零增），
+      避免「上游断供」被误报成「蒸馏坏了」。
+      **真故障路径不受影响**：上游有料（`upstream_has_delta=True`）却零增 ⇒ 照旧记
+      `zero_growth` 并累计升级。
     """
     kd = diff.get("key_decisions") or {}
     lp = diff.get("learned_patterns") or {}
@@ -1967,8 +1985,13 @@ def record_alert_night(
         night_state = str(state)
     elif not ran:
         night_state = ALARM_STATE_MISSED
+    elif changed:
+        night_state = ALARM_STATE_OK
+    elif not upstream_has_delta:
+        # 上游无料豁免：输入与上一晚逐字相同 ⇒ 零增是预期行为，不计连续零增
+        night_state = ALARM_STATE_IDLE
     else:
-        night_state = ALARM_STATE_OK if changed else ALARM_STATE_ZERO
+        night_state = ALARM_STATE_ZERO
     if night_state not in _ALARM_STATES:
         raise ValueError("未知蒸馏告警态: %r（只允许 %s）" % (night_state, _ALARM_STATES))
 
