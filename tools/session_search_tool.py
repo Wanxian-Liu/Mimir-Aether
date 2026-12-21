@@ -725,7 +725,7 @@ def _default_fts5_db_path() -> str:
 
     return os.environ.get(
         "OPENCLAW_FTS5_DB",
-        str(get_mimir_data_dir() / "fts5_search.db"),
+        str(get_mimir_data_dir() / "sessions_search.db"),
     )
 
 

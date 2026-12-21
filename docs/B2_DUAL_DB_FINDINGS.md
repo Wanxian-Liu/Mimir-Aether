@@ -101,3 +101,48 @@
 搜索模式: fts5_search\.db|sessions_search\.db
 覆盖判断: 覆盖三席主写路径；他席代码目录与 data 目录均在面内
 ```
+
+
+---
+
+## 10. 统一执行（2026-12-21 · 刘哥批「统一呗」）
+
+### 10.1 改了什么
+
+`tools/session_search_tool.py::_default_fts5_db_path()`
+
+```python
+- str(get_mimir_data_dir() / "fts5_search.db"),
++ str(get_mimir_data_dir() / "sessions_search.db"),
+```
+
+一处改动，两处消费点（`session_search_prefetch:1126` / `session_search:1175`）自动生效。
+
+### 10.2 改动前验证（schema 兼容性）
+
+`FTS5SearchEngine` 能否打开 `sessions_search.db`（两个库 schema 不同）：
+
+| 库 | open | search | results |
+|---|---|---|---|
+| sessions_search.db | 193.1ms | 11.6ms | 3 |
+| fts5_search.db | 734.5ms | 10.8ms | 3 |
+
+**结论**：兼容，且 sessions_search.db 打开更快（3.8x）。
+
+### 10.3 旧库退役
+
+`~/.mimiraether/data/fts5_search.db`（460.7MB）→ `.archive/fts5_search.db.retired-20261221`
+
+**释放 460.7MB**。回滚 = 移回原位 + revert 那一行改动。
+
+### 10.4 回归
+
+```
+重跑命令: ~/src/MimirAether/.venv/bin/python3 -m pytest tests/tools/test_session_search_fusion_rank.py tests/tools/test_session_search_semantic.py tests/tools/test_session_search_semantic_fuse.py tests/tools/test_session_search_indexer.py tests/tools/test_fts5_prepare_query.py tests/gateway/test_session_search_incremental.py -q --no-header
+复算数字: 34 passed
+```
+
+### 10.5 已知残余（未闭）
+
+- 热态 `session_search` p50 = **59.6ms**（改前 fts5_search.db 路径 5.7ms）——**性能回退**，根因待查（疑 `_init_schema` 每次调用的 COUNT 开销）
+- stderr 两条噪音：`[RS20] 唯一索引创建跳过：no such column: content_hash` / `Failed to record search history: no such table: search_history`（sessions_search.db 无这两列/表，非致命）
