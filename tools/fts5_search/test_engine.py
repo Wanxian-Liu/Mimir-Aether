@@ -510,3 +510,30 @@ if __name__ == "__main__":
     
     # 运行测试
     unittest.main(verbosity=2)
+
+
+def test_legacy_schema_write_paths_do_not_raise(tmp_path):
+    """真实库 schema（无 content_hash/created_at/metadata/updated_at）下写路径不抛错。
+
+    2026-12-21：真实库 messages(id, session_id, role, content, tool_name, timestamp, seq)
+    / sessions(session_id, source, started_at, ended_at, title, message_count)。
+    engine 的 INSERT 原本写 content_hash/created_at/metadata ⇒ no such column。
+    """
+    import sqlite3
+    db = str(tmp_path / "legacy.db")
+    conn = sqlite3.connect(db)
+    conn.executescript("""
+        CREATE TABLE sessions (session_id TEXT PRIMARY KEY, source TEXT,
+            started_at REAL, ended_at REAL, title TEXT, message_count INTEGER DEFAULT 0);
+        CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT,
+            role TEXT, content TEXT, tool_name TEXT, timestamp REAL, seq INTEGER);
+    """)
+    conn.commit()
+    conn.close()
+
+    from tools.fts5_search.engine import FTS5SearchEngine
+    e = FTS5SearchEngine(db)
+    mid = e.index_message("legacy-s1", "user", "老库写入测试")
+    assert mid > 0
+    n = e.index_batch([{"session_id": "legacy-s1", "role": "assistant", "content": "老库批量测试"}])
+    assert n == 1

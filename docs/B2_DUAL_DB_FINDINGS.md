@@ -241,3 +241,51 @@ sqlite3.OperationalError: no such table: query_cache
 2. `_ensure_unique_index` 的 WARNING 降级为 debug（老库没有该列是已知的，不是异常）
 3. `index_message` 对老 schema 的 INSERT 需要列自适应（或明确：老库只读不写）
 4. 补一条回归：老 schema 库上 `engine.search()` 不抛错
+
+
+---
+
+## §12 · 写路径的 schema 不兼容（2026-12-21 · 待修）
+
+### 已确证
+
+真实库 `sessions_search.db` 的列：
+
+| 表 | 列 |
+|---|---|
+| `messages` | `id, session_id, role, content, tool_name, timestamp, seq` |
+| `sessions` | `session_id, source, started_at, ended_at, title, message_count` |
+
+`engine.py` 的写路径用的是**另一套列名**：
+
+| 位置 | 语句 | 缺的列 |
+|---|---|---|
+| `engine.py:564` `index_message` | `INSERT ... (session_id, role, content, content_hash, created_at, metadata)` | `content_hash` `created_at` `metadata` |
+| `engine.py:631` `index_batch` | 同上 | 同上 |
+| `engine.py:585` | `UPDATE sessions SET message_count+1, updated_at=?` | `updated_at` |
+| `_ensure_session` | 需查（待补） | 待补 |
+
+⇒ **两条写路径在真实库上都会抛 `no such column`**。
+
+### 为什么线上没崩
+
+`session_search_indexer.py:180` 是唯一生产调用方，走的是 backfill 路径；
+搜索路径只读不写 ⇒ 写路径的 schema 不兼容**从未暴露**。
+
+### 待办
+
+- [x] `_ensure_session` 的列名核对 —— 它也用了 `created_at`/`updated_at`
+- [x] 写路径做列自适应（按 `PRAGMA table_info` 决定 INSERT 列集）—— 新增 `_table_columns()`
+- [x] 回归：在真实 schema 上 `index_message` / `index_batch` 不抛错
+
+### 已修（2026-12-21）
+
+改面：
+- 新增 `_table_columns(table)` —— `PRAGMA table_info` 结果按表缓存
+- `_ensure_session`：有 `created_at` 走原 INSERT，否则走 `(session_id, source, title, started_at)`
+- `index_message`：有 `content_hash` 走原 INSERT，否则走 `(session_id, role, content, timestamp)`
+- `index_batch`：同上
+- 两处 `UPDATE sessions ... updated_at`：列不存在时降级为只加 `message_count`
+
+实测（真实库副本）：`index_message -> 167117` / `index_batch -> 1` / `search -> 1 命中`，rc=0，stderr 空。
+回归：新增 `test_legacy_schema_write_paths_do_not_raise`；25 passed（engine）+ 36 passed（session_search）

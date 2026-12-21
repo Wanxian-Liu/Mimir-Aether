@@ -512,13 +512,41 @@ class FTS5SearchEngine:
         except sqlite3.Error as exc:  # pragma: no cover - 留痕失败不得影响索引
             logger.debug("index_status 写入失败 %s: %s", key, exc)
 
+    def _table_columns(self, table: str) -> frozenset:
+        """返回表的列名集合（PRAGMA table_info）——列自适应用。
+
+        真实库（sessions_search.db）与 INIT_SCRIPT 的 schema 不同：
+        messages 无 content_hash/created_at/metadata，sessions 无 created_at/updated_at。
+        写路径按实际列集拼 INSERT，避免 no such column 抛错。
+        """
+        cached = getattr(self, "_col_cache", None)
+        if cached is None:
+            cached = {}
+            self._col_cache = cached
+        if table not in cached:
+            try:
+                cached[table] = frozenset(
+                    r[1] for r in self._conn.execute(f"PRAGMA table_info({table})")
+                )
+            except sqlite3.Error:
+                cached[table] = frozenset()
+        return cached[table]
+
     def _ensure_session(self, session_id: str, source: str = "cli", title: str = "") -> None:
         """确保会话存在"""
         now = datetime.now().timestamp()
-        self._conn.execute("""
-            INSERT OR IGNORE INTO sessions (session_id, source, title, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?)
-        """, (session_id, source, title, now, now))
+        cols = self._table_columns("sessions")
+        if "created_at" in cols:
+            self._conn.execute("""
+                INSERT OR IGNORE INTO sessions (session_id, source, title, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+            """, (session_id, source, title, now, now))
+        else:
+            # 真实库 schema：sessions(session_id, source, started_at, ended_at, title, message_count)
+            self._conn.execute("""
+                INSERT OR IGNORE INTO sessions (session_id, source, title, started_at)
+                VALUES (?, ?, ?, ?)
+            """, (session_id, source, title, now))
     
     def index_message(
         self,
@@ -560,10 +588,18 @@ class FTS5SearchEngine:
 
         # 插入消息 —— RS20：OR IGNORE + `uniq_messages_session_hash` 唯一约束
         # ⇒ 幂等。无唯一索引（历史库未去重）时退化为原行为，不改变可用性。
-        cursor = self._conn.execute("""
-            INSERT OR IGNORE INTO messages (session_id, role, content, content_hash, created_at, metadata)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (session_id, role, content, content_hash, ts, json.dumps(metadata) if metadata else None))
+        mcols = self._table_columns("messages")
+        if "content_hash" in mcols:
+            cursor = self._conn.execute("""
+                INSERT OR IGNORE INTO messages (session_id, role, content, content_hash, created_at, metadata)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (session_id, role, content, content_hash, ts, json.dumps(metadata) if metadata else None))
+        else:
+            # 真实库 schema：messages(id, session_id, role, content, tool_name, timestamp, seq)
+            cursor = self._conn.execute("""
+                INSERT INTO messages (session_id, role, content, timestamp)
+                VALUES (?, ?, ?, ?)
+            """, (session_id, role, content, ts))
 
         if cursor.rowcount == 0:
             # 已存在同 (session_id, content_hash)：不重复写 FTS 行、不重复计数
@@ -580,11 +616,16 @@ class FTS5SearchEngine:
         self._insert_trigram_row(msg_id, content)
         
         # 更新会话消息数
-        self._conn.execute("""
-            UPDATE sessions 
-            SET message_count = message_count + 1, updated_at = ?
-            WHERE session_id = ?
-        """, (now, session_id))
+        if "updated_at" in self._table_columns("sessions"):
+            self._conn.execute("""
+                UPDATE sessions
+                SET message_count = message_count + 1, updated_at = ?
+                WHERE session_id = ?
+            """, (now, session_id))
+        else:
+            self._conn.execute("""
+                UPDATE sessions SET message_count = message_count + 1 WHERE session_id = ?
+            """, (session_id,))
         
         return msg_id
     
@@ -627,11 +668,17 @@ class FTS5SearchEngine:
                 content_hash = msg.get("content_hash") or hashlib.sha256(content.encode()).hexdigest()[:32]
                 
                 # RS20：同 index_message —— OR IGNORE + 唯一约束 = 幂等
-                cursor = self._conn.execute("""
-                    INSERT OR IGNORE INTO messages (session_id, role, content, content_hash, created_at, metadata)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """, (session_id, role, content, content_hash, msg.get("created_at", now), 
-                      json.dumps(metadata) if metadata else None))
+                if "content_hash" in self._table_columns("messages"):
+                    cursor = self._conn.execute("""
+                        INSERT OR IGNORE INTO messages (session_id, role, content, content_hash, created_at, metadata)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    """, (session_id, role, content, content_hash, msg.get("created_at", now),
+                          json.dumps(metadata) if metadata else None))
+                else:
+                    cursor = self._conn.execute("""
+                        INSERT INTO messages (session_id, role, content, timestamp)
+                        VALUES (?, ?, ?, ?)
+                    """, (session_id, role, content, msg.get("created_at", now)))
                 
                 if cursor.rowcount == 0:
                     continue  # 重复行：不写 FTS、不计数
@@ -654,11 +701,16 @@ class FTS5SearchEngine:
                 count = inserted_per_session.get(session_id, 0)
                 if not count:
                     continue
-                self._conn.execute("""
-                    UPDATE sessions 
-                    SET message_count = message_count + ?, updated_at = ?
-                    WHERE session_id = ?
-                """, (count, now, session_id))
+                if "updated_at" in self._table_columns("sessions"):
+                    self._conn.execute("""
+                        UPDATE sessions
+                        SET message_count = message_count + ?, updated_at = ?
+                        WHERE session_id = ?
+                    """, (count, now, session_id))
+                else:
+                    self._conn.execute("""
+                        UPDATE sessions SET message_count = message_count + ? WHERE session_id = ?
+                    """, (count, session_id))
             
             self._conn.execute("COMMIT")
         except Exception as e:
