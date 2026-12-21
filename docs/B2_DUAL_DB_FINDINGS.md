@@ -144,5 +144,59 @@
 
 ### 10.5 已知残余（未闭）
 
-- 热态 `session_search` p50 = **59.6ms**（改前 fts5_search.db 路径 5.7ms）——**性能回退**，根因待查（疑 `_init_schema` 每次调用的 COUNT 开销）
+- ~~热态 `session_search` p50 = 59.6ms 性能回退~~ → **已修**（见 §11）
 - stderr 两条噪音：`[RS20] 唯一索引创建跳过：no such column: content_hash` / `Failed to record search history: no such table: search_history`（sessions_search.db 无这两列/表，非致命）
+
+
+---
+
+## 11. 59.6ms 回退根因与修复（2026-12-21）
+
+### 11.1 根因
+
+`tools/fts5_search/engine.py::_ensure_trigram_table()` 里的空表探测写的是：
+
+```python
+n_tri = self._conn.execute(
+    f"SELECT COUNT(*) FROM {TRIGRAM_TABLE_NAME} LIMIT 1"
+).fetchone()[0]
+```
+
+**`COUNT(*) ... LIMIT 1` 仍是全表聚合** —— LIMIT 只裁结果行，不裁扫描。
+12 万行实测 **48.5ms**，而 `SELECT 1 ... LIMIT 1` 是 **0.1ms**（500x）。
+
+该方法的注释当时写着「那是 O(1) 的 COUNT」——**这个假设是错的**。
+
+### 11.2 修复
+
+```python
+- n_tri = self._conn.execute(
+-     f"SELECT COUNT(*) FROM {TRIGRAM_TABLE_NAME} LIMIT 1"
+- ).fetchone()[0]
+- if n_tri == 0:
++ row = self._conn.execute(
++     f"SELECT 1 FROM {TRIGRAM_TABLE_NAME} LIMIT 1"
++ ).fetchone()
++ if row is None:
+```
+
+### 11.3 读数
+
+| 时点 | 热态 p50 |
+|---|---|
+| B1 基线（fts5_search.db 路径） | 102.1ms |
+| W2 后（trigram 表，未修 COUNT） | 5.7ms |
+| 统一双库后（sessions_search.db，COUNT 未修） | 59.6ms |
+| **修 COUNT 后** | **2.2ms** |
+
+### 11.4 回归
+
+```
+重跑命令: ~/src/MimirAether/.venv/bin/python3 -m pytest tests/tools/test_session_search_fusion_rank.py tests/tools/test_session_search_semantic.py tests/tools/test_session_search_semantic_fuse.py tests/tools/test_session_search_indexer.py tests/tools/test_fts5_prepare_query.py tests/gateway/test_session_search_incremental.py -q --no-header
+复算数字: 34 passed
+```
+
+### 11.5 教训
+
+**`COUNT(*)` 加 `LIMIT 1` 不等于 O(1)** —— 聚合函数必须先扫完全表才能出结果，
+LIMIT 只限制返回几行。要探测「表有没有行」用 `SELECT 1 ... LIMIT 1`。

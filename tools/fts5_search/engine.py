@@ -442,12 +442,14 @@ class FTS5SearchEngine:
                 self._conn.commit()
 
             # 空表 + 库里有消息 ⇒ 自动回填（否则老库永远查不到中文）
-            # ⚠️ 只在「trigram 表 0 行」时做 —— 那是 O(1) 的 COUNT，
-            # 不是每次 open 都付 57ms 的全表 COUNT。
-            n_tri = self._conn.execute(
-                f"SELECT COUNT(*) FROM {TRIGRAM_TABLE_NAME} LIMIT 1"
-            ).fetchone()[0]
-            if n_tri == 0:
+            # ⚠️ **用 LIMIT 1 探测，不用 COUNT(*)**：`COUNT(*) ... LIMIT 1`
+            # 仍是全表聚合（LIMIT 只裁结果行，不裁扫描）——12 万行实测 48.5ms，
+            # 而 `SELECT 1 ... LIMIT 1` 是 0.1ms（500x）。每次 open 都跑 ⇒
+            # 会把 2ms 的查询拖回 60ms。
+            row = self._conn.execute(
+                f"SELECT 1 FROM {TRIGRAM_TABLE_NAME} LIMIT 1"
+            ).fetchone()
+            if row is None:
                 self._backfill_trigram_table()
 
             self._record_index_status(
