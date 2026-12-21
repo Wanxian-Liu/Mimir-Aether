@@ -49,3 +49,55 @@
 重跑命令: ~/src/MimirAether/.venv/bin/python3 scripts/dual_db_probe.py
 复算数字: sessions_search.db 385MB 121129 / fts5_search.db 461MB 92134
 ```
+
+
+---
+
+## §9 跨席影响面（2026-12-21 · 刘哥问「统一会不会影响 OpenClaw 和 Hermes」）
+
+**结论：不会。这两个库是 Mimir 私有资产，另外两席都不读。**
+
+### 搜索面与读数
+
+| 席 | 搜索面 | 模式 | 命中性质 |
+|---|---|---|---|
+| Hermes | `~/.hermes/`（search_files） | `fts5_search\.db\|sessions_search\.db` | **同名库已退役** |
+| OpenClaw | `~/.openclaw/`（search_files） | 同上 | 全是文档提及/备份转录，**无代码调用** |
+| Mimir | `~/src/MimirAether/`（search_files） | 同上 | 活体代码路径（本席自己的） |
+
+### Hermes 侧：同名库已退役（2026-12-03）
+
+`~/.hermes/scripts/classify_cron.py:2` 逐字：
+
+> # [R2·2026-12-03 三库停更标注] Hermes 侧三库 ~/.hermes/data/{sessions_search.db,fts5_search.db,chroma_sessions} 消费方=0，已 mv 至 ~/.hermes/data/.archive/*.retired-20261203（不删）；本脚本仅把三库名用作分级正则，不读任何库文件。
+
+⇒ Hermes 侧的同名库是**独立的一份**（在 `~/.hermes/data/` 下，不是本席的 `~/.mimiraether/data/`），且**已退役**。
+⇒ 路径不同 + 已退役 ⇒ 本席统一双库**碰不到 Hermes 任何活体路径**。
+
+### OpenClaw 侧：只有文档提及，无代码消费者
+
+命中样本（逐条分类）：
+- `workspace-loki/snapshots/MEMORY.md.2026-11-28-full.md:292` — 散文论述（讨论「grep 命中 ≠ 消费者」）
+- `data/buzz-inbox-hermes.jsonl.bak-c9anchor-20261115:3058` — buzz 备份转录
+- 无 `.py` / 无 import / 无 sqlite 连接
+
+⇒ **文档提及 ≠ 代码消费者**。
+
+### 为什么结构上不可能互相影响
+
+三个席的 data root **各自独立**（Identity Boundary）：
+- Mimir: `~/.mimiraether/data/`
+- Hermes: `~/.hermes/data/`（同名库已退役）
+- OpenClaw: `~/.openclaw/data/`
+
+本席统一动作只改 `~/src/MimirAether/tools/session_search_tool.py::_default_fts5_db_path()` 的返回值
+（`fts5_search.db` → `sessions_search.db`，**两个都在 `~/.mimiraether/data/` 内**）——
+不跨出本席 data root，不写他席目录，不动他席任何文件。
+
+### 搜索面声明（§11）
+
+```
+搜索面: ~/.hermes/ · ~/.openclaw/ · ~/src/MimirAether/（search_files 全文）
+搜索模式: fts5_search\.db|sessions_search\.db
+覆盖判断: 覆盖三席主写路径；他席代码目录与 data 目录均在面内
+```
