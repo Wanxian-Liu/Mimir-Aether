@@ -1408,7 +1408,8 @@ def _save_contradiction_report(contradiction: str) -> bool:
 
 
 async def _run_distillation(
-    data: Dict, memory_text: str, dry_run: bool = False
+    data: Dict, memory_text: str, dry_run: bool = False,
+    upstream_has_delta: bool = True,
 ) -> Tuple[Dict, str, bool]:
     """执行梦境蒸馏，返回（更新后的 data, 报告文本, 是否产出新数据）。
 
@@ -1416,7 +1417,7 @@ async def _run_distillation(
     就静默失效）。
     """
     if dry_run:
-        return data, f"[DRY RUN] 输入: {len(memory_text)} 字符，未修改", True
+        return data, f"[DRY RUN] 输入: {len(memory_text)} 字符，未修改", True, None
 
     prompt = _build_distillation_prompt(
         memory_text, _recent_contradictions(current_text=memory_text)
@@ -1425,7 +1426,7 @@ async def _run_distillation(
     result = await _call_dream_llm(prompt)
 
     if result is None:
-        return data, "❌ 梦境蒸馏 LLM 调用失败，未修改", False
+        return data, "❌ 梦境蒸馏 LLM 调用失败，未修改", False, None
 
     # 统计蒸馏前后的条目数
     _old_kd_items = list(data.get("memory", {}).get("key_decisions", []))
@@ -1531,7 +1532,7 @@ async def _run_distillation(
     )
 
     _alarm_state = record_alert_night(
-        _delta, persist=not dry_run, upstream_has_delta=_upstream_has_delta)
+        _delta, persist=not dry_run, upstream_has_delta=upstream_has_delta)
     _esc_block = _escalation_block(_alarm_state)
     report = (
         f"{_esc_block}"
@@ -1566,7 +1567,7 @@ async def _run_distillation(
         f"  - 自我矛盾: {_contradiction_brief(contradiction)}\n"
         f"  - 时间: {datetime.now(timezone.utc).isoformat()}"
     )
-    return data, report, True
+    return data, report, True, _delta
 
 
 async def run_dream_cycle(dry_run: bool = False) -> Tuple[bool, str]:
@@ -1602,6 +1603,7 @@ async def run_dream_cycle(dry_run: bool = False) -> Tuple[bool, str]:
     # 无料（游标已追平）⇒ 取数面输入与上一晚逐字相同 ⇒ 零增是预期行为，不算故障。
     # 真故障路径（上游有料却零增）不受影响：那时 _md_mode != "none" ⇒ 照旧累计升级。
     _upstream_has_delta = (_md_mode != "none")
+
     metrics = distillation_input_metrics(memory_text)
     if not memory_text.strip():
         logger.info(
@@ -1623,7 +1625,13 @@ async def run_dream_cycle(dry_run: bool = False) -> Tuple[bool, str]:
     )
 
     # 3. 执行蒸馏
-    updated_data, report, produced = await _run_distillation(data, memory_text, dry_run)
+    updated_data, report, produced, _delta = await _run_distillation(
+        data, memory_text, dry_run, upstream_has_delta=_upstream_has_delta)
+    if _delta is not None:
+        _alarm_state = record_alert_night(
+            _delta, persist=not dry_run, upstream_has_delta=_upstream_has_delta)
+    else:
+        _alarm_state = {}
     if not produced:
         detail = _record_failure(
             "llm", RuntimeError("蒸馏未产出新数据（LLM 调用/解析失败），未修改")
