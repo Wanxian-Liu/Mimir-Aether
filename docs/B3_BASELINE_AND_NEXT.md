@@ -37,3 +37,51 @@
 
 - 本文件只记录判断与读数，未改任何代码。
 - 未动：`agent/**`、`tests/**`、`cron/jobs.json`、`data/persistent.json`。
+
+---
+
+## 全量测试基线（2026-12-22 补测）
+
+**读数**：`9 failed, 3398 passed, 94 skipped`（433s）
+
+**结论：基线不是绿的。** 9 个失败中 7 个稳定复现，2 个是测试间污染（单跑通过）。
+
+### 7 个稳定失败（预先存在，非本席引入）
+
+| 测试 | 文件 |
+|---|---|
+| `test_arm_c_natural_takes_current_reply` | tests/agent/test_a2_fail_closed_final_content.py |
+| `test_execute_code_child_env_passthrough_via_skill_registry` | tests/agent/test_code_execution_tool_env.py |
+| `test_execute_code_passthrough_does_not_leak_other_secrets` | 同上 |
+| `test_execute_code_child_env_passthrough_via_config_yaml` | 同上 |
+| `test_corpus_scan_is_clean_and_does_not_crash` | tests/scripts/test_check_dead_refs_scope.py |
+| `test_single_source_lock_path_is_shared` | tests/test_b3r1_impl_contract.py |
+| `test_same_target_file_different_schema` | 同上 |
+
+**归因取证**：`git stash push agent/dream_memory.py tests/test_dream_memory_alarm.py` 后重跑 ⇒ **同样 7 failed**。⇒ 与本席 B0/B2/B3 改动无关。
+
+### 2 个污染失败（单跑通过）
+
+- `test_pi_trigger_logs_observation_fields`（tests/agent/test_parallel_elig_observe.py）
+- `test_gateway_reader_agrees_with_agent_reader`（tests/test_config_single_source.py）
+
+⇒ 全量跑时失败、隔离跑时通过 ⇒ **测试间状态污染**，独立问题。
+
+## 对 B3「修前 50」的影响（修订建议）
+
+**原建议**：绿基线 → 分批 `ruff --fix`
+**实测**：基线**不绿**（7 稳定失败）
+
+**修订**：`ruff --fix` **仍可做**，但判据改为「**不新增失败**」而非「全绿」——
+- 改前失败集 = 上述 7 个（记为基线集）
+- 改后重跑，要求 **失败集 ⊆ 基线集**（不新增）
+- 若新增失败 ⇒ 回滚该批次
+
+**仍然不做的事**：不修那 7 个预先存在的失败（不在本单范围，且归因需另开）。
+
+## 事故记录（本席，2026-12-22）
+
+`git stash pop` 时 stash@{0} 混入他席改动（AGENTS.md / cross_session_memory.py / 5 个 skills 文件）⇒ 产生 5 个 merge 冲突。
+**处置**：`git checkout --ours` + `git reset HEAD` + `git checkout --` 清理，冲突残留 0。
+**验证**：`git show HEAD:agent/dream_memory.py | grep -c ALARM_STATE_IDLE` = 4 ⇒ 本席改动完好。
+**教训**：`git stash push <指定文件>` 后 `stash pop` 仍可能带上他席内容（stash 是整仓快照）⇒ **不要用 stash 做前后对比**，改用 `git show <sha>:<file>` 取旧版或临时 worktree。
