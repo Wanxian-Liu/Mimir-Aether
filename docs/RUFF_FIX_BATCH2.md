@@ -51,7 +51,8 @@ total=310 ok=306 fail=4
 |---|---|
 | import 冒烟 | `total=310 ok=306 fail=4` —— **与基线一致** |
 | 新增失败 | **0** |
-| 测试 | 见下（后台跑中） |
+| 测试 | `10 failed, 3396 passed, 95 skipped in 347s` |
+| 新增失败 | **0**（10 = 基线 9 + `test_config_single_source` 污染项，单跑 `5 passed`） |
 
 ## 边界
 
@@ -62,6 +63,7 @@ total=310 ok=306 fail=4
 
 ## 待补
 
-- [ ] 测试结果回填（后台 `pytest tests/ -q`）
+- [x] 测试结果回填：`10 failed, 3396 passed, 95 skipped`（347s，`-p no:randomly`）
 - [ ] 剩余 196 文件 1839 条（第三批）
-- [ ] 196 文件里是否还有 `Optional[callable]` 类误伤 —— 需全仓 grep 复查
+- [x] 全仓复查 `Optional[callable]` / `callable | None` / `any | None` 类误伤：**0 处**（仅 `delegate_tool.py:219` 一处，已修）
+- [ ] 剩余 196 文件 1839 条（第三批）
