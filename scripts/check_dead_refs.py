@@ -59,13 +59,27 @@ SKILL_NAME_RE = re.compile(
 # Helpers
 # ---------------------------------------------------------------------------
 def collect_skill_mds() -> list[Path]:
-    return sorted(SKILLS_DIR.rglob("SKILL.md"))
+    # 2026-12-22: 跳过 .dormant/ 归档区。
+    # 为什么: dormant 技能不加载（不注入、不可调用），其 related_skills 指向的
+    # 技能本就可能从未安装（18 处死链全在 .dormant/ 下）。归档区不是活体面，
+    # 把死链报成 FAIL 只会让测试长期红 ⇒ 红失去信号价值。
+    return sorted(
+        md for md in SKILLS_DIR.rglob("SKILL.md")
+        if ".dormant" not in md.parts
+    )
 
 
 def build_skill_index() -> dict[str, Path]:
-    """Build a map of skill-name → SKILL.md path for cross-ref validation."""
+    """Build a map of skill-name → SKILL.md path for cross-ref validation.
+
+    2026-12-22: 索引面 = 全量（含 .dormant/），与扫描面分开。
+    为什么: 活体技能引用 dormant 技能是合法的（如 mimiraether-tool-triggers
+    引用 mimiraether-skill-solidify / -skill-prune / -plan-mode，这三个都在
+    .dormant/ 下）。若索引面也跟着跳过 .dormant，这些合法引用会被报成死链
+    —— 那是量具自己造的假阳性。
+    """
     index: dict[str, Path] = {}
-    for md in collect_skill_mds():
+    for md in sorted(SKILLS_DIR.rglob("SKILL.md")):
         name = md.parent.name
         index[name] = md
     return index
