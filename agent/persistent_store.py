@@ -65,7 +65,7 @@ def _note_window_violation(kind: str, detail: str) -> None:
             fh.write(
                 json.dumps(
                     {
-                        "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                        "ts": datetime.datetime.now(datetime.UTC).isoformat(),
                         "kind": kind,
                         "detail": detail,
                     },
@@ -337,7 +337,7 @@ def _parse_ts(value: object) -> datetime.datetime | None:
     except ValueError:
         return None
     if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=datetime.timezone.utc)
+        ts = ts.replace(tzinfo=datetime.UTC)
     return ts
 
 
@@ -360,7 +360,7 @@ def _apply_lifecycle_decay(data: dict, now: datetime.datetime | None = None) -> 
     memory = data.get("memory")
     if not isinstance(memory, dict):
         return 0
-    now = now or datetime.datetime.now(datetime.timezone.utc)
+    now = now or datetime.datetime.now(datetime.UTC)
     changed = 0
     for key in ("key_decisions", "learned_patterns"):
         rows = memory.get(key)
@@ -401,7 +401,7 @@ def _init_akl_fields(entry: dict, is_new: bool | None = None) -> dict:
       根因修复在 `dream_memory._AKL_INHERIT_FIELDS` 带上 created_at：写回时
       该字段已在，本函数自然什么也不做；None 只服务于真正的新条目。
     """
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    now = datetime.datetime.now(datetime.UTC).isoformat()
     entry.setdefault("importance", 50)
     entry.setdefault("maturity", "draft")
     entry.setdefault("last_access", now)
@@ -416,7 +416,7 @@ def _init_akl_fields(entry: dict, is_new: bool | None = None) -> dict:
 
 def _update_akl_last_access(entry: dict) -> dict:
     """Update last_access timestamp and bump access_count; decay applied during distillation."""
-    entry["last_access"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    entry["last_access"] = datetime.datetime.now(datetime.UTC).isoformat()
     entry["access_count"] = int(entry.get("access_count", 0)) + 1
     return entry
 
@@ -466,6 +466,6 @@ def save_merged(
                 merged = merge(disk, memory_state)
                 _save_unlocked(merged, target)
         return True
-    except (RuntimeError, ValueError, OSError, IOError) as e:
+    except (RuntimeError, ValueError, OSError) as e:
         logger.warning("persistent save_merged failed: %s", e)
         return False

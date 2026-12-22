@@ -27,7 +27,7 @@ def load_persistent() -> dict:
 
 def write_persistent_mutator(
     mutator: Callable[[dict], None],
-    path: Optional[Path] = None,
+    path: Path | None = None,
 ) -> None:
     persistent_store.read_modify_write(mutator, path=path)
 
@@ -35,7 +35,7 @@ def write_persistent_mutator(
 def save_persistent_merged(
     memory_data: dict,
     merge_fn: Callable[[dict, dict], dict],
-    path: Optional[Path] = None,
+    path: Path | None = None,
 ) -> bool:
     return persistent_store.save_merged(memory_data, merge_fn, path)
 

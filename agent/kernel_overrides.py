@@ -18,8 +18,8 @@ from typing import Any, Optional
 class AgentKernelOverrides:
     """Optional replaceability backends (any field may be omitted)."""
 
-    llm_backend: Optional[Any] = None
-    tool_backend: Optional[Any] = None
-    session_backend: Optional[Any] = None
-    session_db_factory: Optional[Any] = None
-    checkpoint_backend: Optional[Any] = None
+    llm_backend: Any | None = None
+    tool_backend: Any | None = None
+    session_backend: Any | None = None
+    session_db_factory: Any | None = None
+    checkpoint_backend: Any | None = None

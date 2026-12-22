@@ -40,7 +40,7 @@ def _nudge_interval(env_name: str, default: int) -> int:
     return max(0, value)
 
 
-def maybe_memory_nudge_message(turn: int) -> Optional[str]:
+def maybe_memory_nudge_message(turn: int) -> str | None:
     """Return a user nudge every N turns (0-based turn index)."""
     interval = _nudge_interval("MIMIR_MEMORY_NUDGE_INTERVAL", 10)
     if interval == 0 or turn <= 0 or (turn + 1) % interval != 0:
@@ -48,7 +48,7 @@ def maybe_memory_nudge_message(turn: int) -> Optional[str]:
     return _MEMORY_NUDGE_TEXT
 
 
-def maybe_skill_nudge_message(turn: int, tool_calls_so_far: int) -> Optional[str]:
+def maybe_skill_nudge_message(turn: int, tool_calls_so_far: int) -> str | None:
     """Return a skill nudge when enough tools ran to justify capture."""
     interval = _nudge_interval("MIMIR_SKILL_NUDGE_INTERVAL", 10)
     min_tools = _nudge_interval("MIMIR_SKILL_NUDGE_MIN_TOOLS", 3)
@@ -70,7 +70,7 @@ _PARALLEL_READ_NUDGE_TEXT = (
 )
 
 
-def maybe_parallel_read_nudge(turn: int, tool_calls_so_far: int) -> Optional[str]:
+def maybe_parallel_read_nudge(turn: int, tool_calls_so_far: int) -> str | None:
     """P0-4 (2026-08-19)：turn≥3 且已有多轮工具调用时，注入"并行只读"提示。
 
     架构钩子（非 AGENTS.md 静态纪律）：运行时注入——模型可拒绝，但显式提示如何并行。

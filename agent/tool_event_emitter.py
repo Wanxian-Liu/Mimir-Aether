@@ -31,8 +31,8 @@ import os
 import time
 from typing import Any, Callable, Dict, List
 
-_ToolEventCallback = Callable[[Dict[str, Any]], None]
-_subscribers: List[_ToolEventCallback] = []
+_ToolEventCallback = Callable[[dict[str, Any]], None]
+_subscribers: list[_ToolEventCallback] = []
 
 
 def _env_on() -> bool:
@@ -57,7 +57,7 @@ def subscribe(callback: _ToolEventCallback) -> Callable[[], None]:
 
 def emit_tool_execution_start(
     tool_name: str,
-    arguments: Dict[str, Any] = None,
+    arguments: dict[str, Any] = None,
     session_id: str = "",
 ) -> None:
     """Emit tool_execution_start event to all subscribers."""
@@ -98,7 +98,7 @@ def emit_tool_execution_end(
     )
 
 
-def _emit(event: Dict[str, Any]) -> None:
+def _emit(event: dict[str, Any]) -> None:
     for cb in list(_subscribers):
         try:
             cb(event)

@@ -95,7 +95,7 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
 def parse_rate_limit_headers(
     headers: Mapping[str, str],
     provider: str = "",
-) -> Optional[RateLimitState]:
+) -> RateLimitState | None:
     """
     从响应头解析x-ratelimit-*信息
     
@@ -247,8 +247,8 @@ class RateLimitTracker:
     
     def __init__(self):
         self._lock = threading.Lock()
-        self._states: Dict[str, RateLimitState] = {}
-        self._backoff_count: Dict[str, int] = {}
+        self._states: dict[str, RateLimitState] = {}
+        self._backoff_count: dict[str, int] = {}
         self._base_backoff: float = 1.0
         self._max_backoff: float = 60.0
     
@@ -256,7 +256,7 @@ class RateLimitTracker:
         self,
         provider: str,
         headers: Mapping[str, str],
-    ) -> Optional[RateLimitState]:
+    ) -> RateLimitState | None:
         """
         从API响应更新速率限制状态
         
@@ -331,7 +331,7 @@ class RateLimitTracker:
                 count = self._backoff_count.get(provider, 0) + 1
                 self._backoff_count[provider] = count
     
-    def get_state(self, provider: str) -> Optional[RateLimitState]:
+    def get_state(self, provider: str) -> RateLimitState | None:
         """获取指定provider的速率限制状态"""
         with self._lock:
             return self._states.get(provider)

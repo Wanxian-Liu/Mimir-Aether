@@ -29,8 +29,8 @@ def isolate_checkpoints(tmp_path, monkeypatch):
 
 class _EntryStub:
     async def call_model_with_tokens(
-        self, messages: List[Dict[str, Any]], session_id: str
-    ) -> tuple[Dict[str, Any], float]:
+        self, messages: list[dict[str, Any]], session_id: str
+    ) -> tuple[dict[str, Any], float]:
         assert any(
             m.get("role") == "user" and "m5 entry inject" in (m.get("content") or "")
             for m in messages
@@ -85,8 +85,8 @@ def test_api_agent_manager_llm_backend_override(isolate_checkpoints):
 
     class _ApiStub:
         async def call_model_with_tokens(
-            self, messages: List[Dict[str, Any]], session_id: str
-        ) -> tuple[Dict[str, Any], float]:
+            self, messages: list[dict[str, Any]], session_id: str
+        ) -> tuple[dict[str, Any], float]:
             assert any(
                 m.get("role") == "user" and "m5 api inject" in (m.get("content") or "")
                 for m in messages

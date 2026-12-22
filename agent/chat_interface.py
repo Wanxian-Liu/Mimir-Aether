@@ -22,7 +22,7 @@ from typing import Optional, Callable
 class HistoryManager:
     """简单的历史管理"""
     
-    def __init__(self, history_file: Optional[str] = None):
+    def __init__(self, history_file: str | None = None):
         if history_file is None:
             from mimir_constants import get_mimir_home
 
@@ -205,7 +205,7 @@ class InputMonitor:
 # 简单的补全器
 # =============================================================================
 
-def basic_completer(text: str, state: int) -> Optional[str]:
+def basic_completer(text: str, state: int) -> str | None:
     """简单的补全函数"""
     commands = [
         'status', 'config', 'doctor', 'setup', 'model',

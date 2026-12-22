@@ -40,7 +40,7 @@ def _reset_agent_manager() -> None:
 
 
 class _SessionKwStub:
-    def restore_after_init(self, session_id: Optional[str] = None) -> bool:
+    def restore_after_init(self, session_id: str | None = None) -> bool:
         return False
 
 
@@ -49,7 +49,7 @@ def test_cli_run_task_passes_session_backend_kw(isolate_checkpoints):
 
     from agent.core_loop import MimirAetherAgent
 
-    captured: Dict[str, Any] = {}
+    captured: dict[str, Any] = {}
     _orig_init = MimirAetherAgent.__init__
 
     def _wrap_init(self, *a, **kw):
@@ -82,7 +82,7 @@ def test_api_agent_manager_session_backend_override(isolate_checkpoints):
     _reset_agent_manager()
 
     class _ApiSessStub:
-        def restore_after_init(self, session_id: Optional[str] = None) -> bool:
+        def restore_after_init(self, session_id: str | None = None) -> bool:
             return False
 
     import api_service
@@ -110,7 +110,7 @@ def test_cli_run_task_passes_session_db_factory_kw(isolate_checkpoints):
 
     from agent.core_loop import MimirAetherAgent
 
-    captured: Dict[str, Any] = {}
+    captured: dict[str, Any] = {}
     _orig_init = MimirAetherAgent.__init__
 
     def _wrap_init(self, *a, **kw):

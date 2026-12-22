@@ -47,8 +47,8 @@ class _LlmTag:
         self.tag = tag
 
     async def call_model_with_tokens(
-        self, messages: List[Dict[str, Any]], session_id: str
-    ) -> tuple[Dict[str, Any], float]:
+        self, messages: list[dict[str, Any]], session_id: str
+    ) -> tuple[dict[str, Any], float]:
         return (
             {
                 "content": f"OK {self.tag}",

@@ -19,7 +19,7 @@ from typing import Any, Optional, Protocol, runtime_checkable
 class SessionRestorePort(Protocol):
     """Sync hook returning whether any transcript was loaded into the agent."""
 
-    def restore_after_init(self, session_id: Optional[str] = None) -> bool:
+    def restore_after_init(self, session_id: str | None = None) -> bool:
         ...
 
 
@@ -27,5 +27,5 @@ class SessionRestorePort(Protocol):
 class SessionDbClientFactory(Protocol):
     """Return a new SessionDB-compatible client, or ``None`` for memory-only insights / no restore."""
 
-    def create_session_db(self) -> Optional[Any]:
+    def create_session_db(self) -> Any | None:
         ...

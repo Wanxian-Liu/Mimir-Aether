@@ -51,7 +51,7 @@ def test_cli_run_task_passes_checkpoint_backend_kw(isolate_checkpoints):
 
     from agent.core_loop import MimirAetherAgent
 
-    captured: Dict[str, Any] = {}
+    captured: dict[str, Any] = {}
     _orig_init = MimirAetherAgent.__init__
 
     def _wrap_init(self, *a, **kw):

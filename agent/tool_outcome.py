@@ -6,7 +6,7 @@ import json
 from typing import Tuple
 
 
-def infer_tool_success(tool_result: str) -> Tuple[bool, str]:
+def infer_tool_success(tool_result: str) -> tuple[bool, str]:
     """Return (success, error_message) from a tool dispatcher result string.
 
     Rules (minimal):

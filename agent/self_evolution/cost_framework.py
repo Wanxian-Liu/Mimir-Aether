@@ -18,8 +18,8 @@ class CostResult:
     total: float                    # C(s) = IC + TC
     ic_cost: float                  # 硬约束代价 (0 或 +inf)
     tc_cost: float                  # 软目标代价
-    ic_violations: List[str] = field(default_factory=list)
-    tc_breakdown: Dict[str, float] = field(default_factory=dict)
+    ic_violations: list[str] = field(default_factory=list)
+    tc_breakdown: dict[str, float] = field(default_factory=dict)
     passed: bool = False
 
     def is_valid(self) -> bool:
@@ -41,7 +41,7 @@ class AbstractCostModule(ABC):
 
     # ── 模板方法 ──
 
-    def evaluate(self, state: Any, goal: Optional[Any] = None, **kwargs) -> CostResult:
+    def evaluate(self, state: Any, goal: Any | None = None, **kwargs) -> CostResult:
         """
         评估状态 s 的代价。
 
@@ -75,7 +75,7 @@ class AbstractCostModule(ABC):
     # ── 子类必须实现 ──
 
     @abstractmethod
-    def _compute_ic(self, state: Any, **kwargs) -> tuple[float, List[str]]:
+    def _compute_ic(self, state: Any, **kwargs) -> tuple[float, list[str]]:
         """
         计算 IC（Intrinsic Cost）——不可变的物理/架构约束。
 
@@ -88,7 +88,7 @@ class AbstractCostModule(ABC):
         ...
 
     @abstractmethod
-    def _compute_tc(self, state: Any, goal: Optional[Any], **kwargs) -> tuple[float, Dict[str, float]]:
+    def _compute_tc(self, state: Any, goal: Any | None, **kwargs) -> tuple[float, dict[str, float]]:
         """
         计算 TC（Task Cost）——任务特定的目标距离。
 

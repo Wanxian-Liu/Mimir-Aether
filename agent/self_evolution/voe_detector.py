@@ -44,7 +44,7 @@ class VoEDetector:
 
     # ── 训练：从历史记忆学习正常模式 ──
 
-    def fit(self, memory: "EvolutionMemory") -> "VoEDetector":
+    def fit(self, memory: EvolutionMemory) -> VoEDetector:
         """从 EvolutionMemory 学习正常改动模式"""
         records = list(memory._records)
         if not records:

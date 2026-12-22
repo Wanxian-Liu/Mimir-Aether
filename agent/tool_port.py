@@ -17,5 +17,5 @@ from .types import ToolResult
 class ToolInvocationPort(Protocol):
     """Async batch executor returning ``ToolResult`` list (same contract as ``_execute_tools``)."""
 
-    async def execute_tools(self, tool_calls: List[Dict[str, Any]], turn: int = 0) -> List[ToolResult]:
+    async def execute_tools(self, tool_calls: list[dict[str, Any]], turn: int = 0) -> list[ToolResult]:
         ...

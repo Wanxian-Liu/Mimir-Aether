@@ -11,7 +11,7 @@ from agent.types import ToolResult, _get_tool_id
 
 
 class _StubA:
-    async def execute_tools(self, tool_calls: List[Dict[str, Any]], turn: int = 0) -> List[ToolResult]:
+    async def execute_tools(self, tool_calls: list[dict[str, Any]], turn: int = 0) -> list[ToolResult]:
         return [
             ToolResult(
                 tool_call_id=_get_tool_id(tc) or "u",
@@ -44,7 +44,7 @@ def test_missing_method_not_port() -> None:
 
 def test_agent_injected_tool_backend() -> None:
     class Echo:
-        async def execute_tools(self, tool_calls: List[Dict[str, Any]], turn: int = 0) -> List[ToolResult]:
+        async def execute_tools(self, tool_calls: list[dict[str, Any]], turn: int = 0) -> list[ToolResult]:
             return [
                 ToolResult(
                     tool_call_id=_get_tool_id(tc) or "e",

@@ -13,13 +13,13 @@ from typing import Any, Dict, Optional, Protocol, runtime_checkable
 class CheckpointPersistencePort(Protocol):
     """Load/save/clear JSON checkpoints (compatible with ``CheckpointManager`` API)."""
 
-    def load_checkpoint(self, task_id: str) -> Optional[Any]:
+    def load_checkpoint(self, task_id: str) -> Any | None:
         ...
 
     def save_checkpoint(
         self,
         task_id: str,
-        state: Dict[str, Any],
+        state: dict[str, Any],
         current_step: int = 0,
         next_action: str = "继续执行",
     ) -> bool:

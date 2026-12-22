@@ -21,7 +21,7 @@ _CLAMP_LOGGED: set = set()
 _CLAMP_LOGGED_MAX = 256
 
 # Top-3 from docs/phase0/hardcoded-thresholds.md (🔴)
-_REGISTRY: Dict[str, Dict[str, Union[int, float]]] = {
+_REGISTRY: dict[str, dict[str, Union[int, float]]] = {
     "compressor.threshold_percent": {
         "default": 0.50,
         "min": 0.35,
@@ -117,7 +117,7 @@ def _clamp(key: str, value: Union[int, float]) -> Union[int, float]:
     return clamped
 
 
-def load_overrides() -> Dict[str, Union[int, float]]:
+def load_overrides() -> dict[str, Union[int, float]]:
     path = _overrides_path()
     if not path.is_file():
         return {}
@@ -126,7 +126,7 @@ def load_overrides() -> Dict[str, Union[int, float]]:
         overrides = raw.get("overrides") if isinstance(raw, dict) else {}
         if not isinstance(overrides, dict):
             return {}
-        out: Dict[str, Union[int, float]] = {}
+        out: dict[str, Union[int, float]] = {}
         for key, val in overrides.items():
             if key in _REGISTRY:
                 out[key] = _clamp(key, val)
@@ -154,14 +154,14 @@ def get_tuned_int(key: str) -> int:
     return int(get_tuned_value(key))
 
 
-def set_override(key: str, value: Union[int, float], *, reason: str = "") -> Dict[str, Any]:
+def set_override(key: str, value: Union[int, float], *, reason: str = "") -> dict[str, Any]:
     """Persist one bounded override; returns audit entry."""
     if key not in _REGISTRY:
         raise KeyError(key)
     clamped = _clamp(key, value)
     with _lock:
         path = _overrides_path()
-        payload: Dict[str, Any] = {"updated_at": time.time(), "overrides": {}}
+        payload: dict[str, Any] = {"updated_at": time.time(), "overrides": {}}
         if path.is_file():
             try:
                 existing = json.loads(path.read_text(encoding="utf-8"))

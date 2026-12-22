@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-_CACHE: Dict[str, Tuple[float, str]] = {}
+_CACHE: dict[str, tuple[float, str]] = {}
 _HITS = 0
 _MISSES = 0
 _MAX_ENTRIES = 64
@@ -65,7 +65,7 @@ def _log_enabled() -> bool:
     )
 
 
-def get_stats() -> Dict[str, int]:
+def get_stats() -> dict[str, int]:
     return {"hits": _HITS, "misses": _MISSES, "size": len(_CACHE)}
 
 
@@ -118,7 +118,7 @@ def _cache_key(tool_name: str, arguments: Any) -> str:
     return f"{tool_name}:{digest}"
 
 
-def get_cached(tool_name: str, arguments: Any) -> Optional[str]:
+def get_cached(tool_name: str, arguments: Any) -> str | None:
     if not should_cache_tool(tool_name):
         return None
     key = _cache_key(tool_name, arguments)

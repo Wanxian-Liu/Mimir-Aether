@@ -20,7 +20,7 @@ __all__ = ["StreamingThinkScrubber", "strip_think_blocks"]
 class StreamingThinkScrubber:
     """Incremental feed(delta) → visible text; ``flush()`` at EOF."""
 
-    _OPEN_TAG_NAMES: Tuple[str, ...] = (
+    _OPEN_TAG_NAMES: tuple[str, ...] = (
         "redacted_thinking",
         "think",
         "thinking",
@@ -29,8 +29,8 @@ class StreamingThinkScrubber:
         "REASONING_SCRATCHPAD",
     )
 
-    _OPEN_TAGS: Tuple[str, ...] = tuple(f"<{name}>" for name in _OPEN_TAG_NAMES)
-    _CLOSE_TAGS: Tuple[str, ...] = tuple(f"</{name}>" for name in _OPEN_TAG_NAMES)
+    _OPEN_TAGS: tuple[str, ...] = tuple(f"<{name}>" for name in _OPEN_TAG_NAMES)
+    _CLOSE_TAGS: tuple[str, ...] = tuple(f"</{name}>" for name in _OPEN_TAG_NAMES)
     _MAX_TAG_LEN: int = max(len(tag) for tag in _OPEN_TAGS + _CLOSE_TAGS)
 
     def __init__(self) -> None:
@@ -119,7 +119,7 @@ class StreamingThinkScrubber:
         return tail
 
     @staticmethod
-    def _find_first_tag(buf: str, tags: Tuple[str, ...]) -> Tuple[int, int]:
+    def _find_first_tag(buf: str, tags: tuple[str, ...]) -> tuple[int, int]:
         buf_lower = buf.lower()
         best_idx = -1
         best_len = 0
@@ -149,7 +149,7 @@ class StreamingThinkScrubber:
 
     def _find_open_at_boundary(
         self, buf: str, already_emitted: list[str]
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         buf_lower = buf.lower()
         best_idx = -1
         best_len = 0
@@ -186,7 +186,7 @@ class StreamingThinkScrubber:
         return preceding[last_nl + 1 :].strip() == ""
 
     @classmethod
-    def _max_partial_suffix(cls, buf: str, tags: Tuple[str, ...]) -> int:
+    def _max_partial_suffix(cls, buf: str, tags: tuple[str, ...]) -> int:
         if not buf:
             return 0
         buf_lower = buf.lower()

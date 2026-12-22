@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 # Provider Aliases
 # ============================================================================
 
-_PROVIDER_ALIASES: Dict[str, str] = {
+_PROVIDER_ALIASES: dict[str, str] = {
     "google": "gemini",
     "google-gemini": "gemini",
     "google-ai-studio": "gemini",
@@ -46,7 +46,7 @@ _PROVIDER_ALIASES: Dict[str, str] = {
 }
 
 
-def _normalize_aux_provider(provider: Optional[str]) -> str:
+def _normalize_aux_provider(provider: str | None) -> str:
     """Normalize provider name through alias table."""
     normalized = (provider or "auto").strip().lower()
     if normalized.startswith("custom:"):
@@ -73,7 +73,7 @@ _ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com"
 _CODEX_AUX_MODEL = "gpt-5.2-codex"
 _CODEX_AUX_BASE_URL = "https://chatgpt.com/backend-api/codex"
 
-_API_KEY_PROVIDER_AUX_MODELS: Dict[str, str] = {
+_API_KEY_PROVIDER_AUX_MODELS: dict[str, str] = {
     "gemini": "gemini-3-flash-preview",
     "zai": "glm-4.5-flash",
     "kimi-coding": "kimi-k2-turbo-preview",
@@ -88,7 +88,7 @@ _API_KEY_PROVIDER_AUX_MODELS: Dict[str, str] = {
     "kilocode": "google/gemini-3-flash-preview",
 }
 
-_PROVIDER_VISION_MODELS: Dict[str, str] = {
+_PROVIDER_VISION_MODELS: dict[str, str] = {
     "xiaomi": "mimo-v2-omni",
     # deepseek-flash natively accepts image_url content parts.
     "deepseek": "deepseek-flash",
@@ -111,7 +111,7 @@ _stale_base_url_warned: bool = False
 # Credential Pool Integration
 # ============================================================================
 
-def _select_pool_entry(provider: str) -> Tuple[bool, Optional[Any]]:
+def _select_pool_entry(provider: str) -> tuple[bool, Any | None]:
     """Return (pool_exists, selected_entry) from credential pool."""
     try:
         from agent.credential_pool import load_pool

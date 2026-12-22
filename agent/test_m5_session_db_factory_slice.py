@@ -11,7 +11,7 @@ class _CountFactory:
     def __init__(self) -> None:
         self.calls = 0
 
-    def create_session_db(self) -> Optional[Any]:
+    def create_session_db(self) -> Any | None:
         self.calls += 1
         return None
 
@@ -61,14 +61,14 @@ def test_insights_sql_mode_when_factory_returns_db_handle() -> None:
     class FakeDB:
         _conn = object()
 
-        def export_all(self) -> List[dict]:
+        def export_all(self) -> list[dict]:
             return []
 
-        def get_messages(self, session_id: str) -> List[dict]:
+        def get_messages(self, session_id: str) -> list[dict]:
             return []
 
     class _Fac:
-        def create_session_db(self) -> Optional[Any]:
+        def create_session_db(self) -> Any | None:
             return FakeDB()
 
     from agent.core_loop import MimirAetherAgent

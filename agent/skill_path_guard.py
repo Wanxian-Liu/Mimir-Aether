@@ -29,7 +29,7 @@ def _is_under_base(candidate: Path, base: Path) -> bool:
         return False
 
 
-def resolve_skill_dir(skills_dir: Path, target: str) -> Optional[Path]:
+def resolve_skill_dir(skills_dir: Path, target: str) -> Path | None:
     """Resolve an existing skill directory under skills_dir, or None if unsafe."""
     if not is_valid_skill_target(target):
         return None
@@ -42,7 +42,7 @@ def resolve_skill_dir(skills_dir: Path, target: str) -> Optional[Path]:
     return candidate
 
 
-def resolve_skill_write_dir(skills_dir: Path, target: str) -> Optional[Path]:
+def resolve_skill_write_dir(skills_dir: Path, target: str) -> Path | None:
     """Resolve a write target under skills_dir (may not exist yet)."""
     if not is_valid_skill_target(target):
         return None

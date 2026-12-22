@@ -166,7 +166,7 @@ class ConfigMixin:
         except Exception:
             return {}
 
-    def _resolve_api_config(self, model_name: str = None, user_message: str = None) -> Dict[str, Any]:
+    def _resolve_api_config(self, model_name: str = None, user_message: str = None) -> dict[str, Any]:
         """
         解析API配置(统一方法)
 

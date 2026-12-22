@@ -16,6 +16,6 @@ class LlmInvocationPort(Protocol):
     """Async entry that returns ``(response_dict, latency_ms)`` like ``_call_model_with_tokens``."""
 
     async def call_model_with_tokens(
-        self, messages: List[Dict[str, Any]], session_id: str
-    ) -> tuple[Dict[str, Any], float]:
+        self, messages: list[dict[str, Any]], session_id: str
+    ) -> tuple[dict[str, Any], float]:
         ...

@@ -44,7 +44,7 @@ _DECL_RE = re.compile(
 )
 
 
-def _parse_value(raw: str) -> Optional[int]:
+def _parse_value(raw: str) -> int | None:
     """把声明/环境变量值解析为 max_turns 整数。非法返回 None。"""
     val = raw.strip().lower()
     if val in _ALIAS_CN:
@@ -59,7 +59,7 @@ def _parse_value(raw: str) -> Optional[int]:
 def resolve_max_turns_tier(
     user_message: str,
     default: int = 90,
-) -> Tuple[int, str, str]:
+) -> tuple[int, str, str]:
     """解析任务前置声明与环境变量，返回 (max_turns, tier_name, cleaned_message)。
 
     tier_name ∈ {'short', 'medium', 'long', 'default'}：

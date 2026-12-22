@@ -64,7 +64,7 @@ def get_skills_dir() -> Path:
     return get_mimir_home() / "skills"
 
 
-def get_optional_skills_dir(default: Optional[Path] = None) -> Path:
+def get_optional_skills_dir(default: Path | None = None) -> Path:
     """
     返回可选skills目录，支持包管理器包装
     
@@ -143,7 +143,7 @@ def display_mimir_home() -> str:
         return str(home)
 
 
-def get_subprocess_home() -> Optional[str]:
+def get_subprocess_home() -> str | None:
     """
     返回subprocess使用的HOME目录
     
@@ -163,7 +163,7 @@ def get_subprocess_home() -> Optional[str]:
 # 环境检测
 # ============================================================================
 
-_wsl_detected: Optional[bool] = None
+_wsl_detected: bool | None = None
 
 
 def is_wsl() -> bool:
@@ -184,7 +184,7 @@ def is_wsl() -> bool:
     return _wsl_detected
 
 
-_container_detected: Optional[bool] = None
+_container_detected: bool | None = None
 
 
 def is_container() -> bool:
@@ -215,7 +215,7 @@ def is_container() -> bool:
     return False
 
 
-_termux_detected: Optional[bool] = None
+_termux_detected: bool | None = None
 
 
 def is_termux() -> bool:

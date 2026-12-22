@@ -32,7 +32,7 @@ OBS_ENV_PATH = "MIMIR_HOOK_OBS_PATH"
 OBS_DEFAULT_REL = os.path.join("data", "ops", "hook_observations.jsonl")
 
 # 已解析过的落盘路径缓存（None 表示解析失败——静默降级为「只打日志」）
-_resolved_path: Optional[Path] = None
+_resolved_path: Path | None = None
 _path_resolved: bool = False
 
 
@@ -45,7 +45,7 @@ def _enabled() -> bool:
     )
 
 
-def obs_path() -> Optional[Path]:
+def obs_path() -> Path | None:
     """落盘路径：env 覆盖 > Mimir home 下 data/ops/。解析失败返回 None（不抛）。"""
     global _resolved_path, _path_resolved
     if _path_resolved:

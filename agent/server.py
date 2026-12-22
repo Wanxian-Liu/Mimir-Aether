@@ -25,14 +25,14 @@ class AgentConfig:
     max_iterations: int = 100
     timeout: int = 300
     tools: list[str] = field(default_factory=list)
-    system_prompt: Optional[str] = None
+    system_prompt: str | None = None
 
 
 @dataclass
 class AgentContext:
     """Agent execution context."""
     session_id: str
-    user_id: Optional[str] = None
+    user_id: str | None = None
     metadata: dict = field(default_factory=dict)
     history: list[dict] = field(default_factory=list)
     status: AgentStatus = AgentStatus.IDLE
@@ -41,7 +41,7 @@ class AgentContext:
 class AgentServer:
     """Core agent orchestration server."""
     
-    def __init__(self, config: Optional[AgentConfig] = None):
+    def __init__(self, config: AgentConfig | None = None):
         self.config = config or AgentConfig()
         self.contexts: dict[str, AgentContext] = {}
         self._running_tasks: dict[str, asyncio.Task] = {}
@@ -71,7 +71,7 @@ class Message:
     metadata: dict = field(default_factory=dict)
 
 
-async def create_context(self, session_id: str, user_id: Optional[str] = None) -> AgentContext:
+async def create_context(self, session_id: str, user_id: str | None = None) -> AgentContext:
     """Create a new agent context."""
     ctx = AgentContext(session_id=session_id, user_id=user_id)
     self.contexts[session_id] = ctx
@@ -79,7 +79,7 @@ async def create_context(self, session_id: str, user_id: Optional[str] = None) -
     return ctx
 
 
-async def get_context(self, session_id: str) -> Optional[AgentContext]:
+async def get_context(self, session_id: str) -> AgentContext | None:
     """Get existing context."""
     return self.contexts.get(session_id)
 

@@ -28,11 +28,11 @@ _TITLE_PROMPT = (
 # ============================================================================
 
 def call_llm_title(
-    messages: List[Dict[str, str]],
+    messages: list[dict[str, str]],
     max_tokens: int = 30,
     temperature: float = 0.3,
     timeout: float = 30.0,
-) -> Optional[str]:
+) -> str | None:
     """
     调用LLM生成标题
 
@@ -69,7 +69,7 @@ def generate_title(
     user_message: str,
     assistant_response: str,
     timeout: float = 30.0,
-) -> Optional[str]:
+) -> str | None:
     """
     从第一轮对话生成会话标题
 
@@ -165,7 +165,7 @@ def maybe_auto_title(
     session_id: str,
     user_message: str,
     assistant_response: str,
-    conversation_history: List[Dict[str, Any]],
+    conversation_history: list[dict[str, Any]],
 ) -> None:
     """
     在第一轮交换后触发标题生成（fire-and-forget）
@@ -198,7 +198,7 @@ def maybe_auto_title(
 # 简单的本地标题生成（不依赖LLM）
 # ============================================================================
 
-def generate_simple_title(user_message: str, assistant_response: str = "") -> Optional[str]:
+def generate_simple_title(user_message: str, assistant_response: str = "") -> str | None:
     """
     使用简单规则生成标题（不调用LLM）
 

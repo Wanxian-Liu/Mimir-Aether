@@ -28,7 +28,7 @@ def isolate_checkpoints(tmp_path, monkeypatch):
 
 
 class _ToolKwStub:
-    async def execute_tools(self, tool_calls: List[Dict[str, Any]], turn: int = 0):
+    async def execute_tools(self, tool_calls: list[dict[str, Any]], turn: int = 0):
         from agent.types import ToolResult
 
         return [ToolResult(tool_call_id="z", content="kw", is_error=False)]
@@ -39,7 +39,7 @@ def test_cli_run_task_passes_tool_backend_kw(isolate_checkpoints):
 
     from agent.core_loop import MimirAetherAgent
 
-    captured: Dict[str, Any] = {}
+    captured: dict[str, Any] = {}
     _orig_init = MimirAetherAgent.__init__
 
     def _wrap_init(self, *a, **kw):
@@ -85,7 +85,7 @@ def test_api_agent_manager_tool_backend_override(isolate_checkpoints):
     _reset_agent_manager()
 
     class _ApiToolStub:
-        async def execute_tools(self, tool_calls: List[Dict[str, Any]], turn: int = 0):
+        async def execute_tools(self, tool_calls: list[dict[str, Any]], turn: int = 0):
             from agent.types import ToolResult
 
             return []

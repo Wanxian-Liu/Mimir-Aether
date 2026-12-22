@@ -18,7 +18,7 @@ except ImportError:
     _GUARD_AVAILABLE = False
 
 
-def security_scan_skill_dir(skill_dir: Path) -> Optional[str]:
+def security_scan_skill_dir(skill_dir: Path) -> str | None:
     """Scan skill after write. Returns error string if install blocked, else None."""
     if not _GUARD_AVAILABLE:
         return None
@@ -34,7 +34,7 @@ def security_scan_skill_dir(skill_dir: Path) -> Optional[str]:
     return None
 
 
-def save_skill_evolution_backup(skill_md: Path, content: str) -> Optional[Path]:
+def save_skill_evolution_backup(skill_md: Path, content: str) -> Path | None:
     """Persist pre-evolution SKILL.md under ``$MIMIR_AETHER_HOME/data/evolution_backups/``."""
     if not content:
         return None
@@ -58,7 +58,7 @@ def write_skill_md_guarded(
     new_content: str,
     *,
     prior_content: str,
-) -> Optional[str]:
+) -> str | None:
     """Write SKILL.md, run skills_guard, restore prior content on block."""
     backup_path = save_skill_evolution_backup(skill_md, prior_content)
     skill_md.write_text(new_content, encoding="utf-8")
@@ -78,7 +78,7 @@ def remove_skill_directory(skill_dir: Path) -> None:
         shutil.rmtree(skill_dir, ignore_errors=True)
 
 
-def create_skill_dir_guarded(skill_dir: Path, skill_md: Path, content: str) -> Optional[str]:
+def create_skill_dir_guarded(skill_dir: Path, skill_md: Path, content: str) -> str | None:
     """Create a new skill directory + SKILL.md; remove dir if scan blocks."""
     created = False
     try:

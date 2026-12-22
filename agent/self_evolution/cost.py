@@ -54,7 +54,7 @@ class EvolutionCost(AbstractCostModule):
         },
     }
 
-    def __init__(self, encoder: Optional[StateEncoder] = None):
+    def __init__(self, encoder: StateEncoder | None = None):
         self.encoder = encoder or StateEncoder()
         self._tc_weights = {
             "change_size": 0.01,       # 每行改动 = 0.01
@@ -64,7 +64,7 @@ class EvolutionCost(AbstractCostModule):
 
     def evaluate(
         self,
-        proposed_changes: List[str],
+        proposed_changes: list[str],
         estimated_lines: int = 0,
     ) -> CostResult:
         """
@@ -93,14 +93,14 @@ class EvolutionCost(AbstractCostModule):
             passed=passed,
         )
 
-    def is_safe(self, proposed_changes: List[str]) -> bool:
+    def is_safe(self, proposed_changes: list[str]) -> bool:
         """快速安全检查：拟改文件是否在约束内"""
         result = self.evaluate(proposed_changes)
         return result.passed
 
     # ── 内部 ──
 
-    def _compute_ic(self, proposed_changes: List[str]) -> tuple:
+    def _compute_ic(self, proposed_changes: list[str]) -> tuple:
         """计算硬约束代价。文件列表来自 encoder.constraint_map（单源 PROTECTED_FILES）"""
         violations = []
         state = self.encoder.encode()
@@ -132,7 +132,7 @@ class EvolutionCost(AbstractCostModule):
         return ic_cost, violations
 
     def _compute_tc(
-        self, proposed_changes: List[str], estimated_lines: int, state: CodebaseState
+        self, proposed_changes: list[str], estimated_lines: int, state: CodebaseState
     ) -> tuple:
         """计算软目标代价"""
         breakdown = {}

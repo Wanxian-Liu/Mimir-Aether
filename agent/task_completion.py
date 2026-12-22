@@ -22,7 +22,7 @@ _CHECKBOX_RE = re.compile(r"^-\s+\[([ xX])\]\s*(.+)$", re.MULTILINE)
 _CN_TASK_MARKERS = ("【任务】", "任务书：")
 
 
-def extract_task_spec(messages: List[Dict[str, Any]]) -> str:
+def extract_task_spec(messages: list[dict[str, Any]]) -> str:
     """从消息历史提取任务书（可选——辅助提醒用）。无任务书结构返回 ""。"""
     found = ""
     for m in messages:
@@ -34,7 +34,7 @@ def extract_task_spec(messages: List[Dict[str, Any]]) -> str:
     return found
 
 
-def check_task_completion(task_spec: str, messages: List[Dict[str, Any]]) -> Optional[str]:
+def check_task_completion(task_spec: str, messages: list[dict[str, Any]]) -> str | None:
     """可选提醒（非阻断——对齐 Hermes：完成判定交给 has_written）。
 
     Returns:

@@ -5,7 +5,7 @@ from typing import Dict, List
 from .turn_loop import Turn, TurnStatus
 
 
-def compute_turn_statistics(turns: List[Turn]) -> Dict[str, object]:
+def compute_turn_statistics(turns: list[Turn]) -> dict[str, object]:
     """Compute aggregate statistics from a list of Turns.
 
     Args:

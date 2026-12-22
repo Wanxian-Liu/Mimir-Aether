@@ -43,9 +43,9 @@ def _date_key(date: str) -> int:
     return int(date.replace("-", ""))
 
 
-def _dated_headings(text: str) -> List[Tuple[int, int, str]]:
+def _dated_headings(text: str) -> list[tuple[int, int, str]]:
     """Return ``(start_offset, level, date)`` for each dated heading."""
-    found: List[Tuple[int, int, str]] = []
+    found: list[tuple[int, int, str]] = []
     for match in _HEADING_RE.finditer(text):
         date_match = _DATE_RE.search(match.group(2))
         if date_match:
@@ -53,9 +53,9 @@ def _dated_headings(text: str) -> List[Tuple[int, int, str]]:
     return found
 
 
-def _parent_heading_start(text: str, start: int, level: int) -> Optional[int]:
+def _parent_heading_start(text: str, start: int, level: int) -> int | None:
     """Offset of the nearest preceding heading shallower than ``level``."""
-    parent: Optional[int] = None
+    parent: int | None = None
     for match in _HEADING_RE.finditer(text[:start]):
         if len(match.group(1)) < level:
             parent = match.start()

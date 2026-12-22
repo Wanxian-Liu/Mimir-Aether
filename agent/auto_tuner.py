@@ -31,7 +31,7 @@ def _audit_path() -> Path:
     return path
 
 
-def _append_audit(entry: Dict[str, Any]) -> None:
+def _append_audit(entry: dict[str, Any]) -> None:
     try:
         with open(_audit_path(), "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -40,10 +40,10 @@ def _append_audit(entry: Dict[str, Any]) -> None:
 
 
 def run_tune_after_pipeline_close(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     session_id: str = "",
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Apply at most one bounded nudge per key when signals warrant it."""
     if not auto_tuner_enabled():
         return []
@@ -70,7 +70,7 @@ def run_tune_after_pipeline_close(
     error_count = len(errors) if isinstance(errors, list) else 0
     degraded_count = len(degraded) if isinstance(degraded, list) else 0
 
-    changes: List[Dict[str, Any]] = []
+    changes: list[dict[str, Any]] = []
 
     # More tool failures → compress slightly earlier (lower threshold_percent).
     if summary.get("tool_failure_count", 0) >= 3 or error_count >= 2:

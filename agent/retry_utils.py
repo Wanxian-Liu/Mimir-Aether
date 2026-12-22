@@ -87,7 +87,7 @@ def decorrelated_jittered_backoff(
     base_delay: float = 1.0,
     max_delay: float = 60.0,
     jitter_ratio: float = 0.5,
-    last_delay: Optional[float] = None,
+    last_delay: float | None = None,
 ) -> float:
     """
     另一种jitter策略：去关联抖动
@@ -136,7 +136,7 @@ class RetryContext:
     """重试上下文状态"""
     attempt: int = 0
     total_delay: float = 0.0
-    last_error: Optional[str] = None
+    last_error: str | None = None
     max_attempts: int = 5
     should_retry: bool = True
 
@@ -170,7 +170,7 @@ class RetryManager:
         self.use_decorrelated = use_decorrelated
 
         self._context = RetryContext(max_attempts=max_attempts)
-        self._last_delay: Optional[float] = None
+        self._last_delay: float | None = None
 
     def should_retry(self) -> bool:
         """判断是否应该继续重试"""
@@ -261,7 +261,7 @@ def with_retry(
                 max_attempts=max_attempts,
             )
 
-            last_exception: Optional[Exception] = None
+            last_exception: Exception | None = None
 
             while manager.should_retry():
                 try:

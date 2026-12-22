@@ -27,7 +27,7 @@ def _truthy(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes")
 
 
-def _tool_to_agent_file(tool_name: str) -> Optional[str]:
+def _tool_to_agent_file(tool_name: str) -> str | None:
     if not tool_name:
         return None
     key = tool_name.strip()
@@ -47,7 +47,7 @@ def derive_jepa_candidates(pipeline_result: dict) -> list[str]:
     seen: set[str] = set()
     out: list[str] = []
 
-    def add(path: Optional[str]) -> None:
+    def add(path: str | None) -> None:
         if not path or path in seen:
             return
         seen.add(path)
@@ -85,10 +85,10 @@ def derive_jepa_candidates(pipeline_result: dict) -> list[str]:
 
 
 def run_jepa_cycle_sync(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     session_id: str = "",
-) -> Optional[str]:
+) -> str | None:
     """Return skip reason (env_off / no_candidates) or None when run_cycle executed."""
     if not _truthy("MIMIR_JEPA_CYCLE"):
         return "env_off"
@@ -117,7 +117,7 @@ def run_jepa_cycle_sync(
 
 
 def schedule_post_close_jepa_cycle(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     session_id: str = "",
 ) -> None:

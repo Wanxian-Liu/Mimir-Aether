@@ -43,12 +43,12 @@ def guard_enabled() -> bool:
     )
 
 
-def session_tools_used(messages: Sequence[Dict[str, Any]]) -> bool:
+def session_tools_used(messages: Sequence[dict[str, Any]]) -> bool:
     return any(m.get("role") == "tool" for m in messages)
 
 
-def _user_texts(messages: Sequence[Dict[str, Any]]) -> List[str]:
-    out: List[str] = []
+def _user_texts(messages: Sequence[dict[str, Any]]) -> list[str]:
+    out: list[str] = []
     for m in messages:
         if m.get("role") != "user":
             continue
@@ -72,7 +72,7 @@ def assistant_defers_or_fakes_completion(content: str) -> bool:
     return bool(_DEFERRAL_RE.search(content))
 
 
-def combined_user_intent(messages: Sequence[Dict[str, Any]]) -> str:
+def combined_user_intent(messages: Sequence[dict[str, Any]]) -> str:
     texts = _user_texts(messages)
     if not texts:
         return ""
@@ -82,7 +82,7 @@ def combined_user_intent(messages: Sequence[Dict[str, Any]]) -> str:
 
 
 def should_block_text_only_finish(
-    messages: Sequence[Dict[str, Any]],
+    messages: Sequence[dict[str, Any]],
     assistant_content: str,
     *,
     has_tool_schemas: bool,

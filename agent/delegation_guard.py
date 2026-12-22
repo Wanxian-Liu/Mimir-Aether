@@ -94,7 +94,7 @@ _SERIAL_CHAIN_RES = [re.compile(p, re.IGNORECASE) for p in _SERIAL_CHAIN_PATTERN
 _SHORT_CONTEXT_RES = [re.compile(p, re.IGNORECASE) for p in _SHORT_CONTEXT_PATTERNS]
 
 
-def _estimate_tokens(messages: Optional[List]) -> int:
+def _estimate_tokens(messages: list | None) -> int:
     """粗估消息 token（字符数/4——与 model_metadata.estimate_messages_tokens_rough 同口径）。"""
     total_chars = 0
     for m in messages or []:
@@ -111,8 +111,8 @@ def delegation_guard_enabled() -> bool:
 
 
 def check_delegation_guard(
-    task_spec: str, messages: Optional[List] = None
-) -> Tuple[bool, str]:
+    task_spec: str, messages: list | None = None
+) -> tuple[bool, str]:
     """反向清单前置闸（段 1 公式第 3 变量·触发前置过滤）。
 
     Loki 12 类不该委派（🔴 五类永拒）——命中任一 → 禁止委派 + 理由。

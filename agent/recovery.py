@@ -40,7 +40,7 @@ class RecoveryStats:
     compress_success: int = 0
     truncate_success: int = 0
     unrecoverable: int = 0
-    last_error: Optional[str] = None
+    last_error: str | None = None
     last_recovery_time: float = 0.0
 
 
@@ -103,8 +103,8 @@ class MultiLevelRecovery:
         self,
         func: Callable[..., T],
         *args,
-        error_handler: Optional[Callable] = None,
-        context: Optional[RecoveryContext] = None,
+        error_handler: Callable | None = None,
+        context: RecoveryContext | None = None,
         **kwargs
     ) -> T:
         """
@@ -199,7 +199,7 @@ class MultiLevelRecovery:
         self.stats.last_recovery_time = time.time()
         raise context.error
     
-    def _get_degrade_config(self) -> Optional[dict]:
+    def _get_degrade_config(self) -> dict | None:
         """获取降级配置"""
         if self._current_degrade_level < len(self._degrade_configs):
             config = self._degrade_configs[self._current_degrade_level]
@@ -234,7 +234,7 @@ class MultiLevelRecovery:
 
 
 # 全局恢复器实例
-_global_recovery: Optional[MultiLevelRecovery] = None
+_global_recovery: MultiLevelRecovery | None = None
 
 
 def get_recovery() -> MultiLevelRecovery:

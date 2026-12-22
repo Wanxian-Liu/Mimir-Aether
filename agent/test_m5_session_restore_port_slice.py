@@ -9,7 +9,7 @@ from agent.session_port import SessionRestorePort
 
 
 class _Stub:
-    def restore_after_init(self, session_id: Optional[str] = None) -> bool:
+    def restore_after_init(self, session_id: str | None = None) -> bool:
         return True
 
 
@@ -31,7 +31,7 @@ def test_init_invokes_injected_session_backend() -> None:
     class CountStub:
         calls = 0
 
-        def restore_after_init(self, session_id: Optional[str] = None) -> bool:
+        def restore_after_init(self, session_id: str | None = None) -> bool:
             CountStub.calls += 1
             return False
 

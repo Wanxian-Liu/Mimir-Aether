@@ -255,7 +255,7 @@ class RecoveryMixin:
             logger.warning("Cleaned %d orphaned message(s) from conversation_history", cleaned)
         return cleaned
 
-    def _sanitize_tool_messages(self, messages: List[Dict]) -> List[Dict]:
+    def _sanitize_tool_messages(self, messages: list[dict]) -> list[dict]:
         """统一委托给 compressor._sanitize_tool_pairs — 唯一 canonical 实现。
 
         （P0-1 统一入口：core_loop._sanitize_tool_messages + core_loop._clean_orphan_tools

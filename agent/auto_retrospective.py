@@ -6,7 +6,7 @@
 import os
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ def record(messages: list[dict], assistant_text: str):
         return
 
     entry = {
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
         "claim": _extract_claim(assistant_text),
         "user": _last_user_text(messages),
         "trigger": "verify-before-report",

@@ -104,8 +104,8 @@ def _tool_name_from_call(call: Any) -> str:
     return ""
 
 
-def _normalize_messages(messages: Sequence[Any]) -> List[Dict[str, Any]]:
-    out: List[Dict[str, Any]] = []
+def _normalize_messages(messages: Sequence[Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
     for m in messages:
         if isinstance(m, dict):
             out.append(m)
@@ -113,7 +113,7 @@ def _normalize_messages(messages: Sequence[Any]) -> List[Dict[str, Any]]:
         role = getattr(m, "role", None)
         if hasattr(role, "value"):
             role = role.value
-        entry: Dict[str, Any] = {
+        entry: dict[str, Any] = {
             "role": str(role or ""),
             "content": getattr(m, "content", "") or "",
         }
@@ -186,7 +186,7 @@ def session_search_satisfied_since_last_user(messages: Sequence[Any]) -> bool:
     )
 
 
-def block_tool_reason(tool_name: str, messages: Sequence[Any]) -> Optional[str]:
+def block_tool_reason(tool_name: str, messages: Sequence[Any]) -> str | None:
     if not guard_enabled():
         return None
     user_text = last_user_text(messages)

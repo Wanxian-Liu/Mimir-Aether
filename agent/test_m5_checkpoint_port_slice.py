@@ -8,13 +8,13 @@ from agent.checkpoint_port import CheckpointPersistencePort
 
 
 class _Stub:
-    def load_checkpoint(self, task_id: str) -> Optional[Any]:
+    def load_checkpoint(self, task_id: str) -> Any | None:
         return None
 
     def save_checkpoint(
         self,
         task_id: str,
-        state: Dict[str, Any],
+        state: dict[str, Any],
         current_step: int = 0,
         next_action: str = "继续执行",
     ) -> bool:

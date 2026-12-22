@@ -24,7 +24,7 @@ _URL_RE = re.compile(r"https?://|www\.", re.IGNORECASE)
 
 _LOW_CONFIDENCE_THRESHOLD = 0.5
 
-_INTENT_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+_INTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("debug", re.compile(r"(?i)debug|traceback|stack\s*trace|报错|异常|error\s*code")),
     ("code", re.compile(r"(?i)implement|refactor|patch|fix\s+|修复|实现|改代码|写代码|提交")),
     ("recall", re.compile(r"(?i)上次|之前|记得|session_search|搜.*会话|历史.*对话|还记得")),
@@ -68,7 +68,7 @@ def _estimate_complexity(text: str) -> str:
     return "medium"
 
 
-def _classify_intent(text: str) -> Tuple[str, float]:
+def _classify_intent(text: str) -> tuple[str, float]:
     t = (text or "").strip()
     if not t:
         return "general", 0.3
