@@ -17,6 +17,7 @@
 | 改动文件数 | 50 个 `.py`（`git diff --stat` 54 含他席 4 件） |
 | import 冒烟 | **306/310**（与基线一致 · 4 个既有失败） |
 | 语法编译 | 通过 |
+| 测试 | **10 failed / 3396 passed / 95 skipped**（294s）——失败集与第二批**逐条一致**，无新增 |
 
 ## 既有 4 个失败（非本批引入）
 
@@ -35,7 +36,21 @@
 改了：上述 50 个 `.py` 文件 + 本文件。
 未动：其他席位未提交的 4 个文件（`benchmarks/perf/results/bench.json`、`loc.json`、两个 `capsule.md`）；`scripts/` `benchmarks/` `skills/` 目录；`F401/I001/UP035` 规则。
 
+## 失败集（10 条 = 基线 7 + 既有污染 3，本批无新增）
+
+```
+tests/agent/test_a1_max_turns_abnormal_exit.py::test_armD_interrupted_not_overridden_by_notice
+tests/agent/test_a2_fail_closed_final_content.py::test_arm_c_natural_takes_current_reply
+tests/agent/test_code_execution_tool_env.py::test_execute_code_child_env_passthrough_via_skill_registry
+tests/agent/test_code_execution_tool_env.py::test_execute_code_passthrough_does_not_leak_other_secrets
+tests/agent/test_code_execution_tool_env.py::test_execute_code_child_env_passthrough_via_config_yaml
+tests/agent/test_parallel_elig_observe.py::test_pi_trigger_logs_observation_fields
+tests/scripts/test_check_dead_refs_scope.py::test_corpus_scan_is_clean_and_does_not_crash
+tests/test_b3r1_impl_contract.py::test_single_source_lock_path_is_shared
+tests/test_b3r1_impl_contract.py::test_same_target_file_different_schema
+tests/test_config_single_source.py::test_gateway_reader_agrees_with_agent_reader
+```
+
 ## 待补
 
-- 测试读数回填（后台运行中）
 - 第四批：剩余 146 文件 / 855 条
