@@ -40,8 +40,8 @@
 |---|---|---|---|
 | 1 | 规则集剩余 | `cd ~/src/MimirAether && .venv/bin/ruff check --select UP006,UP045,UP017,UP037,UP041,F541,RUF010,UP024 .` | **0 remaining**，rc=0 |
 | 2 | 语法编译 | 435 个改动文件逐个 `python3 -m py_compile` | **0 失败** |
-| 3 | import 冒烟 | `HOME=/home/rayliu .venv/bin/python3 scripts/import_smoke_all.py` | **total=310 ok=306 fail=4**（与基线同 4 项：缺 `fal_client` / 缺 `cryptography`×2 / `_select_utility_schemas` 缺失） |
-| 4 | 全量 pytest | `HOME=/home/rayliu .venv/bin/python3 -m pytest -q` | **10 failed / 3479 passed / 95 skipped / 327s**；10 个失败用例 ID 与 `docs/RUFF_FIX_BATCH3.md §失败集` 逐条一致，且这些测试文件均未被本批改动 |
+| 3 | import 冒烟 | `HOME=~ .venv/bin/python3 scripts/import_smoke_all.py` | **total=310 ok=306 fail=4**（与基线同 4 项：缺 `fal_client` / 缺 `cryptography`×2 / `_select_utility_schemas` 缺失） |
+| 4 | 全量 pytest | `HOME=~ .venv/bin/python3 -m pytest -q` | **10 failed / 3479 passed / 95 skipped / 327s**；10 个失败用例 ID 与 `docs/RUFF_FIX_BATCH3.md §失败集` 逐条一致，且这些测试文件均未被本批改动 |
 | 5 | 未定义名 | `ruff check --select F821,F822,F823 <435 文件>` | 63 条 / 24 文件；落在本批改动行上的仅 6 条，全部良性（4 条靠 `from __future__ import annotations`、2 条在函数体内）：`agent/skill_utils.py:637`、`gateway/cron_mixin.py:211/1055/1392`、`gateway/platforms/sms.py:77`、`gateway/voice_mixin.py:403` |
 | 6 | 基线数字复核 | worktree 检出 `1cec064^` / `bac1ded` + 同规则集 | `1cec064^`：3 目录 **4415** / 全仓 **6818**；`bac1ded`：3 目录 **134** / 全仓 **2537** ⇒ 2576+984+523+198+2537 = **6818**，与基线恰好抵消，账实相符 |
 
@@ -113,7 +113,7 @@
 - 影响评估：这些目录里的改动同样是等价的注解/字面量类，静态扫描（F821 + UP037 求值面）未发现风险；但「未 import 实证」是覆盖缺口，应在下一步补一个全仓 import/编译冒烟（或至少把 `scripts/`、`mimir_cli/`、`memory/` 纳入冒烟清单）。
 
 ### 6.6 【P3 · 文档】batch6 文档「待补 全量 pytest」本审查已补齐
-- `docs/RUFF_FIX_BATCH6.md` §待补 留了「全量 pytest 读数（HOME=/home/rayliu）」未填；本审查已实跑：10 failed / 3479 passed / 95 skipped / 327s，失败集与 B3 基线逐条一致。
+- `docs/RUFF_FIX_BATCH6.md` §待补 留了「全量 pytest 读数（HOME=~）」未填；本审查已实跑：10 failed / 3479 passed / 95 skipped / 327s，失败集与 B3 基线逐条一致。
 
 ---
 
@@ -141,10 +141,10 @@
 重跑命令: cd ~/src/MimirAether && .venv/bin/ruff check --select UP006,UP045,UP017,UP037,UP041,F541,RUF010,UP024 . ; echo rc=$?
 复算数字: 0 remaining · rc=0
 
-重跑命令: cd ~/src/MimirAether && HOME=/home/rayliu .venv/bin/python3 scripts/import_smoke_all.py | tail -5
+重跑命令: cd ~/src/MimirAether && HOME=~ .venv/bin/python3 scripts/import_smoke_all.py | tail -5
 复算数字: total=310 ok=306 fail=4（4 项与基线相同）
 
-重跑命令: cd ~/src/MimirAether && HOME=/home/rayliu .venv/bin/python3 -m pytest -q 2>&1 | tail -1
+重跑命令: cd ~/src/MimirAether && HOME=~ .venv/bin/python3 -m pytest -q 2>&1 | tail -1
 复算数字: 10 failed, 3479 passed, 95 skipped（失败 ID 集与 B3 基线逐条一致）
 
 重跑命令: cd ~/src/MimirAether && .venv/bin/ruff check --select F401 --output-format concise <本批 435 文件> | wc -l

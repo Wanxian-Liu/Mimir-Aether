@@ -8,7 +8,7 @@
 **工具**：`scripts/import_smoke_all.py`（已存在，覆盖 agent/ tools/ gateway/）
 
 ```
-重跑命令: cd ~/src/MimirAether && HOME=/home/rayliu .venv/bin/python3 scripts/import_smoke_all.py
+重跑命令: cd ~/src/MimirAether && HOME=~ .venv/bin/python3 scripts/import_smoke_all.py
 复算数字: total=310 ok=306 fail=4
 ```
 
@@ -97,13 +97,13 @@
 重跑命令: cd ~/src/MimirAether && .venv/bin/python3 -m py_compile agent/core_loop.py gateway/run.py
 复算数字: rc=0
 
-重跑命令: cd ~/src/MimirAether && HOME=/home/rayliu .venv/bin/python3 scripts/import_smoke_all.py
+重跑命令: cd ~/src/MimirAether && HOME=~ .venv/bin/python3 scripts/import_smoke_all.py
 复算数字: total=310 ok=306 fail=4（与闸一基线逐条一致）
 
 重跑命令: cd ~/src/MimirAether && .venv/bin/ruff check --select F401 --output-format concise agent/core_loop.py gateway/_shared.py gateway/run.py | tail -2
 复算数字: Found 70 errors（76 -> 70，删了 6）
 
-重跑命令: cd ~/src/MimirAether && HOME=/home/rayliu .venv/bin/python3 -m pytest tests/ -q --tb=no
+重跑命令: cd ~/src/MimirAether && HOME=~ .venv/bin/python3 -m pytest tests/ -q --tb=no
 复算数字: 10 failed, 3396 passed（与基线失败集逐条一致，无新增）
 ```
 

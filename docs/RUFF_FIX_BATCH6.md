@@ -16,6 +16,6 @@
 - `callable | None` 误伤：项目代码 0 处
 
 ## 验证读数（收尾）
-- 全量 pytest（`HOME=/home/rayliu .venv/bin/python3 -m pytest -q`）：**10 failed / 3396 passed / 95 skipped**
+- 全量 pytest（`HOME=~ .venv/bin/python3 -m pytest -q`）：**10 failed / 3396 passed / 95 skipped**
 - 失败集与 batch4 逐条一致（diff 无新增）
 - 规则集全仓复查：**0 remaining**（`All checks passed!` rc=0）
