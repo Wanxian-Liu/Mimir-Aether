@@ -1,4 +1,5 @@
 # MimirAether
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 <div align="center">
 
@@ -8,7 +9,7 @@
 [![Lint](https://github.com/Wanxian-Liu/Mimir-Aether/actions/workflows/lint.yml/badge.svg)](https://github.com/Wanxian-Liu/Mimir-Aether/actions/workflows/lint.yml)
 [![Pytest wide](https://github.com/Wanxian-Liu/Mimir-Aether/actions/workflows/pytest-wide.yml/badge.svg)](https://github.com/Wanxian-Liu/Mimir-Aether/actions/workflows/pytest-wide.yml)
 [![HF Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-mimir--agent--traces-yellow)](https://huggingface.co/datasets/kelikelibababian/mimir-agent-traces)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 *自研自主 Agent 运行时与技能库 —— 一个人与四个协作 AI（编排/执行/红队/验证），自 2026 年 5 月起每日生产运行。*
 
