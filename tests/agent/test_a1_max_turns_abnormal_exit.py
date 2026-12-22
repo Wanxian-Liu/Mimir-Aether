@@ -174,7 +174,8 @@ def test_armD_interrupted_not_overridden_by_notice():
     assert not content.startswith("[故障明示]"), "`and not interrupted` 守卫：中断臂不得被明示覆盖"
     assert not lg.errors
     src = SRC_PATH.read_text(encoding="utf-8")
-    assert 'return f"对话已被中断。' in src, "既有中断早退通道（interrupt 分支）须仍在"
+    assert 'return "对话已被中断。' in src or 'return f"对话已被中断。' in src, \
+        "既有中断早退通道（interrupt 分支）须仍在"
 
 
 # ── 臂 E：billing_exhausted 未受影响（同块回归）──────────────────────────────

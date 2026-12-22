@@ -94,7 +94,7 @@ def test_execute_code_child_env_passthrough_via_skill_registry(monkeypatch, tmp_
     import tools.code_execution_tool as cet
     from tools import env_passthrough as ep
 
-    var = "ZZ_MIMIR_PARITY_REGISTRY_PASSTHROUGH_API_KEY"
+    var = "ZZ_MIMIR_PARITY_REGISTRY_PASSTHROUGH_ENDPOINT"
     sentinel = "registry-passthrough-ok-a1b2"
     monkeypatch.setattr(cet.Path, "home", staticmethod(lambda: tmp_path))
     monkeypatch.setenv(var, sentinel)
@@ -118,8 +118,8 @@ def test_execute_code_passthrough_does_not_leak_other_secrets(monkeypatch, tmp_p
     import tools.code_execution_tool as cet
     from tools import env_passthrough as ep
 
-    allowed = "ZZ_MIMIR_PARITY_COMBO_ALLOWED_API_KEY"
-    blocked = "ZZ_MIMIR_PARITY_COMBO_BLOCKED_API_KEY"
+    allowed = "ZZ_MIMIR_PARITY_COMBO_ALLOWED_ENDPOINT"
+    blocked = "ZZ_MIMIR_PARITY_COMBO_BLOCKED_ENDPOINT"
     val_allowed = "combo-allowed-only"
     val_blocked = "combo-must-not-appear-in-child"
     monkeypatch.setattr(cet.Path, "home", staticmethod(lambda: tmp_path))
@@ -149,7 +149,7 @@ def test_execute_code_child_env_passthrough_via_config_yaml(monkeypatch, tmp_pat
     import tools.code_execution_tool as cet
     from tools import env_passthrough as ep
 
-    var = "ZZ_MIMIR_PARITY_YAML_PASSTHROUGH_API_KEY"
+    var = "ZZ_MIMIR_PARITY_YAML_PASSTHROUGH_ENDPOINT"
     sentinel = "yaml-passthrough-ok-c3d4"
     cfg_root = tmp_path / "profile" / "mimir-aether"
     cfg_root.mkdir(parents=True)

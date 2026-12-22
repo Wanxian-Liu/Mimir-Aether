@@ -97,6 +97,11 @@ def test_pi_trigger_logs_observation_fields(tmp_path, monkeypatch):
     """不变式 2：返回值不变，只多写 observability 字段。"""
     obs = tmp_path / "obs.jsonl"
     monkeypatch.setenv("MIMIR_HOOK_OBS_PATH", str(obs))
+    # hook_observe.obs_path() 有模块级缓存（_path_resolved）：本文件若在全量跑中
+    # 排在别的测试之后，缓存已被固定成默认路径 ⇒ env 覆盖失效。清缓存再跑。
+    from agent import hook_observe as _ho
+
+    _ho.reset_path_cache()
     pe_mod = pt  # 便于阅读
     msgs = [{"role": "user", "content": _long_non_parallel_task()}]
     ret = pe_mod.maybe_pi_delegate_nudge(msgs)

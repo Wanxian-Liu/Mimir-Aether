@@ -39,9 +39,12 @@ def test_arm_c_natural_takes_current_reply():
     blk = _final_block()
     natural_branch = blk.split('elif _exit_reason == "natural":')[1].split("elif")[0]
     assert "reversed(" in natural_branch
-    # reversed 复读代码只允许出现 2 次（interrupted + natural）——注释行不计
+    # reversed 复读代码只允许出现在 interrupted + natural 两分支——注释行不计。
+    # 2026-12-22：B4 观测段（run_health.content_len 取会话尾）在块首新增 1 处 reversed()，
+    # 但它只算长度、不产出 _final_content ⇒ 复读面判据改为「非观测段的 reversed() 计数 == 2」。
     code_lines = [ln for ln in blk.splitlines() if not ln.strip().startswith("#")]
-    n = sum(ln.count("reversed(") for ln in code_lines)
+    replay = [ln for ln in code_lines if "reversed(" in ln and "_rh_md" not in ln]
+    n = sum(ln.count("reversed(") for ln in replay)
     assert n == 2, f"复读面必须锁死在 natural/interrupted 两分支（实测 {n} 处代码调用）"
 
 
