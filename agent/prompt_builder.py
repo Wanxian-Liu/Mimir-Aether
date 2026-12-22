@@ -581,6 +581,14 @@ def _find_git_root(start: Path) -> Path | None:
     return None
 
 
+# H2 性能：context 文件按 (path, mtime_ns, size, strip_frontmatter) 缓存。
+# 每轮 build_system_prompt 会重复读同一批文件（实测 5 次/轮、100 次/20 轮），
+# 每次都要 read_text + 10 条正则扫描。文件没变 ⇒ 结果必然相同，可直接复用。
+# 键含 mtime_ns + size ⇒ 文件一改即失效，不会读陈旧内容。
+_CONTEXT_FILE_CACHE: dict[tuple, str] = {}
+_CONTEXT_FILE_CACHE_MAX = 64
+
+
 def load_context_file(
     file_path: Path,
     name: str,
@@ -598,7 +606,16 @@ def load_context_file(
     """
     if not file_path.exists():
         return ""
-    
+
+    # H2 缓存查找：文件未变（同 path + mtime_ns + size + 同选项）⇒ 直接复用。
+    try:
+        _st = file_path.stat()
+        _ckey = (str(file_path), _st.st_mtime_ns, _st.st_size, strip_frontmatter)
+    except OSError:
+        _ckey = None
+    if _ckey is not None and _ckey in _CONTEXT_FILE_CACHE:
+        return _CONTEXT_FILE_CACHE[_ckey]
+
     try:
         content = file_path.read_text(encoding="utf-8").strip()
         if not content:
@@ -615,8 +632,13 @@ def load_context_file(
         
         # 截断
         content = truncate_content(content, name)
-        
-        return f"## {name}\n\n{content}"
+
+        _out = f"## {name}\n\n{content}"
+        if _ckey is not None:
+            if len(_CONTEXT_FILE_CACHE) >= _CONTEXT_FILE_CACHE_MAX:
+                _CONTEXT_FILE_CACHE.clear()
+            _CONTEXT_FILE_CACHE[_ckey] = _out
+        return _out
     except Exception as e:
         logger.debug("Could not read %s: %s", file_path, e)
         return ""

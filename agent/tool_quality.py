@@ -393,6 +393,9 @@ class ToolQualityStore:
 
 # ── Quality Manager ─────────────────────────────────────────────────────────
 
+_TOOL_QUALITY_LOAD_CACHE: dict = {}
+
+
 class ToolQualityManager:
     """Tracks per-tool quality and provides quality-aware ranking.
 
@@ -425,9 +428,38 @@ class ToolQualityManager:
 
         self._store = ToolQualityStore(db_path=db_path) if enable_persistence else None
         if self._store:
-            self._records = self._store.load_all()
+            self._records = self._load_all_cached()
             self._global_count = sum(r.total_calls for r in self._records.values())
             self._last_evolve_at = (self._global_count // evolve_interval) * evolve_interval
+
+    @staticmethod
+    def _load_all_cached() -> dict:
+        """H2 性能：按 (db_path, mtime_ns, size) 缓存 load_all 结果。
+
+        build_system_prompt 每轮都会 ToolQualityManager(enable_persistence=True)
+        ⇒ 新建 SQLite 连接 + 全表读 + json.loads 100 次（实测 2001 次/20 轮）。
+        只读提示路径（build_tool_quality_guidance）不需要新鲜度到毫秒级；
+        db 文件一改 mtime 即变 ⇒ 缓存自动失效。
+        """
+        import os as _os
+        try:
+            dbp = _get_db_path()
+            st = _os.stat(str(dbp))
+            key = (str(dbp), st.st_mtime_ns, st.st_size)
+        except OSError:
+            key = None
+        if key is not None and key in _TOOL_QUALITY_LOAD_CACHE:
+            return _TOOL_QUALITY_LOAD_CACHE[key]
+        store = ToolQualityStore()
+        try:
+            records = store.load_all()
+        finally:
+            pass
+        if key is not None:
+            if len(_TOOL_QUALITY_LOAD_CACHE) >= 8:
+                _TOOL_QUALITY_LOAD_CACHE.clear()
+            _TOOL_QUALITY_LOAD_CACHE[key] = records
+        return records
 
     def _make_key(self, tool_name: str) -> str:
         return tool_name
