@@ -157,3 +157,19 @@
 
 - [ ] 若采纳 C：`pyproject.toml` 加 `[tool.ruff.lint] ignore = ["F401"]` + 注释说明 re-export 密集仓的理由
 - [ ] 若要彻底：单独开单，用 AST 精确到 (module, name) 对 + import 冒烟闸门 + canary 分批
+
+
+## 闸五 · 执行（2026-12-22 · 刘哥批「同意」）
+
+**方案 C 落地**：`pyproject.toml` 加 `ignore = ["F401"]`（带 5 行注释说明为何是显式 ignore 而非漏选）。
+
+| 项 | 读数 |
+|---|---|
+| `ruff check .` | `All checks passed!` rc=0 |
+| `ruff check --select F401 .` | 仍报 1831（ignore 只作用于默认 select 路径，显式 `--select` 会覆盖 ignore——符合预期） |
+| import 冒烟 | 306/310（4 个失败=环境缺包：fal_client / cryptography ×2 / _select_utility_schemas） |
+| 代码改动 | **0 行**（只改配置） |
+
+commit `d96f406`。
+
+**为什么 --select F401 还报 1831**：ruff 语义——命令行 `--select` 会覆盖 `pyproject.toml` 的 `ignore`。这不是配置没生效，是「显式点名要查」时仍然给你看。默认路径（CI 用的 `ruff check .`）已干净。
