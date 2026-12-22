@@ -42,7 +42,7 @@ _MODELS_DEV_CACHE_TTL = 3600  # 1 hour in-memory
 _MODELS_DEV_DISK_TTL = 86400  # 24 hours
 
 # In-memory cache
-_models_dev_cache: Dict[str, Any] = {}
+_models_dev_cache: dict[str, Any] = {}
 _models_dev_cache_time: float = 0
 
 
@@ -68,19 +68,19 @@ class ModelInfo:
     open_weights: bool = False
 
     # Modalities
-    input_modalities: Tuple[str, ...] = ()    # ("text", "image", "pdf", ...)
-    output_modalities: Tuple[str, ...] = ()
+    input_modalities: tuple[str, ...] = ()    # ("text", "image", "pdf", ...)
+    output_modalities: tuple[str, ...] = ()
 
     # Limits
     context_window: int = 0
     max_output: int = 0
-    max_input: Optional[int] = None
+    max_input: int | None = None
 
     # Cost (per million tokens, USD)
     cost_input: float = 0.0
     cost_output: float = 0.0
-    cost_cache_read: Optional[float] = None
-    cost_cache_write: Optional[float] = None
+    cost_cache_read: float | None = None
+    cost_cache_write: float | None = None
 
     # Metadata
     knowledge_cutoff: str = ""
@@ -135,7 +135,7 @@ class ProviderInfo:
 
     id: str                         # models.dev provider ID
     name: str                       # display name
-    env: Tuple[str, ...]            # env var names for API key
+    env: tuple[str, ...]            # env var names for API key
     api: str                        # base URL
     doc: str = ""                   # documentation URL
     model_count: int = 0
@@ -157,7 +157,7 @@ class ModelCapabilities:
 # Provider ID mapping: MimirAether ↔ models.dev
 # ============================================================================
 
-PROVIDER_TO_MODELS_DEV: Dict[str, str] = {
+PROVIDER_TO_MODELS_DEV: dict[str, str] = {
     "openrouter": "openrouter",
     "anthropic": "anthropic",
     "openai": "openai",
@@ -200,7 +200,7 @@ def _get_cache_path() -> Path:
     return get_mimiraether_home() / "models_dev_cache.json"
 
 
-def _load_disk_cache() -> Dict[str, Any]:
+def _load_disk_cache() -> dict[str, Any]:
     """Load models.dev data from disk cache."""
     try:
         cache_path = _get_cache_path()
@@ -224,7 +224,7 @@ def _disk_cache_ttl() -> float:
         return float(_MODELS_DEV_DISK_TTL)
 
 
-def _load_disk_cache_fresh() -> Dict[str, Any]:
+def _load_disk_cache_fresh() -> dict[str, Any]:
     """mtime 在 TTL 内的磁盘缓存才返回；过期/缺失/异常一律返回空 dict（⇒ 走网络刷新）。
 
     ⚠️ 判据是**文件 mtime**，不是「文件是否存在」——见 2026-09-16 停滞修复。
@@ -244,7 +244,7 @@ def _load_disk_cache_fresh() -> Dict[str, Any]:
     return _load_disk_cache()
 
 
-def _save_disk_cache(data: Dict[str, Any]) -> None:
+def _save_disk_cache(data: dict[str, Any]) -> None:
     """Save models.dev data to disk cache atomically."""
     try:
         cache_path = _get_cache_path()
@@ -257,7 +257,7 @@ def _save_disk_cache(data: Dict[str, Any]) -> None:
 # Core fetch + lookup
 # ============================================================================
 
-def fetch_models_dev(force_refresh: bool = False) -> Dict[str, Any]:
+def fetch_models_dev(force_refresh: bool = False) -> dict[str, Any]:
     """Fetch models.dev registry. In-memory cache (1hr) + disk fallback.
 
     Returns the full registry dict keyed by provider ID, or empty dict on failure.
@@ -317,7 +317,7 @@ def fetch_models_dev(force_refresh: bool = False) -> Dict[str, Any]:
     return _models_dev_cache
 
 
-def _extract_context(entry: Dict[str, Any]) -> Optional[int]:
+def _extract_context(entry: dict[str, Any]) -> int | None:
     """Extract context_length from a models.dev model entry.
 
     Returns None for invalid/zero values (some audio/image models have context=0).
@@ -333,7 +333,7 @@ def _extract_context(entry: Dict[str, Any]) -> Optional[int]:
     return None
 
 
-def lookup_models_dev_context(provider: str, model: str) -> Optional[int]:
+def lookup_models_dev_context(provider: str, model: str) -> int | None:
     """Look up context_length for a provider+model combo in models.dev.
 
     Returns the context window in tokens, or None if not found.
@@ -374,7 +374,7 @@ def lookup_models_dev_context(provider: str, model: str) -> Optional[int]:
 # Rich model capability metadata
 # ============================================================================
 
-def _get_provider_models(provider: str) -> Optional[Dict[str, Any]]:
+def _get_provider_models(provider: str) -> dict[str, Any] | None:
     """Resolve a MimirAether provider ID to its models dict from models.dev."""
     mdev_provider_id = PROVIDER_TO_MODELS_DEV.get(provider)
     if not mdev_provider_id:
@@ -392,7 +392,7 @@ def _get_provider_models(provider: str) -> Optional[Dict[str, Any]]:
     return models
 
 
-def _find_model_entry(models: Dict[str, Any], model: str) -> Optional[Dict[str, Any]]:
+def _find_model_entry(models: dict[str, Any], model: str) -> dict[str, Any] | None:
     """Find a model entry by exact match, then case-insensitive fallback."""
     # Exact match
     entry = models.get(model)
@@ -408,7 +408,7 @@ def _find_model_entry(models: Dict[str, Any], model: str) -> Optional[Dict[str, 
     return None
 
 
-def get_model_capabilities(provider: str, model: str) -> Optional[ModelCapabilities]:
+def get_model_capabilities(provider: str, model: str) -> ModelCapabilities | None:
     """Look up full capability metadata from models.dev cache.
 
     Returns None if model not found.
@@ -463,7 +463,7 @@ def get_model_capabilities(provider: str, model: str) -> Optional[ModelCapabilit
     )
 
 
-def list_provider_models(provider: str) -> List[str]:
+def list_provider_models(provider: str) -> list[str]:
     """Return all model IDs for a provider from models.dev.
 
     Returns an empty list if the provider is unknown or has no data.
@@ -482,7 +482,7 @@ _NOISE_PATTERNS: re.Pattern = re.compile(
 )
 
 
-def list_agentic_models(provider: str) -> List[str]:
+def list_agentic_models(provider: str) -> list[str]:
     """Return model IDs suitable for agentic use from models.dev.
 
     Filters for tool_call=True and excludes noise (TTS, embedding,
@@ -505,7 +505,7 @@ def list_agentic_models(provider: str) -> List[str]:
     return result
 
 
-def get_model_info(provider_id: str, model_id: str) -> Optional[dict]:
+def get_model_info(provider_id: str, model_id: str) -> dict | None:
     """Get full model metadata from models.dev.
 
     Accepts MimirAether or models.dev provider ID.  Tries exact match then

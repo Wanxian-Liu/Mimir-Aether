@@ -35,10 +35,10 @@ class SubAgentTask:
     description: str
     status: SubAgentStatus = SubAgentStatus.PENDING
     result: Any = None
-    error: Optional[str] = None
+    error: str | None = None
     created_at: str = ""
-    started_at: Optional[str] = None
-    completed_at: Optional[str] = None
+    started_at: str | None = None
+    completed_at: str | None = None
     
     def __post_init__(self):
         if not self.created_at:
@@ -49,7 +49,7 @@ class SubAgentTask:
 class TaskDecomposition:
     """任务分解结果"""
     main_task: str
-    subtasks: List[Dict[str, Any]]
+    subtasks: list[dict[str, Any]]
     estimated_complexity: int = 0
     estimated_time: int = 0  # 秒
 
@@ -63,10 +63,10 @@ class SubAgentPool:
     
     def __init__(self, max_concurrent: int = 5):
         self.max_concurrent = max_concurrent
-        self._tasks: Dict[str, SubAgentTask] = {}
+        self._tasks: dict[str, SubAgentTask] = {}
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._task_lock = asyncio.Lock()
-        self._running_tasks: List[asyncio.Task] = []
+        self._running_tasks: list[asyncio.Task] = []
         
         logger.info(f"SubAgentPool initialized with max_concurrent={max_concurrent}")
     
@@ -75,7 +75,7 @@ class SubAgentPool:
         task_id: str,
         handler: Callable,
         args: tuple = (),
-        kwargs: Dict = None,
+        kwargs: dict = None,
         parent_agent: Any = None,
     ) -> Any:
         """
@@ -155,7 +155,7 @@ class SubAgentPool:
         description: str,
         handler: Callable,
         args: tuple = (),
-        kwargs: Dict = None
+        kwargs: dict = None
     ) -> str:
         """
         创建子任务
@@ -184,9 +184,9 @@ class SubAgentPool:
     
     async def execute_parallel(
         self,
-        tasks: List[Dict[str, Any]],
+        tasks: list[dict[str, Any]],
         parent_agent: Any = None,
-    ) -> List[Any]:
+    ) -> list[Any]:
         """
         【缺陷3修复】并行执行多个任务（带心跳保活）
         
@@ -238,11 +238,11 @@ class SubAgentPool:
         
         return processed_results
     
-    def get_task(self, task_id: str) -> Optional[SubAgentTask]:
+    def get_task(self, task_id: str) -> SubAgentTask | None:
         """获取任务状态"""
         return self._tasks.get(task_id)
     
-    def get_all_tasks(self) -> List[SubAgentTask]:
+    def get_all_tasks(self) -> list[SubAgentTask]:
         """获取所有任务"""
         return list(self._tasks.values())
     
@@ -254,7 +254,7 @@ class SubAgentPool:
                 return True
             return False
     
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """获取统计信息"""
         tasks = list(self._tasks.values())
         return {
@@ -279,7 +279,7 @@ class TaskDecomposer:
     async def decompose(
         self,
         task: str,
-        context: Dict[str, Any] = None
+        context: dict[str, Any] = None
     ) -> TaskDecomposition:
         """
         分解任务

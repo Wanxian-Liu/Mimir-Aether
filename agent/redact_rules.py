@@ -19,15 +19,15 @@ logger = logging.getLogger(__name__)
 
 _REPO_DATA_RULES = Path(__file__).resolve().parents[1] / "data" / "redact_rules.json"
 
-_rules_cache: Optional["RedactRulesConfig"] = None
-_cache_path: Optional[Path] = None
+_rules_cache: RedactRulesConfig | None = None
+_cache_path: Path | None = None
 
 
 @dataclass
 class RedactRulesConfig:
-    regex_patterns: List[Pattern[str]] = field(default_factory=list)
-    query_param_res: List[Pattern[str]] = field(default_factory=list)
-    json_field_res: List[Pattern[str]] = field(default_factory=list)
+    regex_patterns: list[Pattern[str]] = field(default_factory=list)
+    query_param_res: list[Pattern[str]] = field(default_factory=list)
+    json_field_res: list[Pattern[str]] = field(default_factory=list)
 
 
 def reset_redact_rules_cache() -> None:
@@ -36,7 +36,7 @@ def reset_redact_rules_cache() -> None:
     _cache_path = None
 
 
-def resolve_redact_rules_path() -> Optional[Path]:
+def resolve_redact_rules_path() -> Path | None:
     """Return the rules file path if one should be loaded."""
     override = os.getenv("MIMIR_REDACT_RULES", "").strip()
     if override:
@@ -54,7 +54,7 @@ def resolve_redact_rules_path() -> Optional[Path]:
     return None
 
 
-def _compile_regex(entry: dict) -> Optional[Pattern[str]]:
+def _compile_regex(entry: dict) -> Pattern[str] | None:
     raw = (entry.get("pattern") or "").strip()
     if not raw:
         return None
@@ -74,8 +74,8 @@ def _compile_regex(entry: dict) -> Optional[Pattern[str]]:
         return None
 
 
-def _compile_query_param_names(names: Iterable[str]) -> List[Pattern[str]]:
-    compiled: List[Pattern[str]] = []
+def _compile_query_param_names(names: Iterable[str]) -> list[Pattern[str]]:
+    compiled: list[Pattern[str]] = []
     for name in names:
         n = (name or "").strip()
         if not n:
@@ -89,8 +89,8 @@ def _compile_query_param_names(names: Iterable[str]) -> List[Pattern[str]]:
     return compiled
 
 
-def _compile_json_field_names(names: Iterable[str]) -> List[Pattern[str]]:
-    compiled: List[Pattern[str]] = []
+def _compile_json_field_names(names: Iterable[str]) -> list[Pattern[str]]:
+    compiled: list[Pattern[str]] = []
     for name in names:
         n = (name or "").strip()
         if not n:
@@ -107,7 +107,7 @@ def _compile_json_field_names(names: Iterable[str]) -> List[Pattern[str]]:
 def _parse_rules_payload(data: Any) -> RedactRulesConfig:
     if not isinstance(data, dict):
         return RedactRulesConfig()
-    regex_patterns: List[Pattern[str]] = []
+    regex_patterns: list[Pattern[str]] = []
     for entry in data.get("regex_patterns") or []:
         if not isinstance(entry, dict):
             continue
@@ -143,7 +143,7 @@ def _read_rules_file(path: Path) -> RedactRulesConfig:
     return _parse_rules_payload(data)
 
 
-def load_redact_rules(path: Optional[Path] = None) -> RedactRulesConfig:
+def load_redact_rules(path: Path | None = None) -> RedactRulesConfig:
     """Load rules from *path*, env/home/repo resolution, or return cached config."""
     global _rules_cache, _cache_path
     resolved = path if path is not None else resolve_redact_rules_path()

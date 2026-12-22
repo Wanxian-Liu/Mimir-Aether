@@ -29,7 +29,7 @@ def tool_search_enabled() -> bool:
 _TOKEN_RE = re.compile(r"[a-z0-9_]+", re.I)
 
 
-def _tokenize(query: str) -> List[str]:
+def _tokenize(query: str) -> list[str]:
     return [t.lower() for t in _TOKEN_RE.findall(query or "") if len(t) >= 2]
 
 
@@ -88,11 +88,11 @@ def _entry_text(
     return " ".join(p for p in parts if p).lower()
 
 
-def _iter_registry_tool_entries() -> List[ToolSearchEntry]:
+def _iter_registry_tool_entries() -> list[ToolSearchEntry]:
     _ensure_tools_discovered()
     from tools.registry import registry
 
-    out: List[ToolSearchEntry] = []
+    out: list[ToolSearchEntry] = []
     for name in registry.get_all_tool_names():
         entry = registry._tools.get(name)
         if not entry:
@@ -125,10 +125,10 @@ def _iter_registry_tool_entries() -> List[ToolSearchEntry]:
     return out
 
 
-def _iter_skill_entries() -> List[ToolSearchEntry]:
+def _iter_skill_entries() -> list[ToolSearchEntry]:
     from skills.skills_loader import skills_list
 
-    out: List[ToolSearchEntry] = []
+    out: list[ToolSearchEntry] = []
     for meta in skills_list():
         if not isinstance(meta, dict):
             continue
@@ -153,9 +153,9 @@ def _iter_skill_entries() -> List[ToolSearchEntry]:
 def build_tool_search_index(
     *,
     include_skills: bool = True,
-    tool_entries: Optional[Iterable[ToolSearchEntry]] = None,
-    skill_entries: Optional[Iterable[ToolSearchEntry]] = None,
-) -> List[ToolSearchEntry]:
+    tool_entries: Iterable[ToolSearchEntry] | None = None,
+    skill_entries: Iterable[ToolSearchEntry] | None = None,
+) -> list[ToolSearchEntry]:
     """Index registry tools and optional skills_list rows."""
     tools = list(tool_entries) if tool_entries is not None else _iter_registry_tool_entries()
     if include_skills:
@@ -168,11 +168,11 @@ def build_tool_search_index(
     return tools
 
 
-def _lexical_rank_ids(query: str, entries: Sequence[ToolSearchEntry]) -> List[str]:
+def _lexical_rank_ids(query: str, entries: Sequence[ToolSearchEntry]) -> list[str]:
     tokens = _tokenize(query)
     if not tokens:
         return [e.entry_id for e in entries[:50]]
-    scored: List[tuple[str, float]] = []
+    scored: list[tuple[str, float]] = []
     for entry in entries:
         blob = entry.text or _entry_text(
             name=entry.name,
@@ -197,13 +197,13 @@ def _lexical_rank_ids(query: str, entries: Sequence[ToolSearchEntry]) -> List[st
 def _quality_rank_ids(
     query: str,
     entries: Sequence[ToolSearchEntry],
-) -> List[str]:
+) -> list[str]:
     tokens = _tokenize(query)
     tool_entries = [e for e in entries if e.kind == "tool"]
     if not tool_entries:
         return []
 
-    scores: Dict[str, float] = {}
+    scores: dict[str, float] = {}
     try:
         from agent.tool_quality import ToolQualityManager, tool_quality_enabled
 
@@ -226,7 +226,7 @@ def _quality_rank_ids(
     return [e.entry_id for e in matched]
 
 
-def _entries_by_id(entries: Sequence[ToolSearchEntry]) -> Dict[str, ToolSearchEntry]:
+def _entries_by_id(entries: Sequence[ToolSearchEntry]) -> dict[str, ToolSearchEntry]:
     return {e.entry_id: e for e in entries}
 
 
@@ -235,8 +235,8 @@ def search_tools(
     *,
     limit: int = 10,
     include_skills: bool = True,
-    entries: Optional[Sequence[ToolSearchEntry]] = None,
-) -> List[Dict[str, Any]]:
+    entries: Sequence[ToolSearchEntry] | None = None,
+) -> list[dict[str, Any]]:
     """
     Rank tools/skills for a natural-language query.
 
@@ -254,7 +254,7 @@ def search_tools(
     lexical_ids = _lexical_rank_ids(query, index)
     quality_ids = _quality_rank_ids(query, index)
 
-    fused: List[tuple[str, float]] = []
+    fused: list[tuple[str, float]] = []
     if lexical_ids or quality_ids:
         fused = rank_fusion_rrf(
             {"lexical": lexical_ids, "quality": quality_ids},
@@ -263,7 +263,7 @@ def search_tools(
     score_by_id = {entry_id: score for entry_id, score in fused}
 
     by_id = _entries_by_id(index)
-    results: List[Dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
     for entry_id in ranked_ids:
         entry = by_id.get(entry_id)
         if not entry:

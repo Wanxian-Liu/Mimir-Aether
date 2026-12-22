@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 from mimir_constants import get_mimir_home
 
 # Allowlisted scripts only (no arbitrary shell).
-_ALLOWLIST: Dict[str, List[str]] = {
+_ALLOWLIST: dict[str, list[str]] = {
     "health_check": ["scripts/mimir_health_check.sh"],
     "evolution_eval": ["scripts/run_evolution_eval.sh"],
     "gateway_restart": ["scripts/restart_gateway_hard.sh"],
@@ -86,7 +86,7 @@ def consume_session_reset_pending(session_key: str) -> bool:
     return True
 
 
-def apply_session_reset_on_runner(runner: Any, session_key: str) -> Dict[str, Any]:
+def apply_session_reset_on_runner(runner: Any, session_key: str) -> dict[str, Any]:
     """Evict cached agent and rotate session_id (gateway runner context)."""
     if not session_key:
         return {"ok": False, "error": "missing session_key"}
@@ -119,10 +119,10 @@ def apply_session_reset_on_runner(runner: Any, session_key: str) -> Dict[str, An
 
 def _run_allowlisted_script(
     action: str,
-    extra_args: Optional[List[str]] = None,
+    extra_args: list[str] | None = None,
     *,
     timeout_sec: int = 600,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     rel_paths = _ALLOWLIST.get(action)
     if not rel_paths:
         return {"ok": False, "error": f"unknown action: {action}"}
@@ -163,18 +163,18 @@ def _run_allowlisted_script(
     }
 
 
-def _action_health_check(*, quick: bool = True) -> Dict[str, Any]:
+def _action_health_check(*, quick: bool = True) -> dict[str, Any]:
     args = ["--json"]
     if quick:
         args.append("--quick")
     return _run_allowlisted_script("health_check", args, timeout_sec=120)
 
 
-def _action_evolution_eval() -> Dict[str, Any]:
+def _action_evolution_eval() -> dict[str, Any]:
     return _run_allowlisted_script("evolution_eval", [], timeout_sec=600)
 
 
-def _action_gateway_restart(*, confirm: bool = False) -> Dict[str, Any]:
+def _action_gateway_restart(*, confirm: bool = False) -> dict[str, Any]:
     if not confirm:
         return {
             "ok": False,
@@ -194,7 +194,7 @@ def _action_gateway_restart(*, confirm: bool = False) -> Dict[str, Any]:
     return _run_allowlisted_script("gateway_restart", [], timeout_sec=90)
 
 
-def _action_context_usage() -> Dict[str, Any]:
+def _action_context_usage() -> dict[str, Any]:
     """B10 §4：读端标注口径 —— 本记录来自哪个 model/ctx/thr（真源 vs 旁路）。
 
     单槽 last-writer-wins 下主会话与旁路实例互相覆盖，读端原本分不清数字归属。
@@ -221,7 +221,7 @@ def _action_context_usage() -> Dict[str, Any]:
     caliber = str(snap.get("caliber") or "").strip() or make_caliber(
         str(snap.get("model") or ""), ctx_len, int(snap.get("threshold_tokens") or 0)
     )
-    annotation: Dict[str, Any] = {
+    annotation: dict[str, Any] = {
         "source": "main",
         "writer_kind": kind,
         "pid": snap.get("pid"),
@@ -265,13 +265,13 @@ def _action_context_usage() -> Dict[str, Any]:
     }
 
 
-def _action_session_search_baseline(*, days: int = 7) -> Dict[str, Any]:
+def _action_session_search_baseline(*, days: int = 7) -> dict[str, Any]:
     from tools.session_search_usage_baseline import write_baseline_json
 
     return write_baseline_json(days=max(1, int(days)))
 
 
-def _action_session_reset(*, session_key: str = "") -> Dict[str, Any]:
+def _action_session_reset(*, session_key: str = "") -> dict[str, Any]:
     from tools.approval import get_current_session_key
 
     key = (session_key or get_current_session_key("")).strip()
@@ -303,7 +303,7 @@ def mimir_ops(
 ) -> str:
     """Dispatch allowlisted ops actions; returns JSON string."""
     action = (action or "").strip().lower()
-    result: Dict[str, Any]
+    result: dict[str, Any]
     if action == "health_check":
         result = _action_health_check(quick=quick)
     elif action == "evolution_eval":

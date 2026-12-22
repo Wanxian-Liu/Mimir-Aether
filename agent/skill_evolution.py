@@ -63,11 +63,11 @@ class EvolutionContext:
     """All the context needed to evolve a skill."""
     action: EvolutionAction
     suggestion: EvolutionSuggestion
-    skill_dir: Optional[Path] = None
+    skill_dir: Path | None = None
     skill_content: str = ""
-    skills_root: Optional[Path] = None
-    recent_analyses: List[ExecutionAnalysis] = field(default_factory=list)
-    tool_quality_report: Dict[str, Any] = field(default_factory=dict)
+    skills_root: Path | None = None
+    recent_analyses: list[ExecutionAnalysis] = field(default_factory=list)
+    tool_quality_report: dict[str, Any] = field(default_factory=dict)
     max_retries: int = 3
 
     @property
@@ -83,7 +83,7 @@ class EvolutionResult:
     target: str
     changes_applied: int = 0
     error: str = ""
-    output_dir: Optional[Path] = None
+    output_dir: Path | None = None
     diff: str = ""
     duration_ms: float = 0.0
 
@@ -97,7 +97,7 @@ async def apply_with_retry(
     ctx: EvolutionContext,
     validate_fn: Callable[[Any], bool] = None,
     retry_prompt_fn: Callable[[str, str], Awaitable[str]] = None,
-) -> Optional[Any]:
+) -> Any | None:
     """Apply evolution changes with retry on failure.
 
     Flow::
@@ -237,7 +237,7 @@ class SkillEvolutionPipeline:
 
     def __init__(
         self,
-        quality_mgr: Optional[ToolQualityManager] = None,
+        quality_mgr: ToolQualityManager | None = None,
         *,
         max_concurrent: int = 2,
         require_confirmation: bool = True,
@@ -250,12 +250,12 @@ class SkillEvolutionPipeline:
 
     async def evolve_from_suggestions(
         self,
-        suggestions: List[EvolutionSuggestion],
+        suggestions: list[EvolutionSuggestion],
         skills_dir: Path,
         *,
-        recent_analyses: List[ExecutionAnalysis] = None,
+        recent_analyses: list[ExecutionAnalysis] = None,
         confirmation_fn: Callable[[str], Awaitable[str]] = None,
-    ) -> List[EvolutionResult]:
+    ) -> list[EvolutionResult]:
         """Process evolution suggestions.
 
         For each suggestion:
@@ -266,10 +266,10 @@ class SkillEvolutionPipeline:
 
         Evolutions are rate-limited (max_concurrent at a time).
         """
-        results: List[EvolutionResult] = []
+        results: list[EvolutionResult] = []
 
         # Build contexts
-        contexts: List[EvolutionContext] = []
+        contexts: list[EvolutionContext] = []
         for s in suggestions:
             skill_dir = None
             skill_content = ""
@@ -326,7 +326,7 @@ class SkillEvolutionPipeline:
     async def _evolve_single(
         self,
         ctx: EvolutionContext,
-        confirmation_fn: Optional[Callable[[str], Awaitable[str]]] = None,
+        confirmation_fn: Callable[[str], Awaitable[str]] | None = None,
     ) -> EvolutionResult:
         """Execute one evolution with optional confirmation."""
         start = time.monotonic()
@@ -620,12 +620,12 @@ class SkillEvolutionPipeline:
                 success=False,
                 action=ctx.action,
                 target=ctx.suggestion.target,
-                error=f"Unsupported action for target state",
+                error="Unsupported action for target state",
                 duration_ms=(time.monotonic() - start) * 1000,
             )
 
     @property
-    def stats(self) -> Dict[str, int]:
+    def stats(self) -> dict[str, int]:
         return {
             "total_evolved": self._total_evolved,
             "total_skipped": self._total_skipped,

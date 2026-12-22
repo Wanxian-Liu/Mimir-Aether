@@ -34,9 +34,9 @@ class EvolutionReport:
     """演化闭环报告"""
     timestamp: float
     status: str                     # "healthy" | "evolved" | "blocked"
-    state: Optional[CodebaseState] = None
-    plan: Optional[PlanResult] = None
-    record: Optional[EvolutionRecord] = None
+    state: CodebaseState | None = None
+    plan: PlanResult | None = None
+    record: EvolutionRecord | None = None
     cycle_time_ms: float = 0.0
     summary: str = ""
 
@@ -53,8 +53,8 @@ class SelfEvolutionEngine:
 
     def __init__(
         self,
-        agent_dir: Optional[str] = None,
-        memory_path: Optional[str] = None,
+        agent_dir: str | None = None,
+        memory_path: str | None = None,
     ):
         self.encoder = StateEncoder(agent_dir)
         self.cost = EvolutionCost(self.encoder)
@@ -62,12 +62,12 @@ class SelfEvolutionEngine:
         self.planner = SafestPathPlanner(self.encoder, self.cost, self.memory)
 
         self._cycle_count: int = 0
-        self._last_report: Optional[EvolutionReport] = None
+        self._last_report: EvolutionReport | None = None
 
     def analyze(
-        self, candidate_files: List[str],
+        self, candidate_files: list[str],
         run_tier0: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         分析：不改任何代码，只评估和规划
 
@@ -133,8 +133,8 @@ class SelfEvolutionEngine:
 
     def run_cycle(
         self,
-        candidate_files: List[str],
-        execute_callback: Optional[Callable] = None,
+        candidate_files: list[str],
+        execute_callback: Callable | None = None,
         run_tier0: bool = False,
     ) -> EvolutionReport:
         """
@@ -268,11 +268,11 @@ class SelfEvolutionEngine:
         self._last_report = report
         return report
 
-    def get_last_report(self) -> Optional[EvolutionReport]:
+    def get_last_report(self) -> EvolutionReport | None:
         """获取上一次演化报告"""
         return self._last_report
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取引擎统计"""
         ledger = self.read_ledger()
         total = len(ledger)
@@ -309,7 +309,7 @@ class SelfEvolutionEngine:
         path.parent.mkdir(parents=True, exist_ok=True)
         return path
 
-    def _write_ledger_entry(self, entry: Dict[str, Any]) -> None:
+    def _write_ledger_entry(self, entry: dict[str, Any]) -> None:
         """追加一条账目到 evolution_ledger.json"""
         path = self._ledger_path()
         ledger = []
@@ -324,7 +324,7 @@ class SelfEvolutionEngine:
         path.write_text(json.dumps(ledger, indent=2, ensure_ascii=False), encoding="utf-8")
 
     @staticmethod
-    def read_ledger() -> List[Dict[str, Any]]:
+    def read_ledger() -> list[dict[str, Any]]:
         """读取完整账本"""
         path = SelfEvolutionEngine._ledger_path()
         if not path.exists():
@@ -354,7 +354,7 @@ class SelfEvolutionEngine:
 #
 #   # 上下文退出时自动记录到 EvolutionMemory
 
-_engine_singleton: Optional[SelfEvolutionEngine] = None
+_engine_singleton: SelfEvolutionEngine | None = None
 
 import contextlib
 from typing import Generator
@@ -362,10 +362,10 @@ from typing import Generator
 
 @contextlib.contextmanager
 def evolution_guard(
-    proposed_files: List[str],
+    proposed_files: list[str],
     *,
     run_tier0: bool = False,
-) -> Generator[List[str], None, None]:
+) -> Generator[list[str], None, None]:
     """
     安全上下文管理器：只让通过 IC 约束的文件进入修改块。
 
@@ -412,7 +412,7 @@ def evolution_guard(
             engine.memory.push(record)
 
 
-def get_engine(agent_dir: Optional[str] = None) -> SelfEvolutionEngine:
+def get_engine(agent_dir: str | None = None) -> SelfEvolutionEngine:
     """获取引擎单例（agent loop 的集成入口）"""
     global _engine_singleton
     if _engine_singleton is None:
@@ -420,7 +420,7 @@ def get_engine(agent_dir: Optional[str] = None) -> SelfEvolutionEngine:
     return _engine_singleton
 
 
-def pre_action_check(proposed_files: List[str]) -> bool:
+def pre_action_check(proposed_files: list[str]) -> bool:
     """
     行动前安全门：agent loop 在改任何文件前调用此函数。
     返回 True = 安全，False = 被 IC 阻止。
@@ -429,7 +429,7 @@ def pre_action_check(proposed_files: List[str]) -> bool:
     return engine.cost.is_safe(proposed_files)
 
 
-def post_action_log(changed_files: List[str], outcome: str) -> None:
+def post_action_log(changed_files: list[str], outcome: str) -> None:
     """行动后记录：agent loop 在改动完成后调用，记录到演化记忆。"""
     engine = get_engine()
     from .memory import EvolutionRecord

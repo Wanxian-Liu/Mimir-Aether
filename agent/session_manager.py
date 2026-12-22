@@ -14,7 +14,7 @@ import uuid
 class SessionManager:
     """会话管理器 - 管理对话状态、检查点、和上下文"""
     
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         if db_path is None:
             from mimir_constants import get_mimir_home
 
@@ -74,7 +74,7 @@ class SessionManager:
         
         conn.commit()
     
-    def create_session(self, title: Optional[str] = None, metadata: Optional[Dict] = None) -> str:
+    def create_session(self, title: str | None = None, metadata: dict | None = None) -> str:
         """创建新会话"""
         session_id = str(uuid.uuid4())[:8]
         now = datetime.now().isoformat()
@@ -90,7 +90,7 @@ class SessionManager:
         conn.commit()
         return session_id
     
-    def get_session(self, session_id: str) -> Optional[Dict[str, Any]]:
+    def get_session(self, session_id: str) -> dict[str, Any] | None:
         """获取会话信息"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -100,7 +100,7 @@ class SessionManager:
             return dict(row)
         return None
     
-    def list_sessions(self, limit: int = 20, active_only: bool = True) -> List[Dict]:
+    def list_sessions(self, limit: int = 20, active_only: bool = True) -> list[dict]:
         """列出所有会话"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -137,7 +137,7 @@ class SessionManager:
         """软删除会话"""
         self.update_session(session_id, active=0)
     
-    def create_checkpoint(self, session_id: str, context_snapshot: Dict[str, Any], description: Optional[str] = None) -> str:
+    def create_checkpoint(self, session_id: str, context_snapshot: dict[str, Any], description: str | None = None) -> str:
         """创建检查点"""
         checkpoint_id = str(uuid.uuid4())[:12]
         now = datetime.now().isoformat()
@@ -153,7 +153,7 @@ class SessionManager:
         conn.commit()
         return checkpoint_id
     
-    def get_checkpoint(self, checkpoint_id: str) -> Optional[Dict[str, Any]]:
+    def get_checkpoint(self, checkpoint_id: str) -> dict[str, Any] | None:
         """获取检查点"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -163,7 +163,7 @@ class SessionManager:
             return dict(row)
         return None
     
-    def list_checkpoints(self, session_id: str) -> List[Dict]:
+    def list_checkpoints(self, session_id: str) -> list[dict]:
         """列出会话的所有检查点"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -177,7 +177,7 @@ class SessionManager:
         cursor.execute('DELETE FROM checkpoints WHERE id = ?', (checkpoint_id,))
         conn.commit()
     
-    def log_event(self, session_id: str, event_type: str, data: Optional[Dict] = None):
+    def log_event(self, session_id: str, event_type: str, data: dict | None = None):
         """记录事件"""
         now = datetime.now().isoformat()
         
@@ -191,7 +191,7 @@ class SessionManager:
         
         conn.commit()
     
-    def get_events(self, session_id: str, event_type: Optional[str] = None, limit: int = 100) -> List[Dict]:
+    def get_events(self, session_id: str, event_type: str | None = None, limit: int = 100) -> list[dict]:
         """获取事件历史"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -209,7 +209,7 @@ class SessionManager:
         cursor.execute(query, params)
         return [dict(row) for row in cursor.fetchall()]
     
-    def get_session_stats(self, session_id: str) -> Dict[str, Any]:
+    def get_session_stats(self, session_id: str) -> dict[str, Any]:
         """获取会话统计"""
         conn = self._get_conn()
         cursor = conn.cursor()

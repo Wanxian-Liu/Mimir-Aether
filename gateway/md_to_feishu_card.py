@@ -44,7 +44,7 @@ def _is_table_sep(line: str) -> bool:
     return bool(_SEP_RE.match(s))
 
 
-def _split_pipe_row(line: str) -> List[str]:
+def _split_pipe_row(line: str) -> list[str]:
     s = line.strip()
     if s.startswith("|"):
         s = s[1:]
@@ -53,14 +53,14 @@ def _split_pipe_row(line: str) -> List[str]:
     return [c.strip() for c in s.split("|")]
 
 
-def _extract_tables(md: str) -> Tuple[str, List[Dict[str, Any]]]:
+def _extract_tables(md: str) -> tuple[str, list[dict[str, Any]]]:
     """把 markdown 里的管道表格块摘出来，返回 (剩余文本, [表格,...])。
 
     只在**非围栏代码块**内检测表格；代码块内原样保留。
     """
     lines = md.split("\n")
-    out: List[str] = []
-    tables: List[Dict[str, Any]] = []
+    out: list[str] = []
+    tables: list[dict[str, Any]] = []
     i = 0
     in_fence = False
     while i < len(lines):
@@ -75,7 +75,7 @@ def _extract_tables(md: str) -> Tuple[str, List[Dict[str, Any]]]:
         if (not in_fence and "|" in line and i + 1 < len(lines)
                 and _is_table_sep(lines[i + 1])):
             headers = _split_pipe_row(line)
-            rows: List[List[str]] = []
+            rows: list[list[str]] = []
             j = i + 2
             while j < len(lines) and "|" in lines[j] and lines[j].strip():
                 cells = _split_pipe_row(lines[j])
@@ -92,7 +92,7 @@ def _extract_tables(md: str) -> Tuple[str, List[Dict[str, Any]]]:
     return "\n".join(out), tables
 
 
-def _table_element(tbl: Dict[str, Any]) -> Dict[str, Any]:
+def _table_element(tbl: dict[str, Any]) -> dict[str, Any]:
     """管道表格 ⇒ 飞书 table 组件（写法 2026-10-11 实测合法）。"""
     headers = [str(h) for h in tbl["headers"]][:MAX_TABLE_COLS]
     rows = [[str(c) for c in r][:MAX_TABLE_COLS] for r in tbl["rows"]]
@@ -132,7 +132,7 @@ def _table_element(tbl: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _derive_title(md: str) -> Tuple[Optional[str], str]:
+def _derive_title(md: str) -> tuple[str | None, str]:
     """若首行是独立标题（#/##/### 或整行加粗），拿它当卡片标题并从正文摘除。"""
     lines = md.split("\n")
     for ix, line in enumerate(lines):
@@ -153,7 +153,7 @@ def _derive_title(md: str) -> Tuple[Optional[str], str]:
     return None, md
 
 
-def build_card(md: str, title: Optional[str] = None) -> Dict[str, Any]:
+def build_card(md: str, title: str | None = None) -> dict[str, Any]:
     """markdown ⇒ 飞书卡片 JSON（schema 2.0）。"""
     if not isinstance(md, str) or not md.strip():
         raise ValueError("empty markdown")
@@ -162,7 +162,7 @@ def build_card(md: str, title: Optional[str] = None) -> Dict[str, Any]:
     if title is None:
         title, body_md = _derive_title(body_md)
 
-    elements: List[Dict[str, Any]] = []
+    elements: list[dict[str, Any]] = []
 
     # 正文按表格占位切段 ⇒ markdown 元素 / table 元素 交替
     parts = re.split(r"%%MIMIR_TABLE_(\d+)%%", body_md)
@@ -183,7 +183,7 @@ def build_card(md: str, title: Optional[str] = None) -> Dict[str, Any]:
         elements.append({"tag": "markdown",
                          "content": "⚠️ 内容过多，已截断。"})
 
-    card: Dict[str, Any] = {
+    card: dict[str, Any] = {
         "schema": "2.0",
         "config": {"wide_screen_mode": True},
         "body": {"elements": elements},
@@ -196,7 +196,7 @@ def build_card(md: str, title: Optional[str] = None) -> Dict[str, Any]:
     return card
 
 
-def card_content_json(md: str, title: Optional[str] = None) -> str:
+def card_content_json(md: str, title: str | None = None) -> str:
     """⇒ 可直接塞进 im/v1/messages 的 interactive `content`。
 
     2026-10-11 实测：inline 2.0 卡片的 content 必须是**卡片 JSON 原文**；
@@ -205,7 +205,7 @@ def card_content_json(md: str, title: Optional[str] = None) -> str:
     return json.dumps(build_card(md, title), ensure_ascii=False)
 
 
-def convert_or_fallback(md: str, title: Optional[str] = None) -> Dict[str, Any]:
+def convert_or_fallback(md: str, title: str | None = None) -> dict[str, Any]:
     """安全转换：任何异常 ⇒ 回退纯文本（绝不丢消息）。
 
     返回：

@@ -61,7 +61,7 @@ def manifest_path() -> Path:
     return _memories_dir() / MANIFEST_REL
 
 
-def load_anchor_index() -> Dict[str, Dict]:
+def load_anchor_index() -> dict[str, dict]:
     """锚点索引（读不到时返回空 dict，不抛）。"""
     path = manifest_path()
     if not path.is_file():
@@ -82,7 +82,7 @@ def _strip_leading_comments(text: str) -> str:
     return "\n".join(lines[i:]).strip()
 
 
-def parse_archive_blocks(path: Optional[Path] = None) -> List[Tuple[str, str]]:
+def parse_archive_blocks(path: Path | None = None) -> list[tuple[str, str]]:
     """解析归档层为 [(anchor, 逐字条目)]；坏块跳过，不抛。"""
     target = path or archive_path()
     if not target.is_file():
@@ -91,7 +91,7 @@ def parse_archive_blocks(path: Optional[Path] = None) -> List[Tuple[str, str]]:
         raw = target.read_text(encoding="utf-8")
     except OSError:
         return []
-    out: List[Tuple[str, str]] = []
+    out: list[tuple[str, str]] = []
     for chunk in raw.split(ANCHOR_TOKEN)[1:]:
         if "-->" not in chunk:
             continue
@@ -104,11 +104,11 @@ def parse_archive_blocks(path: Optional[Path] = None) -> List[Tuple[str, str]]:
 
 
 def read_memory_archive(
-    section_id: Optional[str] = None,
-    anchor: Optional[str] = None,
-    query: Optional[str] = None,
+    section_id: str | None = None,
+    anchor: str | None = None,
+    query: str | None = None,
     limit: int = 20,
-) -> Optional[str]:
+) -> str | None:
     """读归档层。三选一（anchor > section_id > query），命中多条时用分隔符拼接。
 
     * ``anchor``：精确取一条（折叠时生成的 uuid，见 ``list_anchors()``）。
@@ -120,7 +120,7 @@ def read_memory_archive(
     blocks = parse_archive_blocks()
     if not blocks:
         return None
-    hits: List[str] = []
+    hits: list[str] = []
     if anchor:
         for a, payload in blocks:
             if a == anchor:
@@ -140,13 +140,13 @@ def read_memory_archive(
     return "\n\n---\n\n".join(hits) if hits else None
 
 
-def list_anchors() -> List[Dict]:
+def list_anchors() -> list[dict]:
     """锚点清单（供体检/审计：每条折叠了什么、为什么、被谁取代）。"""
     idx = load_anchor_index()
     return [dict(meta, anchor=a) for a, meta in idx.items()]
 
 
-def archive_stats() -> Dict[str, object]:
+def archive_stats() -> dict[str, object]:
     """归档层体检数字（blocks / chars / manifest 锚点数 / 一致性）。"""
     blocks = parse_archive_blocks()
     idx = load_anchor_index()

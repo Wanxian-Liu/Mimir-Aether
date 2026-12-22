@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from mimir_constants import get_mimir_home
 
 # Scenario probes for Feishu-style cross-session questions (IQ-EVO-30).
-FEISHU_SMOKE_SCENARIOS: Tuple[Tuple[str, str, Tuple[str, ...]], ...] = (
+FEISHU_SMOKE_SCENARIOS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("history_ir", "历史 IR / 论文检索", ("ir", "红外", "infrared", "论文", "paper")),
     ("user_preference", "用户偏好", ("偏好", "习惯", "preference", "喜欢")),
     ("last_decision", "上次决策", ("上次", "之前决定", "last time", "decision", "决定")),
@@ -56,7 +56,7 @@ def _session_has_session_search(conn: Any, session_id: str) -> bool:
     return row is not None
 
 
-def compute_feishu_smoke_evidence(*, days: int = 7, db_path: Path | None = None) -> Dict[str, Any]:
+def compute_feishu_smoke_evidence(*, days: int = 7, db_path: Path | None = None) -> dict[str, Any]:
     """Build 3-scenario table from state.db (documented pass/fail per scenario)."""
     path = _session_db_path(db_path)
     if not path.is_file():
@@ -67,7 +67,7 @@ def compute_feishu_smoke_evidence(*, days: int = 7, db_path: Path | None = None)
     cutoff = time.time() - days * 86400
     db = SessionDB(db_path=path)
     conn = db._conn
-    scenarios_out: List[Dict[str, Any]] = []
+    scenarios_out: list[dict[str, Any]] = []
 
     for sid, label, keywords in FEISHU_SMOKE_SCENARIOS:
         pattern = "|".join(re.escape(k) for k in keywords)
@@ -82,7 +82,7 @@ def compute_feishu_smoke_evidence(*, days: int = 7, db_path: Path | None = None)
             """,
             (cutoff,),
         ).fetchall()
-        matched_sessions: List[str] = []
+        matched_sessions: list[str] = []
         sample_user_line = ""
         for session_id, content, _ts in rows:
             text = content or ""
@@ -125,7 +125,7 @@ def compute_search_first_audit(
     days: int = 7,
     sample_limit: int = 10,
     db_path: Path | None = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Sample sessions that should search-first; flag missing session_search."""
     path = _session_db_path(db_path)
     if not path.is_file():
@@ -143,7 +143,7 @@ def compute_search_first_audit(
         (cutoff,),
     ).fetchall()
 
-    candidates: List[Dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
     for session_id, started_at in sessions:
         user_msgs = conn.execute(
             """
@@ -189,9 +189,9 @@ def compute_search_first_audit(
     }
 
 
-def _iter_log_files(home: Path, *, days: int) -> List[Path]:
+def _iter_log_files(home: Path, *, days: int) -> list[Path]:
     cutoff = time.time() - days * 86400
-    paths: List[Path] = []
+    paths: list[Path] = []
     for sub in ("logs", "gateway/logs", "data/logs"):
         base = home / sub
         if not base.is_dir():
@@ -205,12 +205,12 @@ def _iter_log_files(home: Path, *, days: int) -> List[Path]:
     return paths
 
 
-def compute_nudge_counts_7d(*, days: int = 7) -> Dict[str, Any]:
+def compute_nudge_counts_7d(*, days: int = 7) -> dict[str, Any]:
     """Count memory/skill nudge markers in recent log files."""
     home = get_mimir_home()
     memory = 0
     skill = 0
-    files_scanned: List[str] = []
+    files_scanned: list[str] = []
     for log_path in _iter_log_files(home, days=days):
         files_scanned.append(str(log_path))
         try:
@@ -231,7 +231,7 @@ def compute_nudge_counts_7d(*, days: int = 7) -> Dict[str, Any]:
     }
 
 
-def compute_jepa_no_candidates_rate(*, days: int = 7) -> Dict[str, Any]:
+def compute_jepa_no_candidates_rate(*, days: int = 7) -> dict[str, Any]:
     """Scan logs for jepa no_candidates vs run_cycle."""
     home = get_mimir_home()
     no_candidates = 0
@@ -257,7 +257,7 @@ def compute_jepa_no_candidates_rate(*, days: int = 7) -> Dict[str, Any]:
     }
 
 
-def write_json(data: Dict[str, Any], filename: str) -> Path:
+def write_json(data: dict[str, Any], filename: str) -> Path:
     out_dir = get_mimir_home() / "data" / "ops"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / filename

@@ -74,7 +74,7 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
-def thresholds() -> Dict[str, int]:
+def thresholds() -> dict[str, int]:
     return {kind: _env_int(env, default) for kind, env, default in _ALERT_KINDS}
 
 
@@ -100,13 +100,13 @@ def state_path() -> Path:
     return _home() / "data" / "ops" / "run_health_state.json"
 
 
-def today(now: Optional[_dt.datetime] = None) -> str:
+def today(now: _dt.datetime | None = None) -> str:
     return (now or _dt.datetime.now()).strftime("%Y-%m-%d")
 
 
-def daily_counts(lines: Iterable[str], day: str) -> Dict[str, int]:
+def daily_counts(lines: Iterable[str], day: str) -> dict[str, int]:
     """pure：从 ledger 行算出 `day` 的计数。坏行跳过（不抛）。"""
-    counts: Dict[str, int] = {"runs": 0, "silent_death": 0}
+    counts: dict[str, int] = {"runs": 0, "silent_death": 0}
     for raw in lines:
         try:
             rec = json.loads(raw)
@@ -123,10 +123,10 @@ def daily_counts(lines: Iterable[str], day: str) -> Dict[str, int]:
     return counts
 
 
-def evaluate(counts: Dict[str, int], thr: Optional[Dict[str, int]] = None) -> List[str]:
+def evaluate(counts: dict[str, int], thr: dict[str, int] | None = None) -> list[str]:
     """pure：越线告警理由（空列表 = 未越线）。`thr[kind] == 0` ⇒ 该条关闭。"""
     limits = thr if thr is not None else thresholds()
-    out: List[str] = []
+    out: list[str] = []
     for kind, _env, _default in _ALERT_KINDS:
         limit = int(limits.get(kind, 0) or 0)
         observed = int(counts.get(kind, 0) or 0)
@@ -135,7 +135,7 @@ def evaluate(counts: Dict[str, int], thr: Optional[Dict[str, int]] = None) -> Li
     return out
 
 
-def _read_lines(path: Path) -> List[str]:
+def _read_lines(path: Path) -> list[str]:
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             return fh.readlines()
@@ -145,7 +145,7 @@ def _read_lines(path: Path) -> List[str]:
         return []
 
 
-def _read_state() -> Dict[str, Any]:
+def _read_state() -> dict[str, Any]:
     try:
         with open(state_path(), "r", encoding="utf-8") as fh:
             data = json.load(fh)
@@ -154,7 +154,7 @@ def _read_state() -> Dict[str, Any]:
         return {}
 
 
-def _append_jsonl(path: Path, payload: Dict[str, Any]) -> None:
+def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
@@ -169,13 +169,13 @@ def record_run_exit(
     session_id: str = "",
     content_len: int = 0,
     content_len_source: str = "caller",
-    now: Optional[_dt.datetime] = None,
-) -> Dict[str, Any]:
+    now: _dt.datetime | None = None,
+) -> dict[str, Any]:
     """一个 run 收尾时调用：落 ledger + 算当日计数 + 越线出声。
 
     **fail-open**：任何异常都吞掉并在返回体 `error` 里报出——绝不打断收尾路径。
     """
-    result: Dict[str, Any] = {"enabled": False}
+    result: dict[str, Any] = {"enabled": False}
     if not health_enabled():
         return result
     try:
@@ -201,7 +201,7 @@ def record_run_exit(
 
         state = _read_state()
         alerted = state.get("alerted") if isinstance(state.get("alerted"), dict) else {}
-        fired: List[str] = []
+        fired: list[str] = []
         for reason in reasons:
             kind = reason.split("=", 1)[0]
             day_flags = alerted.get(day) if isinstance(alerted.get(day), dict) else {}

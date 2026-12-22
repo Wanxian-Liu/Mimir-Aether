@@ -52,8 +52,8 @@ class HunkLine:
 @dataclass
 class Hunk:
     """A group of changes within a file."""
-    context_hint: Optional[str] = None
-    lines: List[HunkLine] = field(default_factory=list)
+    context_hint: str | None = None
+    lines: list[HunkLine] = field(default_factory=list)
 
 
 @dataclass
@@ -61,12 +61,12 @@ class PatchOperation:
     """A single operation in a V4A patch."""
     operation: OperationType
     file_path: str
-    new_path: Optional[str] = None  # For move operations
-    hunks: List[Hunk] = field(default_factory=list)
-    content: Optional[str] = None  # For add file operations
+    new_path: str | None = None  # For move operations
+    hunks: list[Hunk] = field(default_factory=list)
+    content: str | None = None  # For add file operations
 
 
-def parse_v4a_patch(patch_content: str) -> Tuple[List[PatchOperation], Optional[str]]:
+def parse_v4a_patch(patch_content: str) -> tuple[list[PatchOperation], str | None]:
     """
     Parse a V4A format patch.
     
@@ -79,7 +79,7 @@ def parse_v4a_patch(patch_content: str) -> Tuple[List[PatchOperation], Optional[
         - If failed: ([], error_description)
     """
     lines = patch_content.split('\n')
-    operations: List[PatchOperation] = []
+    operations: list[PatchOperation] = []
     
     # Find patch boundaries
     start_idx = None
@@ -101,8 +101,8 @@ def parse_v4a_patch(patch_content: str) -> Tuple[List[PatchOperation], Optional[
     
     # Parse operations between boundaries
     i = start_idx + 1
-    current_op: Optional[PatchOperation] = None
-    current_hunk: Optional[Hunk] = None
+    current_op: PatchOperation | None = None
+    current_hunk: Hunk | None = None
     
     while i < end_idx:
         line = lines[i]
@@ -209,7 +209,7 @@ def parse_v4a_patch(patch_content: str) -> Tuple[List[PatchOperation], Optional[
         # Empty patch is not an error — callers get [] and can decide
         return operations, None
 
-    parse_errors: List[str] = []
+    parse_errors: list[str] = []
     for op in operations:
         if not op.file_path:
             parse_errors.append("Operation with empty file path")
@@ -238,9 +238,9 @@ def _count_occurrences(text: str, pattern: str) -> int:
 
 
 def _validate_operations(
-    operations: List[PatchOperation],
+    operations: list[PatchOperation],
     file_ops: Any,
-) -> List[str]:
+) -> list[str]:
     """Validate all operations without writing any files.
 
     Returns a list of error strings; an empty list means all operations
@@ -252,7 +252,7 @@ def _validate_operations(
     # Deferred import: breaks the patch_parser ↔ fuzzy_match circular dependency
     from tools.fuzzy_match import fuzzy_find_and_replace
 
-    errors: List[str] = []
+    errors: list[str] = []
 
     for op in operations:
         if op.operation == OperationType.UPDATE:
@@ -322,7 +322,7 @@ def _validate_operations(
     return errors
 
 
-def apply_v4a_operations(operations: List[PatchOperation],
+def apply_v4a_operations(operations: list[PatchOperation],
                           file_ops: Any) -> 'PatchResult':
     """Apply V4A patch operations using a file operations interface.
 
@@ -394,7 +394,7 @@ def apply_v4a_operations(operations: List[PatchOperation],
                     errors.append(f"Failed to update {op.file_path}: {result[1]}")
 
         except Exception as e:
-            errors.append(f"Error processing {op.file_path}: {str(e)}")
+            errors.append(f"Error processing {op.file_path}: {e!s}")
 
     # Run lint on all modified/created files
     lint_results = {}
@@ -427,7 +427,7 @@ def apply_v4a_operations(operations: List[PatchOperation],
     )
 
 
-def _apply_add(op: PatchOperation, file_ops: Any) -> Tuple[bool, str]:
+def _apply_add(op: PatchOperation, file_ops: Any) -> tuple[bool, str]:
     """Apply an add file operation."""
     # Extract content from hunks (all + lines)
     content_lines = []
@@ -448,7 +448,7 @@ def _apply_add(op: PatchOperation, file_ops: Any) -> Tuple[bool, str]:
     return True, diff
 
 
-def _apply_delete(op: PatchOperation, file_ops: Any) -> Tuple[bool, str]:
+def _apply_delete(op: PatchOperation, file_ops: Any) -> tuple[bool, str]:
     """Apply a delete file operation."""
     # Read before deleting so we can produce a real unified diff.
     # Validation already confirmed existence; this guards against races.
@@ -469,7 +469,7 @@ def _apply_delete(op: PatchOperation, file_ops: Any) -> Tuple[bool, str]:
     return True, diff or f"# Deleted: {op.file_path}"
 
 
-def _apply_move(op: PatchOperation, file_ops: Any) -> Tuple[bool, str]:
+def _apply_move(op: PatchOperation, file_ops: Any) -> tuple[bool, str]:
     """Apply a move file operation."""
     result = file_ops.move_file(op.file_path, op.new_path)
     if result.error:
@@ -479,7 +479,7 @@ def _apply_move(op: PatchOperation, file_ops: Any) -> Tuple[bool, str]:
     return True, diff
 
 
-def _apply_update(op: PatchOperation, file_ops: Any) -> Tuple[bool, str]:
+def _apply_update(op: PatchOperation, file_ops: Any) -> tuple[bool, str]:
     """Apply an update file operation."""
     # Deferred import: breaks the patch_parser ↔ fuzzy_match circular dependency
     from tools.fuzzy_match import fuzzy_find_and_replace

@@ -20,7 +20,7 @@ class SkillMetadata:
     OPTIONAL_FIELDS = ['category', 'tags', 'author', 'version', 'dependencies']
     
     def __init__(self, name: str, description: str, category: str = 'general',
-                 tags: Optional[List[str]] = None, **kwargs):
+                 tags: list[str] | None = None, **kwargs):
         self.name = name
         self.description = description
         self.category = category
@@ -33,7 +33,7 @@ class SkillMetadata:
         self._path = None
         self._loader = None
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             'name': self.name,
             'description': self.description,
@@ -48,7 +48,7 @@ class SkillMetadata:
         }
     
     @classmethod
-    def from_dict(cls, data: Dict) -> 'SkillMetadata':
+    def from_dict(cls, data: dict) -> 'SkillMetadata':
         meta = cls(
             name=data['name'],
             description=data['description'],
@@ -67,7 +67,7 @@ class SkillMetadata:
 class SkillsHub:
     """技能中心 - 管理所有技能模块"""
 
-    def __init__(self, db_path: Optional[str] = None, skills_dir: Optional[str] = None):
+    def __init__(self, db_path: str | None = None, skills_dir: str | None = None):
         from mimir_constants import get_mimir_home, get_skills_dir
 
         if db_path is None:
@@ -80,8 +80,8 @@ class SkillsHub:
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         
         self._local = threading.local()
-        self._cache: Dict[str, SkillMetadata] = {}
-        self._loaded_modules: Dict[str, Any] = {}
+        self._cache: dict[str, SkillMetadata] = {}
+        self._loaded_modules: dict[str, Any] = {}
         self._init_db()
     
     def _get_conn(self) -> sqlite3.Connection:
@@ -132,7 +132,7 @@ class SkillsHub:
         
         conn.commit()
     
-    def register(self, skill: SkillMetadata, file_path: Optional[str] = None) -> bool:
+    def register(self, skill: SkillMetadata, file_path: str | None = None) -> bool:
         """注册技能"""
         skill_id = str(uuid.uuid4())[:12]
         now = datetime.now().isoformat()
@@ -186,7 +186,7 @@ class SkillsHub:
         
         return cursor.rowcount > 0
     
-    def get(self, name: str) -> Optional[SkillMetadata]:
+    def get(self, name: str) -> SkillMetadata | None:
         """获取技能元数据"""
         if name in self._cache:
             return self._cache[name]
@@ -208,8 +208,8 @@ class SkillsHub:
         
         return None
     
-    def list_all(self, category: Optional[str] = None, tags: Optional[List[str]] = None,
-                 enabled_only: bool = True) -> List[Dict]:
+    def list_all(self, category: str | None = None, tags: list[str] | None = None,
+                 enabled_only: bool = True) -> list[dict]:
         """列出技能"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -240,7 +240,7 @@ class SkillsHub:
         
         return results
     
-    def list_categories(self) -> List[str]:
+    def list_categories(self) -> list[str]:
         """列出所有分类"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -248,7 +248,7 @@ class SkillsHub:
         cursor.execute('SELECT DISTINCT category FROM skills WHERE enabled = 1 ORDER BY category')
         return [row['category'] for row in cursor.fetchall()]
     
-    def search(self, query: str) -> List[Dict]:
+    def search(self, query: str) -> list[dict]:
         """搜索技能"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -265,7 +265,7 @@ class SkillsHub:
         
         return [dict(row) for row in cursor.fetchall()]
     
-    def load_skill_module(self, name: str) -> Optional[Any]:
+    def load_skill_module(self, name: str) -> Any | None:
         """动态加载技能模块"""
         skill = self.get(name)
         if not skill or not skill._path:
@@ -296,7 +296,7 @@ class SkillsHub:
             print(f"Failed to load skill {name}: {e}")
             return None
     
-    def execute(self, name: str, context: Optional[Dict] = None, **kwargs) -> Dict[str, Any]:
+    def execute(self, name: str, context: dict | None = None, **kwargs) -> dict[str, Any]:
         """执行技能"""
         start = datetime.now()
         skill = self.get(name)
@@ -346,7 +346,7 @@ class SkillsHub:
         """, (datetime.now().isoformat(), name))
         conn.commit()
     
-    def _log_execution(self, result: Dict):
+    def _log_execution(self, result: dict):
         """记录执行日志"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -358,7 +358,7 @@ class SkillsHub:
               1 if result['success'] else 0, result.get('error')))
         conn.commit()
     
-    def get_stats(self, name: Optional[str] = None) -> Dict[str, Any]:
+    def get_stats(self, name: str | None = None) -> dict[str, Any]:
         """获取技能统计"""
         conn = self._get_conn()
         cursor = conn.cursor()

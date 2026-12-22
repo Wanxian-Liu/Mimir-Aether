@@ -104,9 +104,9 @@ def get_monitor_window_seconds() -> float:
     return WINDOW_SECONDS
 
 _lock = threading.RLock()
-_recent: Deque[Dict[str, Any]] = deque(maxlen=1000)
+_recent: deque[dict[str, Any]] = deque(maxlen=1000)
 _total_calls = 0
-_alerts_path: Optional[Path] = None
+_alerts_path: Path | None = None
 
 
 def _alerts_file() -> Path:
@@ -165,7 +165,7 @@ def record_tool_outcome(
 
 
 def get_agent_error_rate(
-    window_seconds: Optional[float] = None,
+    window_seconds: float | None = None,
 ) -> float:
     if window_seconds is None:
         window_seconds = get_monitor_window_seconds()
@@ -179,7 +179,7 @@ def get_agent_error_rate(
     return errors / len(window)
 
 
-def get_system_pool(window_seconds: Optional[float] = None) -> List[Dict[str, Any]]:
+def get_system_pool(window_seconds: float | None = None) -> list[dict[str, Any]]:
     """系统告警池 = 窗口内排除 source_tag=agent_bug 的调用（QC7(2) 口径分段）。"""
     if window_seconds is None:
         window_seconds = get_monitor_window_seconds()
@@ -192,10 +192,10 @@ def get_system_pool(window_seconds: Optional[float] = None) -> List[Dict[str, An
 
 
 def get_agent_error_rate_detail(
-    window_seconds: Optional[float] = None,
-    threshold: Optional[float] = None,
-    min_samples: Optional[int] = None,
-) -> Dict[str, Any]:
+    window_seconds: float | None = None,
+    threshold: float | None = None,
+    min_samples: int | None = None,
+) -> dict[str, Any]:
     """QC7 口径全量：系统池 rate/calls/errors + 是否报警 + 原因 + 来源分布。
 
     status: degraded（越阈且样本够或达紧急底线）/ insufficient_samples（越阈但样本不足）/
@@ -210,7 +210,7 @@ def get_agent_error_rate_detail(
     calls = len(pool)
     errors = sum(1 for e in pool if not e["success"])
     rate = (errors / calls) if calls else 0.0
-    by_source: Dict[str, Dict[str, int]] = {}
+    by_source: dict[str, dict[str, int]] = {}
     for e in pool:
         tag = e.get("source_tag") or SOURCE_UNSPECIFIED
         slot = by_source.setdefault(tag, {"calls": 0, "errors": 0})
@@ -252,7 +252,7 @@ def get_agent_error_rate_detail(
 
 
 def get_agent_health_status(
-    threshold: Optional[float] = None,
+    threshold: float | None = None,
 ) -> str:
     d = get_agent_error_rate_detail(threshold=threshold)
     if d["alarm"]:
@@ -262,7 +262,7 @@ def get_agent_health_status(
     return "ok"
 
 
-def _percentile(values: List[float], pct: float) -> float:
+def _percentile(values: list[float], pct: float) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
@@ -272,8 +272,8 @@ def _percentile(values: List[float], pct: float) -> float:
 
 
 def get_tool_duration_percentiles(
-    window_seconds: Optional[float] = None,
-) -> Dict[str, float]:
+    window_seconds: float | None = None,
+) -> dict[str, float]:
     if window_seconds is None:
         window_seconds = get_monitor_window_seconds()
     """P50/P95/P99 tool call latency (ms) over the sliding window."""
@@ -291,7 +291,7 @@ def get_tool_duration_percentiles(
     }
 
 
-def snapshot_for_health() -> Dict[str, Any]:
+def snapshot_for_health() -> dict[str, Any]:
     rate = get_agent_error_rate()
     detail = get_agent_error_rate_detail()
     pct = get_tool_duration_percentiles()
@@ -341,7 +341,7 @@ def _maybe_write_alert_locked() -> None:
     }
     path = _alerts_file()
     try:
-        existing: List[Dict[str, Any]] = []
+        existing: list[dict[str, Any]] = []
         if path.exists():
             existing = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(existing, list):

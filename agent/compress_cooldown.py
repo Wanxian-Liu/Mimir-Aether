@@ -114,7 +114,7 @@ def delay_for(failures: int) -> float:
     return min(base_delay_s() * (2 ** (n - 1)), max_delay_s())
 
 
-def _empty() -> Dict[str, Any]:
+def _empty() -> dict[str, Any]:
     return {
         "version": STATE_VERSION,
         "consecutive_failures": 0,
@@ -133,7 +133,7 @@ def _empty() -> Dict[str, Any]:
     }
 
 
-def _read_raw() -> Tuple[Dict[str, Any], Optional[str]]:
+def _read_raw() -> tuple[dict[str, Any], str | None]:
     """返回 (state, error)。永不抛。"""
     p = state_path()
     if not p.exists():
@@ -207,7 +207,7 @@ def _locked():
             os.close(fd)
 
 
-def _write(st: Dict[str, Any]) -> Optional[str]:
+def _write(st: dict[str, Any]) -> str | None:
     """原子写。返回错误串（None = 成功）。
 
     ⚠️ 必须在 ``_locked()`` 临界区内调用（本函数不自取锁）：单独调用只保证
@@ -227,7 +227,7 @@ def _write(st: Dict[str, Any]) -> Optional[str]:
         return "%s: %s" % (type(exc).__name__, exc)
 
 
-def state(now: Optional[float] = None) -> Dict[str, Any]:
+def state(now: float | None = None) -> dict[str, Any]:
     """读当前状态（附派生的 ``cooling`` / ``remaining_s``）。永不抛。"""
     _now = time.time() if now is None else now
     st, err = _read_raw()
@@ -239,7 +239,7 @@ def state(now: Optional[float] = None) -> Dict[str, Any]:
     return st
 
 
-def is_cooling(now: Optional[float] = None) -> Tuple[bool, Dict[str, Any]]:
+def is_cooling(now: float | None = None) -> tuple[bool, dict[str, Any]]:
     """是否处于冷却窗口。返回 (cooling, state)。"""
     st = state(now=now)
     if not st.get("enabled"):
@@ -247,8 +247,8 @@ def is_cooling(now: Optional[float] = None) -> Tuple[bool, Dict[str, Any]]:
     return bool(st.get("cooling")), st
 
 
-def record_failure(reason: str, *, attempt_id: Optional[str] = None,
-                   now: Optional[float] = None) -> Dict[str, Any]:
+def record_failure(reason: str, *, attempt_id: str | None = None,
+                   now: float | None = None) -> dict[str, Any]:
     """记一次**未应用**的压缩尝试 ⇒ 武装/加长冷却。
 
     ``attempt_id`` 相同 ⇒ 同一次 compress() 内的重复上报只计一次。
@@ -297,8 +297,8 @@ def record_failure(reason: str, *, attempt_id: Optional[str] = None,
     return st
 
 
-def record_success(*, attempt_id: Optional[str] = None,
-                   now: Optional[float] = None) -> Dict[str, Any]:
+def record_success(*, attempt_id: str | None = None,
+                   now: float | None = None) -> dict[str, Any]:
     """压缩**已应用** ⇒ 清零冷却。"""
     _now = time.time() if now is None else now
     with _locked():                       # 读-改-写整段在跨进程临界区内（D3）
@@ -325,7 +325,7 @@ def record_success(*, attempt_id: Optional[str] = None,
     return st
 
 
-def reset(now: Optional[float] = None) -> Dict[str, Any]:
+def reset(now: float | None = None) -> dict[str, Any]:
     """手动清空（运维 / 测试）。"""
     st = _empty()
     with _locked():
@@ -333,7 +333,7 @@ def reset(now: Optional[float] = None) -> Dict[str, Any]:
     return st
 
 
-def describe(st: Dict[str, Any]) -> str:
+def describe(st: dict[str, Any]) -> str:
     """一行摘要（供 /health、日志、汇报用）。"""
     return (
         "cooldown cooling=%s remaining_s=%s consecutive_failures=%s "

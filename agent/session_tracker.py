@@ -7,7 +7,7 @@
 import sqlite3
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from typing import Optional, List, Dict, Any
 from pathlib import Path
 
@@ -24,7 +24,7 @@ TOKEN_PRICING = {
 class SessionTracker:
     """会话状态追踪模块 - 使用 SQLite 存储会话信息"""
     
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         if db_path is None:
             from mimir_constants import get_mimir_sessions_dir
 
@@ -108,9 +108,9 @@ class SessionTracker:
     
     def _now(self) -> str:
         """获取当前UTC时间ISO格式"""
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()
     
-    def create_session(self, session_id: str, metadata: Optional[Dict] = None) -> bool:
+    def create_session(self, session_id: str, metadata: dict | None = None) -> bool:
         """创建新会话
         
         Args:
@@ -154,7 +154,7 @@ class SessionTracker:
             return result.rowcount > 0
     
     def record_event(self, session_id: str, event_type: str, 
-                     event_data: Optional[Dict] = None) -> bool:
+                     event_data: dict | None = None) -> bool:
         """记录会话事件
         
         Args:
@@ -217,7 +217,7 @@ class SessionTracker:
             row = conn.execute("SELECT COUNT(*) FROM tool_calls").fetchone()
             return int(row[0]) if row else 0
     
-    def get_session(self, session_id: str) -> Optional[Dict]:
+    def get_session(self, session_id: str) -> dict | None:
         """获取会话信息
         
         Args:
@@ -250,7 +250,7 @@ class SessionTracker:
                 }
         return None
     
-    def get_active_sessions(self) -> List[Dict]:
+    def get_active_sessions(self) -> list[dict]:
         """获取所有活跃会话
         
         Returns:
@@ -273,7 +273,7 @@ class SessionTracker:
                 for row in rows
             ]
     
-    def get_session_events(self, session_id: str) -> List[Dict]:
+    def get_session_events(self, session_id: str) -> list[dict]:
         """获取会话的所有事件
         
         Args:
@@ -383,7 +383,7 @@ class SessionTracker:
             conn.commit()
             return conn.total_changes > 0
     
-    def get_session_stats(self, session_id: str) -> Optional[Dict]:
+    def get_session_stats(self, session_id: str) -> dict | None:
         """获取会话的统计摘要
         
         Args:
@@ -408,7 +408,7 @@ class SessionTracker:
             }
         }
     
-    def get_cost_ranking(self, limit: int = 10) -> List[Dict]:
+    def get_cost_ranking(self, limit: int = 10) -> list[dict]:
         """获取成本最高的会话排名
         
         Args:
@@ -472,7 +472,7 @@ class SessionTracker:
 _tracker_singleton: Optional["SessionTracker"] = None
 
 
-def get_session_tracker(db_path: Optional[str] = None) -> SessionTracker:
+def get_session_tracker(db_path: str | None = None) -> SessionTracker:
     """Process-wide SessionTracker (lazy)."""
     global _tracker_singleton
     if _tracker_singleton is None or db_path is not None:

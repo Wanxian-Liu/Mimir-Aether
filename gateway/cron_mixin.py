@@ -141,7 +141,7 @@ _ABNORMAL_EXIT_REASONS = frozenset({
 })
 
 
-def cron_run_outcome(result: Optional[Dict[str, Any]]) -> tuple:
+def cron_run_outcome(result: dict[str, Any] | None) -> tuple:
     """把一次 agent run 的结果映射成 cron 台账的 ``(status, error)``。**纯函数**。
 
     优先级：显式 ``error`` 字段 > ``failed=True`` / 异常 ``exit_reason`` > ok。
@@ -208,7 +208,7 @@ class CronMixin:
         return f'🔄 Background task started: "{preview}"\nTask ID: {task_id}\nYou can keep chatting — results will appear when done.'
 
     async def _run_background_task(
-        self, prompt: str, source: "SessionSource", task_id: str
+        self, prompt: str, source: SessionSource, task_id: str
     ) -> None:
         """Execute a background agent task and deliver the result to the chat."""
         from run_agent import AIAgent
@@ -853,7 +853,7 @@ class CronMixin:
         finally:
             notify_path.unlink(missing_ok=True)
 
-    async def execute_cron_job(self, job: Dict[str, Any]) -> None:
+    async def execute_cron_job(self, job: dict[str, Any]) -> None:
         """Run one due cron job: optional script, else agent prompt; then deliver."""
         import subprocess
         from agent.prompt_builder import PLATFORM_HINTS
@@ -910,8 +910,8 @@ class CronMixin:
         final_text = ""
         try:
             # S4 (2026-10-06): 失败出声用状态——见本函数末尾 final_text 段。
-            _status: Optional[str] = None
-            _err: Optional[str] = None
+            _status: str | None = None
+            _err: str | None = None
             context = build_session_context(source, self.config, session_entry)
             context_prompt = build_session_context_prompt(context, redact_pii=False)
             cron_hint = PLATFORM_HINTS.get("cron")
@@ -965,7 +965,7 @@ class CronMixin:
                         " ".join(launch_argv),
                     )
 
-                    def _kill_script_tree(child: "subprocess.Popen") -> None:
+                    def _kill_script_tree(child: subprocess.Popen) -> None:
                         """SIGKILL the script's whole process group.
 
                         A bare `proc.kill()` only reaches the /bin/bash wrapper;
@@ -988,7 +988,7 @@ class CronMixin:
                     # 受控复现见 ~/.mimiraether/notes/2026-09-15-RS20.1-方案-sh挂死根治.md：
                     # 带正确 shebang 的脚本照样挂死 => 分派闸 Q23/Q24 防不住，
                     # 必须在执行期把「恰好对的默认」变成不变量。
-                    def _run_cron_script() -> "subprocess.CompletedProcess":
+                    def _run_cron_script() -> subprocess.CompletedProcess:
                         """Blocking half — runs in a worker thread, never on the loop."""
                         child = subprocess.Popen(
                             launch_argv,
@@ -1052,7 +1052,7 @@ class CronMixin:
                 # the accumulated cron session transcript here made the cron session
                 # grow without bound (1500+ msgs) and rehydrated all of it into
                 # every cron turn.
-                history: List[Dict[str, Any]] = []
+                history: List[dict[str, Any]] = []
                 try:
                     result = await self._run_agent(
                         message=message_body,
@@ -1116,7 +1116,7 @@ class CronMixin:
 
             metadata = {"job_id": job_id, "job_name": job_name}
             self.delivery_router.adapters = self.adapters
-            delivery_results: Dict[str, Any] = {}
+            delivery_results: dict[str, Any] = {}
             try:
                 delivery_results = await self.delivery_router.deliver(
                     final_text,
@@ -1219,7 +1219,7 @@ async def _alert_job_failure(host, job_id: str, job_name, reason: str) -> None:
     )
 
 
-def _delivery_failures(results) -> Dict[str, str]:
+def _delivery_failures(results) -> dict[str, str]:
     """N8 (2026-09-18): extract failed targets from `DeliveryRouter.deliver()`.
 
     `deliver()` never raises — it returns `{target: {"success": bool, ...}}`.
@@ -1227,7 +1227,7 @@ def _delivery_failures(results) -> Dict[str, str]:
     every single time was indistinguishable from success (no log line, job still
     `last_status="ok"`). Pure function so it can be tested without a gateway.
     """
-    out: Dict[str, str] = {}
+    out: dict[str, str] = {}
     for target, res in (results or {}).items():
         if isinstance(res, dict) and res.get("success"):
             continue
@@ -1240,8 +1240,8 @@ def _delivery_failures(results) -> Dict[str, str]:
 
 async def _alert_delivery_failure(
     host, job_id: str, job_name, failures,
-    *, text_override: Optional[str] = None, platform: Optional[str] = None,
-    expected_map: Optional[Mapping[str, str]] = None,
+    *, text_override: str | None = None, platform: str | None = None,
+    expected_map: Mapping[str, str] | None = None,
 ) -> None:
     """N12 (2026-09-18): push a delivery failure to the HOME channel.
 
@@ -1389,7 +1389,7 @@ def _start_cron_ticker(
     logger.info("Cron ticker stopped")
 
 
-async def start_gateway(config: Optional[GatewayConfig] = None, replace: bool = False, verbosity: Optional[int] = 0) -> bool:
+async def start_gateway(config: GatewayConfig | None = None, replace: bool = False, verbosity: int | None = 0) -> bool:
     """
     Start the gateway and run until interrupted.
     

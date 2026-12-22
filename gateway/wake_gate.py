@@ -110,7 +110,7 @@ WAKE_TRIGGER_SOURCES = frozenset(
 )
 
 
-def gate_enabled(env: Optional[Dict[str, str]] = None) -> bool:
+def gate_enabled(env: dict[str, str] | None = None) -> bool:
     """闸门是否启用（默认启用；env 显式关闭才停用）。"""
     raw = (env or os.environ).get(GATE_ENV)
     if raw is None:
@@ -156,7 +156,7 @@ class GateDecision:
     reason: str
     session_key: str = ""
     run_token: str = ""
-    holder: Optional[Holder] = None
+    holder: Holder | None = None
     holder_remaining_s: float = 0.0
     holder_trigger_source: str = ""
     duplicate_of_run_token: str = ""
@@ -195,8 +195,8 @@ class WakeGate:
         self,
         lease_s: float = DEFAULT_LEASE_S,
         dedup_window_s: float = DEFAULT_DEDUP_WINDOW_S,
-        clock: Optional[Callable[[], float]] = None,
-        env_getter: Optional[Callable[[], Dict[str, str]]] = None,
+        clock: Callable[[], float] | None = None,
+        env_getter: Callable[[], dict[str, str]] | None = None,
         max_fingerprints: int = 4096,
     ) -> None:
         self.lease_s = float(lease_s)
@@ -205,10 +205,10 @@ class WakeGate:
         self._env_getter = env_getter or (lambda: os.environ)
         self._max_fingerprints = int(max_fingerprints)
         self._lock = threading.Lock()
-        self._holders: Dict[str, Holder] = {}
+        self._holders: dict[str, Holder] = {}
         # session_key -> {fingerprint: (run_token, seen_at)}
-        self._fingerprints: Dict[str, Dict[str, Any]] = {}
-        self._metrics: Dict[str, int] = {
+        self._fingerprints: dict[str, dict[str, Any]] = {}
+        self._metrics: dict[str, int] = {
             "wake_granted_total": 0,
             "wake_duplicate_total": 0,
             "run_rejected_by_gate_total": 0,
@@ -220,7 +220,7 @@ class WakeGate:
             "gate_errors_total": 0,
         }
         # U16：回溯式事件环（落盘用；进程内存快照不够——重启即丢）。
-        self._events: List[Dict[str, Any]] = []
+        self._events: list[dict[str, Any]] = []
 
     # -- 取锁 -------------------------------------------------------------
 
@@ -231,7 +231,7 @@ class WakeGate:
         trigger_source: str = "unknown",
         fingerprint: str = "",
         mode: str = "wake",
-        now: Optional[float] = None,
+        now: float | None = None,
     ) -> GateDecision:
         """取锁 + U16 观测（薄包装；裁决逻辑在 :meth:`_acquire_impl`）。
 
@@ -250,7 +250,7 @@ class WakeGate:
         trigger_source: str = "unknown",
         fingerprint: str = "",
         mode: str = "wake",
-        now: Optional[float] = None,
+        now: float | None = None,
     ) -> GateDecision:
         """尝试取锁。mode="user" 为交互消息（放行不占位）。"""
         now = self._clock() if now is None else now
@@ -383,7 +383,7 @@ class WakeGate:
 
     # -- 观测 -------------------------------------------------------------
 
-    def snapshot(self) -> Dict[str, Any]:
+    def snapshot(self) -> dict[str, Any]:
         """U12 指标快照（/health 挂载用）。"""
         with self._lock:
             now = self._clock()
@@ -487,7 +487,7 @@ class WakeGate:
         except OSError:
             pass
 
-    def active_holders(self) -> Dict[str, Holder]:
+    def active_holders(self) -> dict[str, Holder]:
         with self._lock:
             return dict(self._holders)
 
@@ -518,7 +518,7 @@ class WakeGate:
             self._fingerprints.pop(session_key, None)
 
 
-_GATE: Optional[WakeGate] = None
+_GATE: WakeGate | None = None
 _GATE_LOCK = threading.Lock()
 
 
@@ -539,7 +539,7 @@ def acquire_for_run(
     run_token: str = "",
     message: str = "",
     interrupt_depth: int = 0,
-) -> Optional[GateDecision]:
+) -> GateDecision | None:
     """U11 接线契约 —— run_sync() 唯一收口点调用的**唯一**取锁入口。
 
     返回 ``None`` = 本次不持锁（续轮续跑 / 交互通路遇闸故障），**无需释放**。
@@ -584,6 +584,6 @@ def reset_wake_gate() -> None:
     get_wake_gate().reset()
 
 
-def wake_gate_snapshot() -> Dict[str, Any]:
+def wake_gate_snapshot() -> dict[str, Any]:
     """便捷入口：/health 与排障用。"""
     return get_wake_gate().snapshot()

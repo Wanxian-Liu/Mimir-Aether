@@ -138,10 +138,10 @@ class _BuiltinToolBackend:
 
     __slots__ = ("_agent",)
 
-    def __init__(self, agent: "MimirAetherAgent") -> None:
+    def __init__(self, agent: MimirAetherAgent) -> None:
         self._agent = agent
 
-    async def execute_tools(self, tool_calls: List[Dict[str, Any]], turn: int = 0) -> List[ToolResult]:
+    async def execute_tools(self, tool_calls: list[dict[str, Any]], turn: int = 0) -> list[ToolResult]:
         return await self._agent._builtin_execute_tools(tool_calls, turn)
 
 
@@ -205,11 +205,11 @@ class ExecMixin:
 
         return None
 
-    async def _execute_tools(self, tool_calls: List[Dict], turn: int = 0) -> List[ToolResult]:
+    async def _execute_tools(self, tool_calls: list[dict], turn: int = 0) -> list[ToolResult]:
         """委托给当前 ``tool_backend``（默认 :class:`_BuiltinToolBackend`）。"""
         return await self._tool_backend.execute_tools(tool_calls, turn)
 
-    async def _builtin_execute_tools(self, tool_calls: List[Dict], turn: int = 0) -> List[ToolResult]:
+    async def _builtin_execute_tools(self, tool_calls: list[dict], turn: int = 0) -> list[ToolResult]:
         """
         内置工具批处理：并发限制、单工具超时、registry 分发。
 
@@ -247,8 +247,8 @@ class ExecMixin:
 
         from agent.search_first_guard import block_tool_reason
 
-        prebuilt: Dict[int, ToolResult] = {}
-        to_run: List[tuple[int, Dict]] = []
+        prebuilt: dict[int, ToolResult] = {}
+        to_run: list[tuple[int, dict]] = []
         for idx, tool_call in enumerate(tool_calls):
             tool_name = _get_tool_name(tool_call) or ""
             block_msg = block_tool_reason(tool_name, self.conversation_history)
@@ -276,14 +276,14 @@ class ExecMixin:
 
         results = []
 
-        async def execute_with_semaphore(tool_call: Dict) -> ToolResult:
+        async def execute_with_semaphore(tool_call: dict) -> ToolResult:
             async with self._tool_semaphore:
                 try:
                     return await asyncio.wait_for(
                         self._execute_single_tool(tool_call, turn),
                         timeout=30.0  # 单工具30秒超时
                     )
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     tool_name = _get_tool_name(tool_call) or 'unknown'
                     logger.warning(f"Tool execution timed out: {tool_name}")
                     # Hermes风格:收集ToolError
@@ -333,7 +333,7 @@ class ExecMixin:
                     )
 
         # 并发执行允许的工具(受 semaphore 限制)
-        run_results: Dict[int, Any] = {}
+        run_results: dict[int, Any] = {}
         if to_run:
             tasks = [execute_with_semaphore(tc) for _, tc in to_run]
             gathered = await asyncio.gather(*tasks, return_exceptions=True)
@@ -552,7 +552,7 @@ class ExecMixin:
                 _start = _i + 1
         return False
 
-    def _scan_dangerous_command(self, cmd: str) -> Optional[str]:
+    def _scan_dangerous_command(self, cmd: str) -> str | None:
         """L5 高危命令 tokenize 扫描（2026-08-19 二轮补丁·Loki 方案 B）：
         substring -> shlex.split 词组扫描。修：
         ① 参数变体（find -delete 顺序 / --no-preserve-root 插参）
@@ -603,7 +603,7 @@ class ExecMixin:
                 return "Blocked by path whitelist: dangerous command pattern 'find / -delete'"
         return None
 
-    def _validate_path_access(self, func_name: str, arguments: dict) -> Optional[str]:
+    def _validate_path_access(self, func_name: str, arguments: dict) -> str | None:
         """路径白名单校验（#1 阶段 1 + 审计修复 S1/S2/S3/S4/L5/E2——2026-08-18 21:00）：
         ① unquote 解码（S3 URL 编码绕过）② normcase 统一大小写（S2）③ realpath 解析符号链接（S1）
         ④ DENY 永远生效（E2：off 仅解除分级，不解除禁止路径）⑤ kwargs 多参数名扫描（S4）
@@ -709,7 +709,7 @@ class ExecMixin:
         logger.warning("HardRule#1: %s 访问白名单外路径 %s", func_name, _path[:80])
         return f"Blocked by path whitelist: '{_path[:80]}' outside allowed paths"
 
-    async def _execute_single_tool(self, tool_call: Dict, turn: int = 0) -> ToolResult:
+    async def _execute_single_tool(self, tool_call: dict, turn: int = 0) -> ToolResult:
         """
         执行单个工具调用
         

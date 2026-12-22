@@ -48,15 +48,15 @@ class DecisionResult:
     
     # 策略信息
     strategy_result: StrategyResult
-    matched_rules: List[str] = field(default_factory=list)
+    matched_rules: list[str] = field(default_factory=list)
     
     # 建议动作
-    suggested_actions: List[StrategyAction] = field(default_factory=list)
+    suggested_actions: list[StrategyAction] = field(default_factory=list)
     
     # 建议参数
-    suggested_provider: Optional[str] = None
-    suggested_model: Optional[str] = None
-    suggested_credential: Optional[str] = None
+    suggested_provider: str | None = None
+    suggested_model: str | None = None
+    suggested_credential: str | None = None
     
     # 控制参数
     backoff_seconds: float = 0.0
@@ -86,7 +86,7 @@ class DecisionRingConfig:
     
     # 策略匹配器
     enable_provider_rules: bool = True
-    custom_rules: Optional[List] = None
+    custom_rules: list | None = None
     
     # 决策选项
     max_retries: int = 3
@@ -94,9 +94,9 @@ class DecisionRingConfig:
     max_backoff: float = 60.0
     
     # 可用资源
-    available_credentials: List[str] = field(default_factory=list)
-    available_providers: List[str] = field(default_factory=list)
-    available_models: List[str] = field(default_factory=list)
+    available_credentials: list[str] = field(default_factory=list)
+    available_providers: list[str] = field(default_factory=list)
+    available_models: list[str] = field(default_factory=list)
     
     # 上下文限制
     max_context_size: int = 200000
@@ -136,7 +136,7 @@ class DecisionRing:
             switch_provider(result.suggested_provider)
     """
     
-    def __init__(self, config: Optional[DecisionRingConfig] = None):
+    def __init__(self, config: DecisionRingConfig | None = None):
         self.config = config or DecisionRingConfig()
         try:
             from agent.decision_compressor_policy import merge_ring_policy_into_config
@@ -256,7 +256,7 @@ class DecisionRing:
             f"backoff={result.backoff_seconds:.1f}s"
         )
     
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取决策统计"""
         return {
             "decisions": self._decision_count,
@@ -273,13 +273,13 @@ class DecisionRing:
 # 便捷函数
 # ============================================================================
 
-_default_ring: Optional[DecisionRing] = None
+_default_ring: DecisionRing | None = None
 
 
 def get_decision_ring(
-    providers: Optional[List[str]] = None,
-    credentials: Optional[List[str]] = None,
-    models: Optional[List[str]] = None,
+    providers: list[str] | None = None,
+    credentials: list[str] | None = None,
+    models: list[str] | None = None,
 ) -> DecisionRing:
     """获取默认决策环（单例）"""
     global _default_ring
@@ -306,9 +306,9 @@ def decide_error(
     model: str = "",
     attempt: int = 0,
     context_size: int = 0,
-    available_credentials: Optional[List[str]] = None,
-    available_providers: Optional[List[str]] = None,
-    available_models: Optional[List[str]] = None,
+    available_credentials: list[str] | None = None,
+    available_providers: list[str] | None = None,
+    available_models: list[str] | None = None,
     max_retries: int = 3,
 ) -> DecisionResult:
     """

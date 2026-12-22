@@ -23,7 +23,7 @@ import re
 import time
 import uuid
 from dataclasses import dataclass, field, asdict
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -36,7 +36,7 @@ def _get_trajectory_dir() -> Path:
 
 
 def _today_dir() -> Path:
-    return _get_trajectory_dir() / datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return _get_trajectory_dir() / datetime.now(UTC).strftime("%Y-%m-%d")
 
 
 # ── Run provenance (X2-a 同源) ──────────────────────────────────────────────
@@ -140,7 +140,7 @@ def _unique_session_id(base: str) -> str:
     return "%s-%s" % (base, uuid.uuid4().hex[:12])
 
 
-def _resolve_provenance(session_model: str = "") -> Dict[str, str]:
+def _resolve_provenance(session_model: str = "") -> dict[str, str]:
     """``trace_id`` / ``trigger_source`` / ``agent_id`` for the session_start line.
 
     Same provenance **source** as X2-a (``agent/run_context.py``), reached through
@@ -216,7 +216,7 @@ class ToolCallRecord:
     """One tool execution trace."""
     step: int
     tool_name: str
-    arguments: Dict[str, Any] = field(default_factory=dict)
+    arguments: dict[str, Any] = field(default_factory=dict)
     result_summary: str = ""          # first 200 chars of result
     success: bool = True
     error_message: str = ""
@@ -225,7 +225,7 @@ class ToolCallRecord:
 
     def __post_init__(self):
         if not self.timestamp:
-            self.timestamp = datetime.now(timezone.utc).isoformat()
+            self.timestamp = datetime.now(UTC).isoformat()
 
 
 @dataclass
@@ -240,7 +240,7 @@ class AgentActionRecord:
 
     def __post_init__(self):
         if not self.timestamp:
-            self.timestamp = datetime.now(timezone.utc).isoformat()
+            self.timestamp = datetime.now(UTC).isoformat()
 
 
 @dataclass
@@ -249,12 +249,12 @@ class AnalysisRecord:
     step: int
     analysis_type: str                # quality | evolution | summary
     findings: str = ""
-    evolution_suggestions: List[str] = field(default_factory=list)
+    evolution_suggestions: list[str] = field(default_factory=list)
     timestamp: str = ""
 
     def __post_init__(self):
         if not self.timestamp:
-            self.timestamp = datetime.now(timezone.utc).isoformat()
+            self.timestamp = datetime.now(UTC).isoformat()
 
 
 # ── Recorder ────────────────────────────────────────────────────────────────
@@ -283,7 +283,7 @@ class ExecutionRecorder:
         )
         self._step_counter = 0
         self._start_time = time.monotonic()
-        self._start_ts = datetime.now(timezone.utc).isoformat()
+        self._start_ts = datetime.now(UTC).isoformat()
 
         # Ensure directory
         _today_dir().mkdir(parents=True, exist_ok=True)
@@ -322,7 +322,7 @@ class ExecutionRecorder:
     def record_tool_call(
         self,
         tool_name: str,
-        arguments: Dict[str, Any] = None,
+        arguments: dict[str, Any] = None,
         *,
         success: bool = True,
         error_message: str = "",
@@ -368,7 +368,7 @@ class ExecutionRecorder:
         analysis_type: str,
         findings: str = "",
         *,
-        evolution_suggestions: List[str] = None,
+        evolution_suggestions: list[str] = None,
     ) -> int:
         """Record post-execution analysis."""
         self._step_counter += 1
@@ -381,7 +381,7 @@ class ExecutionRecorder:
         self._write_line({"type": "analysis", **asdict(rec)})
         return self._step_counter
 
-    def close(self, exit_reason: str = "", final_response_summary: str = "", task_spec: str = "") -> Dict[str, Any]:
+    def close(self, exit_reason: str = "", final_response_summary: str = "", task_spec: str = "") -> dict[str, Any]:
         """Finalize recording, return summary stats.
 
         B7 (2026-08-29): session_end 追加 exit_reason + final_response_summary
@@ -396,7 +396,7 @@ class ExecutionRecorder:
             "session_id": self._session_id,
             "total_steps": self._step_counter,
             "duration_seconds": round(elapsed, 2),
-            "end_time": datetime.now(timezone.utc).isoformat(),
+            "end_time": datetime.now(UTC).isoformat(),
             "exit_reason": exit_reason,
             "final_response_summary": final_response_summary[:500],
         }
@@ -413,7 +413,7 @@ class ExecutionRecorder:
         try:
             _home = Path(os.path.expanduser("~/.mimiraether"))
             _progress = _home / "PROGRESS.md"
-            _now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            _now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
             # 提取未完成 [ ] 项（与 task_completion._CHECKBOX_RE 同款）
             _unfinished = []
             if task_spec:
@@ -436,7 +436,7 @@ class ExecutionRecorder:
 
     # ── Internals ───────────────────────────────────────────────────────
 
-    def _write_line(self, obj: Dict[str, Any]) -> None:
+    def _write_line(self, obj: dict[str, Any]) -> None:
         """Append one JSON line. Atomic: write then flush."""
         with open(self._file_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(obj, ensure_ascii=False) + "\n")
@@ -450,7 +450,7 @@ class ExecutionRecorder:
 
 # ── Post-hoc utilities ──────────────────────────────────────────────────────
 
-def extract_errors(file_path: Path) -> List[Dict[str, Any]]:
+def extract_errors(file_path: Path) -> list[dict[str, Any]]:
     """Extract all failed tool calls from a trajectory JSONL."""
     errors = []
     with open(file_path, "r", encoding="utf-8") as f:
@@ -461,14 +461,14 @@ def extract_errors(file_path: Path) -> List[Dict[str, Any]]:
     return errors
 
 
-def generate_summary(file_path: Path) -> Dict[str, Any]:
+def generate_summary(file_path: Path) -> dict[str, Any]:
     """Generate execution summary from a trajectory JSONL."""
     tool_calls = 0
     failures = 0
     agent_actions = 0
     analyses = 0
     total_duration_ms = 0.0
-    tools_used: Dict[str, int] = {}
+    tools_used: dict[str, int] = {}
 
     with open(file_path, "r", encoding="utf-8") as f:
         for line in f:

@@ -45,7 +45,7 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from typing import Optional, List, Dict, Any
 from pathlib import Path
 
@@ -111,7 +111,7 @@ def _carry_lifecycle_fields(mem_rows: list, disk_rows: list, id_key: str) -> int
 
 def _stamp_missing_last_access(*row_lists: list) -> int:
     """仅给**缺** `last_access` 的条目打创建时间戳（不重写已有条目的龄）。"""
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     stamped = 0
     for rows in row_lists:
         if not isinstance(rows, list):
@@ -125,12 +125,12 @@ def _stamp_missing_last_access(*row_lists: list) -> int:
 class CrossSessionMemory:
     """跨会话记忆管理器"""
     
-    def __init__(self, file_path: Optional[Path] = None):
+    def __init__(self, file_path: Path | None = None):
         self.file_path = file_path or PERSISTENT_FILE
         self._data = self._default_data()
         self._loaded = False
     
-    def _default_data(self) -> Dict:
+    def _default_data(self) -> dict:
         return {
             "version": "1.0",
             "last_session_end": None,
@@ -179,7 +179,7 @@ class CrossSessionMemory:
                 self._data = self._default_data()
                 self._loaded = True
                 return False  # 首次运行
-        except (json.JSONDecodeError, IOError) as e:
+        except (OSError, json.JSONDecodeError) as e:
             print(f"[CrossSessionMemory] 加载失败: {e}，使用默认值")
             self._data = self._default_data()
             self._loaded = True
@@ -196,11 +196,11 @@ class CrossSessionMemory:
         mem = self._data.get("memory")
         if not isinstance(mem, dict):
             return
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
 
         kd = mem.get("key_decisions")
         if isinstance(kd, list):
-            fixed: List[Any] = []
+            fixed: list[Any] = []
             for item in kd:
                 if isinstance(item, str):
                     fixed.append({"timestamp": "", "decision": item, "context": ""})
@@ -212,7 +212,7 @@ class CrossSessionMemory:
 
         lp = mem.get("learned_patterns")
         if isinstance(lp, list):
-            fixed_lp: List[Any] = []
+            fixed_lp: list[Any] = []
             for item in lp:
                 if isinstance(item, str):
                     fixed_lp.append({"timestamp": "", "pattern": item, "evidence": ""})
@@ -224,7 +224,7 @@ class CrossSessionMemory:
 
         ap = mem.get("active_projects")
         if isinstance(ap, list):
-            fixed_ap: List[Any] = []
+            fixed_ap: list[Any] = []
             for item in ap:
                 if isinstance(item, str):
                     fixed_ap.append({
@@ -250,7 +250,7 @@ class CrossSessionMemory:
         如果 .distilled 哨兵文件存在（蒸馏刚写完盘），在合并前重载磁盘数据
         到 self._data，避免用旧缓存（59 kd）覆盖蒸馏结果（20 kd）。
         """
-        self._data["last_session_end"] = datetime.now(timezone.utc).isoformat()
+        self._data["last_session_end"] = datetime.now(UTC).isoformat()
         self.file_path = get_persistent_path()
 
         # 哨兵检测：蒸馏已完成，重载磁盘数据覆盖内存缓存
@@ -327,7 +327,7 @@ class CrossSessionMemory:
                 return
             with open(self.file_path, "r", encoding="utf-8") as f:
                 disk_data = json.load(f)
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             return
         merged = self.merge_disk_into_memory(disk_data, self._data)
         self._data = merged
@@ -476,7 +476,7 @@ class CrossSessionMemory:
     def add_decision(self, decision: str, context: str = ""):
         """记录关键决策"""
         entry = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "decision": decision,
             "context": context
         }
@@ -488,7 +488,7 @@ class CrossSessionMemory:
     def add_pattern(self, pattern: str, evidence: str = ""):
         """记录学到的模式"""
         entry = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "pattern": pattern,
             "evidence": evidence
         }
@@ -501,13 +501,13 @@ class CrossSessionMemory:
         for p in self._data["memory"]["active_projects"]:
             if p["name"] == project:
                 p["status"] = status
-                p["updated_at"] = datetime.now(timezone.utc).isoformat()
+                p["updated_at"] = datetime.now(UTC).isoformat()
                 return
         self._data["memory"]["active_projects"].append({
             "name": project,
             "status": status,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": datetime.now(timezone.utc).isoformat()
+            "created_at": datetime.now(UTC).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat()
         })
     
     def set_preference(self, key: str, value):
@@ -524,8 +524,8 @@ class CrossSessionMemory:
     # ---- 进度操作 ----
     
     def set_progress(self, current_objective: str = None,
-                     completed: List[str] = None,
-                     pending: List[str] = None):
+                     completed: list[str] = None,
+                     pending: list[str] = None):
         """更新进度"""
         if current_objective is not None:
             self._data["progress"]["current_objective"] = current_objective
@@ -556,7 +556,7 @@ class CrossSessionMemory:
     
     def end_session(self):
         """会话结束时的记账"""
-        self._data["last_session_end"] = datetime.now(timezone.utc).isoformat()
+        self._data["last_session_end"] = datetime.now(UTC).isoformat()
         self.refresh_skill_curator_nudge()
         self.run_curator_actions()
     
@@ -618,7 +618,7 @@ class CrossSessionMemory:
     def summary(self) -> str:
         """生成可读的记忆摘要（给agent自己看）"""
         lines = []
-        lines.append(f"=== 跨会话记忆摘要 ===")
+        lines.append("=== 跨会话记忆摘要 ===")
         lines.append(f"会话次数: {self._data['session_count']}")
         lines.append(f"上次结束: {self._data.get('last_session_end', '从未')}")
         
@@ -647,7 +647,7 @@ class CrossSessionMemory:
         nudge = self._data.get("curator_nudge", "")
         if nudge:
             lines.append(f"\n{'-' * 30}")
-            lines.append(f"📋 技能策展提醒:")
+            lines.append("📋 技能策展提醒:")
             lines.append(nudge)
 
         # 技能策展自动操作

@@ -70,8 +70,8 @@ class ContextReference:
     target: str        # 引用目标
     start: int         # 在原消息中的起始位置
     end: int           # 在原消息中的结束位置
-    line_start: Optional[int] = None  # 行号范围起始
-    line_end: Optional[int] = None    # 行号范围结束
+    line_start: int | None = None  # 行号范围起始
+    line_end: int | None = None    # 行号范围结束
 
 
 @dataclass
@@ -79,8 +79,8 @@ class ContextReferenceResult:
     """引用解析结果"""
     message: str                          # 处理后的消息
     original_message: str                 # 原始消息
-    references: List[ContextReference] = field(default_factory=list)  # 解析出的引用
-    warnings: List[str] = field(default_factory=list)  # 警告信息
+    references: list[ContextReference] = field(default_factory=list)  # 解析出的引用
+    warnings: list[str] = field(default_factory=list)  # 警告信息
     injected_tokens: int = 0              # 注入的token数估算
     expanded: bool = False                # 是否成功扩展
     blocked: bool = False                # 是否被阻止
@@ -113,7 +113,7 @@ def _estimate_tokens(text: str) -> int:
     return len(text) // 4
 
 
-def _read_file_safe(path: Path, max_lines: int = 1000) -> Optional[str]:
+def _read_file_safe(path: Path, max_lines: int = 1000) -> str | None:
     """安全读取文件内容"""
     try:
         if not path.exists():
@@ -139,7 +139,7 @@ def _read_file_safe(path: Path, max_lines: int = 1000) -> Optional[str]:
 # 引用解析
 # ============================================================================
 
-def parse_context_references(message: str) -> List[ContextReference]:
+def parse_context_references(message: str) -> list[ContextReference]:
     """
     从消息中解析@引用
 
@@ -157,7 +157,7 @@ def parse_context_references(message: str) -> List[ContextReference]:
     Returns:
         解析出的引用列表
     """
-    refs: List[ContextReference] = []
+    refs: list[ContextReference] = []
     if not message:
         return refs
 
@@ -208,9 +208,9 @@ def parse_context_references(message: str) -> List[ContextReference]:
     return _merge_context_references(refs, parse_feishu_natural_references(message))
 
 
-def parse_feishu_natural_references(message: str) -> List[ContextReference]:
+def parse_feishu_natural_references(message: str) -> list[ContextReference]:
     """Parse Feishu/Lark document URLs from plain user text (HERM-CTX-02)."""
-    refs: List[ContextReference] = []
+    refs: list[ContextReference] = []
     if not message:
         return refs
     for match in FEISHU_URL_PATTERN.finditer(message):
@@ -232,9 +232,9 @@ def _spans_overlap(a: ContextReference, b: ContextReference) -> bool:
 
 
 def _merge_context_references(
-    primary: List[ContextReference],
-    extra: List[ContextReference],
-) -> List[ContextReference]:
+    primary: list[ContextReference],
+    extra: list[ContextReference],
+) -> list[ContextReference]:
     if not extra:
         return primary
     merged = list(primary)
@@ -255,7 +255,7 @@ def message_has_context_references(message: str) -> bool:
     return FEISHU_URL_PATTERN.search(message) is not None
 
 
-def _remove_reference_tokens(message: str, refs: List[ContextReference]) -> str:
+def _remove_reference_tokens(message: str, refs: list[ContextReference]) -> str:
     """从消息中移除@引用标记"""
     result = message
     # 从后向前替换，避免位置偏移
@@ -271,8 +271,8 @@ def _remove_reference_tokens(message: str, refs: List[ContextReference]) -> str:
 async def _expand_reference_async(
     ref: ContextReference,
     cwd: Path,
-    url_fetcher: Optional[Callable[[str], Awaitable[str]]] = None,
-) -> tuple[Optional[str], Optional[str]]:
+    url_fetcher: Callable[[str], Awaitable[str]] | None = None,
+) -> tuple[str | None, str | None]:
     """
     异步扩展单个引用
 
@@ -386,7 +386,7 @@ async def _expand_reference_async(
     return warning, block
 
 
-def _expand_feishu_reference(ref: ContextReference) -> tuple[Optional[str], Optional[str]]:
+def _expand_feishu_reference(ref: ContextReference) -> tuple[str | None, str | None]:
     """Stub expansion for Feishu doc links (fetch via lark-doc / platform tools)."""
     block = (
         f"🔗 Feishu document link\n"
@@ -399,8 +399,8 @@ def _expand_feishu_reference(ref: ContextReference) -> tuple[Optional[str], Opti
 def _expand_reference(
     ref: ContextReference,
     cwd: Path,
-    url_fetcher: Optional[Callable[[str], str]] = None,
-) -> tuple[Optional[str], Optional[str]]:
+    url_fetcher: Callable[[str], str] | None = None,
+) -> tuple[str | None, str | None]:
     """同步版本的引用扩展"""
     warning = None
     block = None
@@ -746,7 +746,7 @@ def preprocess_context_references(
     *,
     cwd: str | Path,
     context_length: int = 128000,
-    url_fetcher: Optional[Callable[[str], str]] = None,
+    url_fetcher: Callable[[str], str] | None = None,
 ) -> ContextReferenceResult:
     """
     预处理消息中的@引用
@@ -768,8 +768,8 @@ def preprocess_context_references(
         )
 
     cwd_path = Path(cwd).expanduser().resolve()
-    warnings: List[str] = []
-    blocks: List[str] = []
+    warnings: list[str] = []
+    blocks: list[str] = []
     injected_tokens = 0
 
     # 先检查是否有敏感路径警告

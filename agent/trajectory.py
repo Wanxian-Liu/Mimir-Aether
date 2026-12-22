@@ -62,7 +62,7 @@ def convert_scratchpad_to_think(content: str) -> str:
     return content.replace("<REASONING_SCRATCHPAD>", "<think>").replace("</REASONING_SCRATCHPAD>", "</think>")
 
 
-def normalize_message_content(message: Dict[str, Any]) -> Dict[str, Any]:
+def normalize_message_content(message: dict[str, Any]) -> dict[str, Any]:
     """
     规范化单条消息的内容
 
@@ -86,7 +86,7 @@ def normalize_message_content(message: Dict[str, Any]) -> Dict[str, Any]:
     return message
 
 
-def normalize_trajectory(trajectory: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def normalize_trajectory(trajectory: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     规范化整个轨迹
 
@@ -103,7 +103,7 @@ def normalize_trajectory(trajectory: List[Dict[str, Any]]) -> List[Dict[str, Any
 # 轨迹验证
 # ============================================================================
 
-def validate_trajectory(trajectory: List[Dict[str, Any]]) -> Tuple[bool, List[str]]:
+def validate_trajectory(trajectory: list[dict[str, Any]]) -> tuple[bool, list[str]]:
     """
     验证轨迹格式
 
@@ -140,12 +140,12 @@ def validate_trajectory(trajectory: List[Dict[str, Any]]) -> Tuple[bool, List[st
 # ============================================================================
 
 def save_trajectory(
-    trajectory: List[Dict[str, Any]],
+    trajectory: list[dict[str, Any]],
     model: str,
     completed: bool,
-    filename: Optional[str] = None,
-    trajectory_dir: Optional[Path] = None,
-) -> Tuple[bool, str]:
+    filename: str | None = None,
+    trajectory_dir: Path | None = None,
+) -> tuple[bool, str]:
     """
     将轨迹追加到JSONL文件
 
@@ -193,9 +193,9 @@ def save_trajectory(
 
 def load_trajectories(
     filename: str = "trajectory_samples.jsonl",
-    trajectory_dir: Optional[Path] = None,
-    limit: Optional[int] = None,
-) -> List[Dict[str, Any]]:
+    trajectory_dir: Path | None = None,
+    limit: int | None = None,
+) -> list[dict[str, Any]]:
     """
     从JSONL文件加载轨迹
 
@@ -233,7 +233,7 @@ def load_trajectories(
 
 def count_trajectories(
     filename: str = "trajectory_samples.jsonl",
-    trajectory_dir: Optional[Path] = None,
+    trajectory_dir: Path | None = None,
 ) -> int:
     """统计轨迹文件中的条目数"""
     if trajectory_dir is None:

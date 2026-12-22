@@ -90,7 +90,7 @@ class RLRouterConfig:
     # Preferred track: "auto", "hermes", "mimiraether"
     preferred_track: str = "auto"
     # Hermes track settings
-    hermes: Dict[str, Any] = field(default_factory=lambda: {
+    hermes: dict[str, Any] = field(default_factory=lambda: {
         "tokenizer_name": "Qwen/Qwen3-8B",
         "rollout_server_url": "http://localhost:8000",
         "use_wandb": True,
@@ -104,7 +104,7 @@ class RLRouterConfig:
         "eval_limit_ratio": 0.1,
     })
     # MimirAether track settings
-    mimiraether: Dict[str, Any] = field(default_factory=lambda: {
+    mimiraether: dict[str, Any] = field(default_factory=lambda: {
         "num_epochs": 10,
         "trajectories_per_epoch": 32,
         "eval_interval": 5,
@@ -178,28 +178,28 @@ class RunState:
     run_id: str
     track: str  # "hermes" or "mimiraether"
     environment: str
-    config: Dict[str, Any]
+    config: dict[str, Any]
     status: str = "pending"  # pending, starting, running, stopping, stopped, completed, failed
     error_message: str = ""
     wandb_project: str = ""
     wandb_run_name: str = ""
     start_time: float = 0.0
     # Hermes track process handles
-    api_process: Optional[subprocess.Popen] = None
-    trainer_process: Optional[subprocess.Popen] = None
-    env_process: Optional[subprocess.Popen] = None
+    api_process: subprocess.Popen | None = None
+    trainer_process: subprocess.Popen | None = None
+    env_process: subprocess.Popen | None = None
     # MimirAether track handles
     trainer: Optional["Trainer"] = None
-    checkpoint_path: Optional[str] = None
+    checkpoint_path: str | None = None
 
 
 # Global state
-_environments: List[EnvironmentInfo] = []
-_current_env: Optional[str] = None
-_current_config: Dict[str, Any] = {}
-_env_config_cache: Dict[str, Dict[str, Dict[str, Any]]] = {}
-_active_runs: Dict[str, RunState] = {}
-_last_status_check: Dict[str, float] = {}
+_environments: list[EnvironmentInfo] = []
+_current_env: str | None = None
+_current_config: dict[str, Any] = {}
+_env_config_cache: dict[str, dict[str, dict[str, Any]]] = {}
+_active_runs: dict[str, RunState] = {}
+_last_status_check: dict[str, float] = {}
 _router_config: RLRouterConfig = RLRouterConfig()
 
 # Rate limiting for status checks (30 minutes)
@@ -238,7 +238,7 @@ def _get_active_track() -> str:
     ))
 
 
-def _get_track_info() -> Dict[str, Any]:
+def _get_track_info() -> dict[str, Any]:
     """Get information about available tracks."""
     return {
         "active_track": _get_active_track() if (MIMIRAETHER_RL_AVAILABLE or HERMES_TRACK_AVAILABLE) else "none",
@@ -254,7 +254,7 @@ def _get_track_info() -> Dict[str, Any]:
 # Environment Discovery (Hermes Track Only)
 # ============================================================================
 
-def _scan_environments() -> List[EnvironmentInfo]:
+def _scan_environments() -> list[EnvironmentInfo]:
     """Scan the environments directory for BaseEnv subclasses using AST."""
     if not HERMES_TRACK_AVAILABLE or not ENVIRONMENTS_DIR.exists():
         return []
@@ -310,7 +310,7 @@ def _scan_environments() -> List[EnvironmentInfo]:
     return environments
 
 
-def _get_env_config_fields(env_file_path: str) -> Dict[str, Dict[str, Any]]:
+def _get_env_config_fields(env_file_path: str) -> dict[str, dict[str, Any]]:
     """Dynamically import an environment and extract its config fields."""
     try:
         spec = importlib.util.spec_from_file_location("env_module", env_file_path)
@@ -936,7 +936,7 @@ async def rl_start_training() -> str:
                 "trainer": str(LOGS_DIR / f"trainer_{run_id}.log"),
                 "env": str(LOGS_DIR / f"env_{run_id}.log"),
             },
-            "message": f"Training starting (Hermes track). Use rl_check_status(run_id) to monitor.",
+            "message": "Training starting (Hermes track). Use rl_check_status(run_id) to monitor.",
         }, indent=2)
     
     else:  # mimiraether
@@ -1165,7 +1165,7 @@ DEFAULT_GROUP_SIZE = 16
 async def rl_test_inference(
     num_steps: int = DEFAULT_NUM_STEPS,
     group_size: int = DEFAULT_GROUP_SIZE,
-    models: Optional[List[str]] = None,
+    models: list[str] | None = None,
 ) -> str:
     """
     Quick inference test for any environment (Hermes track only).
@@ -1310,7 +1310,7 @@ async def rl_test_inference(
                     ),
                     timeout=600,
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 process.kill()
                 raise
             
@@ -1339,7 +1339,7 @@ async def rl_test_inference(
                 model_results["error"] = f"Process exited with code {process.returncode}"
                 print(f"  ❌ Error: {model_results['error']}")
         
-        except asyncio.TimeoutError:
+        except TimeoutError:
             model_results["error"] = "Process timed out after 10 minutes"
         except Exception as e:
             model_results["error"] = str(e)
@@ -1373,7 +1373,7 @@ def check_rl_api_keys() -> bool:
     return False
 
 
-def get_missing_keys() -> List[str]:
+def get_missing_keys() -> list[str]:
     """Get list of missing requirements for RL tools."""
     missing = []
     if not check_rl_python_version():

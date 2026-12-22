@@ -24,10 +24,10 @@ class Message:
     """对话消息"""
     role: MessageRole
     content: str
-    name: Optional[str] = None
-    tool_calls: Optional[List[Dict]] = None
-    tool_call_id: Optional[str] = None
-    reasoning_content: Optional[str] = None  # DeepSeek V4 Pro reasoning
+    name: str | None = None
+    tool_calls: list[dict] | None = None
+    tool_call_id: str | None = None
+    reasoning_content: str | None = None  # DeepSeek V4 Pro reasoning
 
 
 @dataclass
@@ -35,7 +35,7 @@ class ToolCall:
     """工具调用"""
     id: str
     name: str
-    arguments: Union[str, Dict[str, Any]]
+    arguments: Union[str, dict[str, Any]]
 
 
 @dataclass
@@ -71,8 +71,8 @@ class ExecutionMetadata:
     """
     turns_used: int = 0                    # LLM调用次数
     finished_naturally: bool = False        # 是否自然结束(非max_turns)
-    reasoning_per_turn: List[str] = field(default_factory=list)  # 每轮推理内容
-    tool_errors: List[ToolError] = field(default_factory=list)  # 工具错误列表
+    reasoning_per_turn: list[str] = field(default_factory=list)  # 每轮推理内容
+    tool_errors: list[ToolError] = field(default_factory=list)  # 工具错误列表
     total_api_time_ms: float = 0.0         # 总API调用时间
     total_tool_time_ms: float = 0.0         # 总工具执行时间
 
@@ -81,7 +81,7 @@ class ExecutionMetadata:
 class Plan:
     """任务分解计划"""
     task: str
-    subtasks: List[Dict[str, Any]] = field(default_factory=list)
+    subtasks: list[dict[str, Any]] = field(default_factory=list)
     complexity: int = 0
     estimated_time: int = 0
 
@@ -91,7 +91,7 @@ class ExecutionResult:
     """执行结果"""
     success: bool
     output: Any
-    error: Optional[str] = None
+    error: str | None = None
     tool_calls_made: int = 0
     duration: float = 0.0
 
@@ -151,11 +151,11 @@ class AgentLoopToolError:
 @dataclass
 class AgentLoopResult:
     """Agent loop execution result (Hermes pattern) - from agent_loop.py."""
-    messages: List[Dict[str, Any]]
+    messages: list[dict[str, Any]]
     turns_used: int = 0
     finished_naturally: bool = False
-    reasoning_per_turn: List[Optional[str]] = field(default_factory=list)
-    tool_errors: List[AgentLoopToolError] = field(default_factory=list)
+    reasoning_per_turn: list[str | None] = field(default_factory=list)
+    tool_errors: list[AgentLoopToolError] = field(default_factory=list)
     interrupted: bool = False
     exit_reason: str = ""  # 2026-08-25 修复卡改动3：退出原因（api_failure/empty_response/format_error/no_choices/max_turns/natural/empty_content/verify_exhausted）——供 core_loop 区分"异常退出不得重发旧回复"
     # P2（2026-11-25 双边裁决）：empty_response 旧名保留，新增语义细分字段（判据不动）

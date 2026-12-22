@@ -72,7 +72,7 @@ _MIMIR_CORE_TOOLS = [
 # Toolset definitions
 # ============================================================================
 
-TOOLSETS: Dict[str, dict] = {
+TOOLSETS: dict[str, dict] = {
     # --- Individual tool categories (leaf toolsets) ---
 
     "web": {
@@ -258,7 +258,7 @@ TOOLSETS: Dict[str, dict] = {
 # Resolution functions
 # ============================================================================
 
-def _get_registry_toolset_names() -> Set[str]:
+def _get_registry_toolset_names() -> set[str]:
     """Return toolset names registered in the live registry."""
     try:
         from tools.registry import registry
@@ -267,7 +267,7 @@ def _get_registry_toolset_names() -> Set[str]:
         return set()
 
 
-def get_toolset(name: str) -> Optional[Dict[str, Any]]:
+def get_toolset(name: str) -> dict[str, Any] | None:
     """Get a toolset definition by name.
 
     Also merges tools from the live registry for the matching toolset.
@@ -298,7 +298,7 @@ def get_toolset(name: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def resolve_toolset(name: str, visited: Set[str] = None) -> List[str]:
+def resolve_toolset(name: str, visited: set[str] = None) -> list[str]:
     """Recursively resolve a toolset to all tool names.
 
     Handles toolset composition via ``includes`` and detects cycles.
@@ -309,7 +309,7 @@ def resolve_toolset(name: str, visited: Set[str] = None) -> List[str]:
 
     # "all" / "*" → union of every toolset
     if name in {"all", "*"}:
-        all_tools: Set[str] = set()
+        all_tools: set[str] = set()
         for ts_name in get_toolset_names():
             resolved = resolve_toolset(ts_name, visited.copy())
             all_tools.update(resolved)
@@ -333,18 +333,18 @@ def resolve_toolset(name: str, visited: Set[str] = None) -> List[str]:
     return sorted(tools)
 
 
-def resolve_multiple_toolsets(toolset_names: List[str]) -> List[str]:
+def resolve_multiple_toolsets(toolset_names: list[str]) -> list[str]:
     """Resolve multiple toolsets and combine their tools (deduplicated)."""
-    all_tools: Set[str] = set()
+    all_tools: set[str] = set()
     for name in toolset_names:
         all_tools.update(resolve_toolset(name))
     return sorted(all_tools)
 
 
 def resolve_enabled_tools(
-    enabled: List[str] = None,
-    disabled: List[str] = None,
-) -> List[str]:
+    enabled: list[str] = None,
+    disabled: list[str] = None,
+) -> list[str]:
     """Resolve a final tool list from enabled / disabled toolset names.
 
     * If *enabled* is empty/None, resolves ``["all"]`` (backward compat).
@@ -366,7 +366,7 @@ def resolve_enabled_tools(
 # Query helpers
 # ============================================================================
 
-def get_all_toolsets() -> Dict[str, Dict[str, Any]]:
+def get_all_toolsets() -> dict[str, dict[str, Any]]:
     """Get all toolset definitions (static + registry-discovered)."""
     result = dict(TOOLSETS)
     for ts_name in _get_registry_toolset_names():
@@ -378,7 +378,7 @@ def get_all_toolsets() -> Dict[str, Dict[str, Any]]:
     return result
 
 
-def get_toolset_names() -> List[str]:
+def get_toolset_names() -> list[str]:
     """Return sorted names of all known toolsets."""
     names = set(TOOLSETS.keys()) | _get_registry_toolset_names()
     return sorted(names)
@@ -396,8 +396,8 @@ def validate_toolset(name: str) -> bool:
 def create_custom_toolset(
     name: str,
     description: str,
-    tools: List[str] = None,
-    includes: List[str] = None,
+    tools: list[str] = None,
+    includes: list[str] = None,
 ) -> None:
     """Create a custom toolset at runtime (does not persist)."""
     TOOLSETS[name] = {
@@ -407,7 +407,7 @@ def create_custom_toolset(
     }
 
 
-def get_toolset_info(name: str) -> Optional[Dict[str, Any]]:
+def get_toolset_info(name: str) -> dict[str, Any] | None:
     """Get detailed info about a toolset including resolved tools."""
     toolset = get_toolset(name)
     if not toolset:

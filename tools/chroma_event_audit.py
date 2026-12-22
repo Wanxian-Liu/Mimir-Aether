@@ -78,7 +78,7 @@ def default_events_path() -> Path:
     return Path(get_mimir_home()) / "data" / "chroma_write_events.jsonl"
 
 
-def load_events(path: Path) -> Tuple[List[Dict[str, Any]], int, str]:
+def load_events(path: Path) -> tuple[list[dict[str, Any]], int, str]:
     """返回 (记录, 坏行数, 读失败原因)。
 
     坏行**不再静默吞掉**：一行读不出来就意味着证据少了一条，必须计数上报。
@@ -88,7 +88,7 @@ def load_events(path: Path) -> Tuple[List[Dict[str, Any]], int, str]:
     同类——没有可用证据。B12b 之前这里直接抛 traceback 并返回未声明的 rc=1，
     既破坏了「退出码是 API」，又丢掉了弃权那句最该给的修法指引。
     """
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     bad = 0
     try:
         if not path.exists():
@@ -112,9 +112,9 @@ def load_events(path: Path) -> Tuple[List[Dict[str, Any]], int, str]:
     return out, bad, ""
 
 
-def audit(records: List[Dict[str, Any]], *, parse_errors: int = 0) -> Dict[str, Any]:
-    open_map: Dict[Tuple[Any, Any], List[Dict[str, Any]]] = {}
-    pairs: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
+def audit(records: list[dict[str, Any]], *, parse_errors: int = 0) -> dict[str, Any]:
+    open_map: dict[tuple[Any, Any], list[dict[str, Any]]] = {}
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
     timeouts = 0
     errors = 0
     lock_errors = 0   # acquire_failed 且 result≠timeout：锁本体没能取到（OSError/flock 失败）
@@ -154,7 +154,7 @@ def audit(records: List[Dict[str, Any]], *, parse_errors: int = 0) -> Dict[str, 
 
     # 第 2 批：账本每条事件带进程内单调 seq ⇒ 丢行会留下空洞。
     # 只统计「带 seq 的记录」，老账本（B12b 之前）没有该字段，不能因此判红。
-    seq_by_pid: Dict[Any, List[int]] = {}
+    seq_by_pid: dict[Any, list[int]] = {}
     for rec in records:
         seq = rec.get("seq")
         if isinstance(seq, int) and not isinstance(seq, bool):
@@ -169,7 +169,7 @@ def audit(records: List[Dict[str, Any]], *, parse_errors: int = 0) -> Dict[str, 
         seq_gaps += max(0, (max(uniq) - min(uniq) + 1) - len(uniq))
 
     overlaps = 0
-    active: List[Tuple[float, Any]] = []
+    active: list[tuple[float, Any]] = []
     for start, end, pid in intervals:
         active = [a for a in active if a[0] > start]
         overlaps += sum(1 for a in active if a[1] != pid)
@@ -219,7 +219,7 @@ DEFAULT_MAX_AGE_S = 86400.0  # 证据新鲜度上限：超过它就只是「历�
 
 
 def verdict(
-    res: Dict[str, Any],
+    res: dict[str, Any],
     *,
     max_age_s: float = DEFAULT_MAX_AGE_S,
     now: float | None = None,

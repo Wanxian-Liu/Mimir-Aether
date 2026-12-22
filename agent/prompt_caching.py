@@ -56,10 +56,10 @@ def _apply_cache_marker(
 
 
 def apply_anthropic_cache_control(
-    api_messages: List[Dict[str, Any]],
+    api_messages: list[dict[str, Any]],
     cache_ttl: str = "5m",
     native_anthropic: bool = False,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     应用 system_and_3 缓存策略到消息列表
     
@@ -114,7 +114,7 @@ def _build_marker(ttl: str):
 
 
 def _mark_system_stable_block(
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     long_marker: dict,
 ) -> bool:
     """标记system消息的第0块内容为跨会话稳定前缀（1h TTL）。
@@ -152,11 +152,11 @@ def _mark_system_stable_block(
 
 
 def apply_prefix_cache(
-    api_messages: List[Dict[str, Any]],
+    api_messages: list[dict[str, Any]],
     long_ttl: str = "1h",
     rolling_ttl: str = "5m",
     native_anthropic: bool = False,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """prefix_and_2 缓存策略：稳定前缀1h + 最后2条消息5m。
     
     4个断点预算分配：
@@ -197,9 +197,9 @@ def apply_prefix_cache(
 
 
 def mark_tools_for_prefix_cache(
-    tools: Optional[List[Dict[str, Any]]],
+    tools: list[dict[str, Any]] | None,
     long_ttl: str = "1h",
-) -> Optional[List[Dict[str, Any]]]:
+) -> list[dict[str, Any]] | None:
     """在tools列表的最后一项上放置cache_control（long_ttl）。
     
     Anthropic prefix-cache顺序: tools → system → messages。
@@ -221,10 +221,10 @@ def mark_tools_for_prefix_cache(
 # ============================================================================
 
 def estimate_caching_savings(
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     cache_cost_per_token: float = 0.00001,
     uncached_cost_per_token: float = 0.00003,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     估算使用prompt caching可以节省的成本
     
@@ -272,7 +272,7 @@ def estimate_caching_savings(
 
 
 def calculate_caching_benefit(
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     min_savings_threshold: float = 0.01,
 ) -> bool:
     """
@@ -298,9 +298,9 @@ def calculate_caching_benefit(
 # ============================================================================
 
 def apply_openai_cache(
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     max_tokens: int = 32768,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     为OpenAI消息添加缓存支持
     

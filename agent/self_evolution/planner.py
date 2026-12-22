@@ -21,12 +21,12 @@ class PlanResult:
     """规划结果"""
     plan_id: str
     timestamp: float
-    recommended_order: List[str]        # 建议的改动顺序（最安全→最危险）
-    cost_per_file: Dict[str, CostResult]  # 每个文件的代价评估
+    recommended_order: list[str]        # 建议的改动顺序（最安全→最危险）
+    cost_per_file: dict[str, CostResult]  # 每个文件的代价评估
     total_cost: float
-    ic_violations: List[str]            # 绝对不可改的文件
-    safe_files: List[str]               # 可以安全改动的文件
-    notes: List[str] = field(default_factory=list)
+    ic_violations: list[str]            # 绝对不可改的文件
+    safe_files: list[str]               # 可以安全改动的文件
+    notes: list[str] = field(default_factory=list)
 
 
 class SafestPathPlanner:
@@ -45,9 +45,9 @@ class SafestPathPlanner:
 
     def __init__(
         self,
-        encoder: Optional[StateEncoder] = None,
-        cost: Optional[EvolutionCost] = None,
-        memory: Optional[EvolutionMemory] = None,
+        encoder: StateEncoder | None = None,
+        cost: EvolutionCost | None = None,
+        memory: EvolutionMemory | None = None,
     ):
         self.encoder = encoder or StateEncoder()
         self.cost = cost or EvolutionCost(self.encoder)
@@ -55,8 +55,8 @@ class SafestPathPlanner:
 
     def plan(
         self,
-        candidate_files: List[str],
-        estimated_lines_per_file: Optional[Dict[str, int]] = None,
+        candidate_files: list[str],
+        estimated_lines_per_file: dict[str, int] | None = None,
         max_risk_files: int = 10,
     ) -> PlanResult:
         """
@@ -71,10 +71,10 @@ class SafestPathPlanner:
             PlanResult with ordered recommendations
         """
         estimated_lines_per_file = estimated_lines_per_file or {}
-        cost_per_file: Dict[str, CostResult] = {}
-        safe_files: List[str] = []
-        ic_violations: List[str] = []
-        notes: List[str] = []
+        cost_per_file: dict[str, CostResult] = {}
+        safe_files: list[str] = []
+        ic_violations: list[str] = []
+        notes: list[str] = []
 
         # 1. 评估每个文件
         for fpath in candidate_files:
@@ -126,9 +126,9 @@ class SafestPathPlanner:
 
     def _validate_order(
         self,
-        safe_files: List[str],
-        cost_per_file: Dict[str, CostResult],
-    ) -> List[str]:
+        safe_files: list[str],
+        cost_per_file: dict[str, CostResult],
+    ) -> list[str]:
         """验证改动顺序的依赖一致性"""
         if len(safe_files) <= 1:
             return list(safe_files)
@@ -138,7 +138,7 @@ class SafestPathPlanner:
         ordered = []
 
         # 构建 safe_files 间的依赖关系
-        deps: Dict[str, set] = {}
+        deps: dict[str, set] = {}
         for f in safe_files:
             callers = state.call_graph.get(f, [])
             deps[f] = {c for c in callers if c in safe_files}

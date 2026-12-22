@@ -21,7 +21,7 @@ import sqlite3
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -122,7 +122,7 @@ def prompt_min_sample() -> int:
 
 
 def format_degraded_tools_guidance(
-    degraded: List[Tuple[str, float]],
+    degraded: list[tuple[str, float]],
 ) -> str:
     if not degraded:
         return ""
@@ -136,7 +136,7 @@ def format_degraded_tools_guidance(
     return "\n".join(lines)
 
 
-def order_tool_names_by_quality(tool_names: set) -> List[str]:
+def order_tool_names_by_quality(tool_names: set) -> list[str]:
     """Rank tool schemas for LLM: higher quality_score first (degraded last)."""
     if not tool_quality_enabled() or not tool_names:
         return sorted(tool_names)
@@ -178,16 +178,16 @@ class ToolQualityRecord:
     total_calls: int = 0
     success_count: int = 0
     total_duration_ms: float = 0.0
-    recent_executions: List[ExecutionRecord] = field(default_factory=list)
+    recent_executions: list[ExecutionRecord] = field(default_factory=list)
     llm_flagged_count: int = 0
-    failure_reasons: Dict[str, int] = field(default_factory=dict)
+    failure_reasons: dict[str, int] = field(default_factory=dict)
     first_seen: str = ""
     last_updated: str = ""
 
     MAX_RECENT: int = 20  # Rolling window size
 
     def __post_init__(self):
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         if not self.first_seen:
             self.first_seen = now
         if not self.last_updated:
@@ -234,7 +234,7 @@ class ToolQualityRecord:
         self.recent_executions.append(rec)
         if len(self.recent_executions) > self.MAX_RECENT:
             self.recent_executions = self.recent_executions[-self.MAX_RECENT:]
-        self.last_updated = datetime.now(timezone.utc).isoformat()
+        self.last_updated = datetime.now(UTC).isoformat()
 
 
 # ── SQLite persistence ──────────────────────────────────────────────────────
@@ -335,8 +335,8 @@ class ToolQualityStore:
             conn.commit()
 
     @_db_retry()
-    def load_all(self) -> Dict[str, ToolQualityRecord]:
-        records: Dict[str, ToolQualityRecord] = {}
+    def load_all(self) -> dict[str, ToolQualityRecord]:
+        records: dict[str, ToolQualityRecord] = {}
         with self._lock, sqlite3.connect(str(self._db_path)) as conn:
             # 显式列名（不用 SELECT *）：ALTER TABLE 追加的列在末尾，而新建库
             # 的列序与 dataclass 一致 —— 位置索引会在两种库之间错位。
@@ -418,7 +418,7 @@ class ToolQualityManager:
         enable_persistence: bool = True,
         evolve_interval: int = 10,
     ):
-        self._records: Dict[str, ToolQualityRecord] = {}
+        self._records: dict[str, ToolQualityRecord] = {}
         self._global_count: int = 0
         self._evolve_interval = evolve_interval
         self._last_evolve_at: int = 0
@@ -446,7 +446,7 @@ class ToolQualityManager:
             self._records[key] = ToolQualityRecord(tool_key=key, tool_name=tool_name)
 
         rec = ExecutionRecord(
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             success=success,
             duration_ms=duration_ms,
             error_message=error_message[:500],
@@ -475,10 +475,10 @@ class ToolQualityManager:
 
     def get_degraded_tools(
         self,
-        threshold: Optional[float] = None,
+        threshold: float | None = None,
         min_sample: int = 3,
         exclude_fixtures: bool = False,
-    ) -> List[Tuple[str, float]]:
+    ) -> list[tuple[str, float]]:
         """Return tools below the quality threshold for evolution attention.
 
         ``min_sample`` guards against statistically meaningless entries (a tool
@@ -508,12 +508,12 @@ class ToolQualityManager:
                 degraded.append((rec.tool_name, rec.quality_score))
         return sorted(degraded, key=lambda x: x[1])
 
-    def rank_tools(self) -> List[Tuple[str, float]]:
+    def rank_tools(self) -> list[tuple[str, float]]:
         """Return all tools ranked by quality score (highest first)."""
         ranked = [(r.tool_name, r.quality_score) for r in self._records.values()]
         return sorted(ranked, key=lambda x: x[1], reverse=True)
 
-    def get_report(self) -> Dict[str, Any]:
+    def get_report(self) -> dict[str, Any]:
         """Generate a quality report."""
         tools = []
         for rec in self._records.values():

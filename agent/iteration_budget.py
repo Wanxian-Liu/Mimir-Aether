@@ -40,8 +40,8 @@ class BudgetStats:
     peak_usage_time: float = 0.0
     
     # 工具使用统计
-    tool_usage: Dict[str, int] = field(default_factory=dict)
-    expensive_tools: Set[str] = field(default_factory=set)
+    tool_usage: dict[str, int] = field(default_factory=dict)
+    expensive_tools: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -49,7 +49,7 @@ class IterationRecord:
     """单次迭代记录"""
     turn: int
     action: str  # "api_call", "tool", "compression", etc.
-    tool_name: Optional[str] = None
+    tool_name: str | None = None
     success: bool = True
     duration_ms: float = 0.0
     tokens_used: int = 0
@@ -73,7 +73,7 @@ class EnhancedIterationBudget:
     """
     
     # 不消耗预算的工具
-    FREE_TOOLS: Set[str] = {
+    FREE_TOOLS: set[str] = {
         "execute_code",
         "bash", 
         "run_command",
@@ -81,7 +81,7 @@ class EnhancedIterationBudget:
     }
     
     # 高消耗工具（每个调用消耗2次迭代）
-    EXPENSIVE_TOOLS: Set[str] = {
+    EXPENSIVE_TOOLS: set[str] = {
         "browser",
         "web_search",
         "delegate",
@@ -107,21 +107,21 @@ class EnhancedIterationBudget:
         # 历史追踪
         self.track_history = track_history
         self.max_history = max_history
-        self._history: List[IterationRecord] = []
+        self._history: list[IterationRecord] = []
         
         # 统计
         self.stats = BudgetStats()
         
         # 任务上下文
-        self._task_start_time: Optional[float] = None
+        self._task_start_time: float | None = None
         self._current_task_turns: int = 0
         
         # 工具预算
-        self._tool_budgets: Dict[str, int] = {}
+        self._tool_budgets: dict[str, int] = {}
         
         logger.debug(f"EnhancedIterationBudget initialized: max={max_total}")
     
-    async def consume(self, tool_name: Optional[str] = None) -> bool:
+    async def consume(self, tool_name: str | None = None) -> bool:
         """
         尝试消耗一次迭代
         
@@ -200,7 +200,7 @@ class EnhancedIterationBudget:
         level = self.get_warning_level()
         return level in (BudgetWarning.WARNING, BudgetWarning.CRITICAL)
     
-    def _record_iteration(self, action: str, tool_name: Optional[str] = None) -> None:
+    def _record_iteration(self, action: str, tool_name: str | None = None) -> None:
         """记录迭代历史"""
         record = IterationRecord(
             turn=len(self._history) + 1,
@@ -295,7 +295,7 @@ class IterationBudget(EnhancedIterationBudget):
 
 
 # 全局实例
-_global_budget: Optional[EnhancedIterationBudget] = None
+_global_budget: EnhancedIterationBudget | None = None
 
 
 def get_global_budget() -> EnhancedIterationBudget:
@@ -341,7 +341,7 @@ def handoff_turns() -> int:
         return DEFAULT_HANDOFF_TURNS
 
 
-def half_segment_threshold(max_turns: int, ratio: Optional[float] = None) -> int:
+def half_segment_threshold(max_turns: int, ratio: float | None = None) -> int:
     """强制半段阈值 = ceil(ratio * max_turns)（钳在 [1, max_turns]）。"""
     import math
     r = checkpoint_ratio() if ratio is None else min(1.0, max(0.0, float(ratio)))
@@ -376,8 +376,8 @@ class ProductionCheckpointPolicy:
     最后一条 user 消息（与既有 nudge/闸门同形态，序列合法）。
     """
 
-    def __init__(self, max_turns: int, ratio: Optional[float] = None,
-                 handoff: Optional[int] = None, task_id: str = "",
+    def __init__(self, max_turns: int, ratio: float | None = None,
+                 handoff: int | None = None, task_id: str = "",
                  has_written=None) -> None:
         self.max_turns = int(max_turns or 1)
         self.half_threshold = half_segment_threshold(self.max_turns, ratio)
@@ -386,7 +386,7 @@ class ProductionCheckpointPolicy:
         self._has_written = has_written
         self.half_fired = False
         self.handoff_fired = False
-        self.decisions: List[Dict[str, Any]] = []
+        self.decisions: list[dict[str, Any]] = []
 
     def _written(self, messages) -> bool:
         if self._has_written is not None:
@@ -403,7 +403,7 @@ class ProductionCheckpointPolicy:
         except Exception:
             return False
 
-    def tick(self, messages, turn: int) -> Optional[str]:
+    def tick(self, messages, turn: int) -> str | None:
         """每轮调用一次。返回 None = 无指令；否则返回注入用的指令文本（幂等：每阈值仅一次）。"""
         if not b3_enabled():
             return None
@@ -434,7 +434,7 @@ def _b3_safe_id(task_id: str) -> str:
 
 def write_framework_half_segment(task_id: str, turn: int, max_turns: int, reason: str,
                                  messages, last_assistant: str = "",
-                                 out_dir: Optional[str] = None) -> Dict[str, Any]:
+                                 out_dir: str | None = None) -> dict[str, Any]:
     """收尾兜底：轮次耗尽仍零落盘 ⇒ 框架代写**半段**（内容 = 已确证读数 + 未闭项 + 半句原文）。
 
     幂等：同一 (task_id, reason) 已存在则不重复写（返回 already_written）。
@@ -452,7 +452,7 @@ def write_framework_half_segment(task_id: str, turn: int, max_turns: int, reason
         out.update(path=path, reason="already_written",
                    chars=os.path.getsize(path))
         return out
-    calls: List[str] = []
+    calls: list[str] = []
     for m in (messages or []):
         if not isinstance(m, dict) or m.get("role") != "assistant":
             continue
@@ -473,7 +473,7 @@ def write_framework_half_segment(task_id: str, turn: int, max_turns: int, reason
         f"保证「产出为零」不成立；**不等于任务完成**。\n\n"
         f"## 1. 已确证读数（本 run 实际发生的工具调用，末 {max(0, len(calls))} 条）\n"
         + ("\n".join(calls[-40:]) if calls else "(本 run 无工具调用)") + "\n\n"
-        f"## 2. 未收尾的半句原文（末条 assistant 正文，截断至 4000 字符）\n\n"
+        "## 2. 未收尾的半句原文（末条 assistant 正文，截断至 4000 字符）\n\n"
         + (tail if tail else "(空)") + "\n\n"
         f"## 3. 未闭项清单\n"
         f"- [ ] 任务本体未收尾：以上读数未落成交付物\n"

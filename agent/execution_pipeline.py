@@ -47,13 +47,14 @@ from .skill_evolution import (
     parse_confirmation,
 )
 from .conversation_formatter import format_trajectory_for_analysis
+from datetime import UTC
 
 if TYPE_CHECKING:
     pass
 
 # ── Raw log sink for compute_prediction_accuracy() ──
 
-_RAW_LOG_PATH: Optional[Path] = None
+_RAW_LOG_PATH: Path | None = None
 
 
 def _get_raw_log_path() -> Path:
@@ -93,7 +94,7 @@ def _write_raw_log(
     path = _get_raw_log_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     record = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "session_id": session_id or "unknown",
         "tool": tool_name,
         "duration": round(duration_ms / 1000, 3),
@@ -108,7 +109,7 @@ def _write_raw_log(
 
 def record_tool_call(
     tool_name: str,
-    arguments: Dict[str, Any] = None,
+    arguments: dict[str, Any] = None,
     *,
     success: bool = True,
     error_message: str = "",
@@ -177,9 +178,9 @@ def close_execution_pipeline(
     exit_reason: str = "",
     final_response_summary: str = "",
     task_spec: str = "",  # 修复B（2026-08-30 self-fix）：透传任务书——session_end 提取未完成 [ ] 项
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Finalize recording and generate analysis-ready data."""
-    result: Dict[str, Any] = {
+    result: dict[str, Any] = {
         "trajectory_path": "",
         "summary": {},
         "errors": [],
@@ -258,9 +259,9 @@ def close_execution_pipeline(
 
 
 def build_analysis_from_pipeline(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     task_name: str = "",
-) -> Optional[str]:
+) -> str | None:
     """Build an analysis prompt from pipeline results."""
     trajectory_path = pipeline_result.get("trajectory_path", "")
     if not trajectory_path or not Path(trajectory_path).exists():
@@ -308,9 +309,9 @@ def apply_analysis_to_pipeline(
 def apply_evolution_from_analysis(
     analysis: ExecutionAnalysis,
     *,
-    skills_dir: Optional[Path] = None,
+    skills_dir: Path | None = None,
     require_confirmation: bool = False,
-) -> List[EvolutionResult]:
+) -> list[EvolutionResult]:
     """Apply fix/deprecate suggestions after post-close LLM analysis (IQ-EVO-40).
 
     Does not require an active pipeline session — used from the async analysis
@@ -337,11 +338,11 @@ def apply_evolution_from_analysis(
 
 
 async def apply_evolution_from_suggestions_async(
-    suggestions: List[EvolutionSuggestion],
+    suggestions: list[EvolutionSuggestion],
     skills_dir: Path,
     *,
     require_confirmation: bool = False,
-) -> List[EvolutionResult]:
+) -> list[EvolutionResult]:
     """Single pathway: post-analysis suggestions → SKILL.md on disk (E-009)."""
     if not suggestions:
         return []
@@ -350,11 +351,11 @@ async def apply_evolution_from_suggestions_async(
 
 
 def apply_evolution_from_close_result(
-    pipeline_result: Dict[str, Any],
-    skills_dir: Optional[Path] = None,
+    pipeline_result: dict[str, Any],
+    skills_dir: Path | None = None,
     *,
     require_confirmation: bool = False,
-) -> List[EvolutionResult]:
+) -> list[EvolutionResult]:
     """Apply FIX/DERIVED/CAPTURED suggestions collected during a pipeline session."""
     suggestions = pipeline_result.pop("_evolution_suggestion_objs", None)
     if not suggestions:
@@ -375,8 +376,8 @@ def apply_evolution_from_close_result(
 
 
 async def _finish_post_close_evolution_async(
-    pipeline_result: Dict[str, Any],
-    skills_dir: Optional[Path] = None,
+    pipeline_result: dict[str, Any],
+    skills_dir: Path | None = None,
 ) -> None:
     suggestions = pipeline_result.pop("_evolution_suggestion_objs", None)
     if not suggestions:
@@ -402,9 +403,9 @@ async def _finish_post_close_evolution_async(
 
 
 def schedule_post_close_evolution(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
-    skills_dir: Optional[Path] = None,
+    skills_dir: Path | None = None,
 ) -> None:
     """When ``MIMIR_AUTO_EVOLVE=1``, apply pending skill suggestions after close."""
     if os.environ.get("MIMIR_AUTO_EVOLVE", "").strip() not in ("1", "true", "yes"):
@@ -437,11 +438,11 @@ def schedule_post_close_evolution(
 
 
 def maybe_trigger_post_analysis(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     task_name: str = "",
     *,
     min_errors: int = 1,
-) -> Optional[str]:
+) -> str | None:
     """Check if post-task analysis should run, and format the prompt if so."""
     errors = pipeline_result.get("errors", [])
     if not errors or len(errors) < min_errors:
@@ -453,7 +454,7 @@ def maybe_trigger_post_analysis(
 def save_analysis_artifact(
     prompt: str,
     task_name: str = "",
-) -> Optional[str]:
+) -> str | None:
     """Persist an analysis prompt as a JSON artifact for next-session injection."""
     from mimir_constants import get_mimir_home
 

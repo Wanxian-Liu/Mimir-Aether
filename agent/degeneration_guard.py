@@ -46,8 +46,8 @@ class DegenerationSignal(Enum):
 class DegenerationReport:
     """退化检测报告"""
     signal: DegenerationSignal = DegenerationSignal.CLEAN
-    warnings: List[str] = field(default_factory=list)
-    details: Dict[str, Any] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
+    details: dict[str, Any] = field(default_factory=dict)
     timestamp: float = field(default_factory=time.time)
 
     @property
@@ -78,9 +78,9 @@ class DegenerationReport:
 class TurnRecord:
     """单轮工具调用记录"""
     turn_index: int
-    tools_called: List[str] = field(default_factory=list)
-    files_touched: Set[str] = field(default_factory=set)
-    new_concepts: Set[str] = field(default_factory=set)
+    tools_called: list[str] = field(default_factory=list)
+    files_touched: set[str] = field(default_factory=set)
+    new_concepts: set[str] = field(default_factory=set)
     has_new_info: bool = False
     timestamp: float = field(default_factory=time.time)
 
@@ -171,19 +171,19 @@ class DegenerationGuard:
     """
 
     def __init__(self):
-        self.turns: List[TurnRecord] = []
+        self.turns: list[TurnRecord] = []
         self._turn_counter = 0
-        self._external_signals: List[Dict[str, Any]] = []
-        self._last_compression_context: Dict[str, Any] = {}
+        self._external_signals: list[dict[str, Any]] = []
+        self._last_compression_context: dict[str, Any] = {}
         self._config = _load_guard_config()
 
     # ── 记录 ──────────────────────────────────────────────────────────────
 
     def record_turn(
         self,
-        tools: List[str],
-        files_touched: Optional[Set[str]] = None,
-        new_concepts: Optional[Set[str]] = None,
+        tools: list[str],
+        files_touched: set[str] | None = None,
+        new_concepts: set[str] | None = None,
         has_new_info: bool = True,
     ) -> None:
         """记录一轮工具调用"""
@@ -197,7 +197,7 @@ class DegenerationGuard:
         )
         self.turns.append(turn)
 
-    def record_signal(self, signal_name: str, data: Dict[str, Any]) -> None:
+    def record_signal(self, signal_name: str, data: dict[str, Any]) -> None:
         """记录外部信号 (由 recovery_loop / surprise 等模块调用)"""
         self._external_signals.append({
             "signal": signal_name,
@@ -222,7 +222,7 @@ class DegenerationGuard:
 
     # ── 检测 ──────────────────────────────────────────────────────────────
 
-    def detect_loop(self, window: int = None) -> Optional[str]:
+    def detect_loop(self, window: int = None) -> str | None:
         """
         循环检测: 同一工具 ≥3次/5轮 无进展
 
@@ -238,7 +238,7 @@ class DegenerationGuard:
 
         recent = self.turns[-window:]
         # 统计最近 window 轮中每个工具的调用次数
-        tool_counts: Dict[str, int] = {}
+        tool_counts: dict[str, int] = {}
         files_touched_total = set()
 
         for turn in recent:
@@ -258,7 +258,7 @@ class DegenerationGuard:
 
         return None
 
-    def detect_low_information(self, window: int = None) -> Optional[str]:
+    def detect_low_information(self, window: int = None) -> str | None:
         """
         信息密度检测: 最近 window 轮中新信息占比 < info_density_min
 
@@ -287,7 +287,7 @@ class DegenerationGuard:
 
         return None
 
-    def detect_context_quality_drop(self) -> Optional[str]:
+    def detect_context_quality_drop(self) -> str | None:
         """
         上下文质量检测: 压缩后关键信息保留率 < min_retention_rate
 
@@ -311,7 +311,7 @@ class DegenerationGuard:
 
         return None
 
-    def detect_surprise(self, expected: str, actual: str) -> Optional[str]:
+    def detect_surprise(self, expected: str, actual: str) -> str | None:
         """
         Surprise 门控: 区分表面偏差与语义偏差 (VoE 类比)
 
@@ -352,7 +352,7 @@ class DegenerationGuard:
 
         return None
 
-    def detect_recovery_loop(self) -> Optional[str]:
+    def detect_recovery_loop(self) -> str | None:
         """
         恢复循环检测: 检查来自 recovery 的外部信号
 
@@ -382,7 +382,7 @@ class DegenerationGuard:
 
     def run_checks(
         self,
-        expected_vs_actual: Optional[tuple[str, str]] = None,
+        expected_vs_actual: tuple[str, str] | None = None,
     ) -> DegenerationReport:
         """
         运行所有退化检测。
@@ -467,7 +467,7 @@ class DegenerationGuard:
 # 全局实例
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_global_guard: Optional[DegenerationGuard] = None
+_global_guard: DegenerationGuard | None = None
 
 
 def get_guard() -> DegenerationGuard:
