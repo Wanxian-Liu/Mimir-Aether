@@ -311,13 +311,17 @@ class SessionSearchDB:
                 return []
 
             where_clause, term_params = _like_and_clause("m.content", terms)
+            # 2026-12-22 H5-②：老 schema（fts5_search.db 形态）的 sessions 表
+            # 没有 started_at，只有 created_at ⇒ 按实际列名选排序/取值列。
+            _sess_cols = {r[1] for r in conn.execute("PRAGMA table_info(sessions)")}
+            _time_col = "s.started_at" if "started_at" in _sess_cols else "s.created_at"
             cursor = conn.execute(
                 f"""
-                SELECT DISTINCT m.session_id, s.source, s.started_at, s.title
+                SELECT DISTINCT m.session_id, s.source, {_time_col}, s.title
                 FROM messages m
                 JOIN sessions s ON m.session_id = s.session_id
                 WHERE {where_clause}
-                ORDER BY s.started_at DESC
+                ORDER BY {_time_col} DESC
                 LIMIT ?
                 """,
                 (*term_params, session_limit),
@@ -328,12 +332,19 @@ class SessionSearchDB:
                 session_id, source, started_at, title = row
 
                 msg_where, msg_params = _like_and_clause("content", terms)
+                # 2026-12-22 H5-②：老 schema 的 messages 表无 tool_name / timestamp
+                # （有 content_hash / token_count / created_at）⇒ 按实际列名兜底。
+                _msg_cols = {r[1] for r in conn.execute("PRAGMA table_info(messages)")}
+                _tool_col = "tool_name" if "tool_name" in _msg_cols else "NULL"
+                _ts_col = "timestamp" if "timestamp" in _msg_cols else (
+                    "created_at" if "created_at" in _msg_cols else "NULL"
+                )
                 msg_cursor = conn.execute(
                     f"""
-                    SELECT role, content, tool_name, timestamp
+                    SELECT role, content, {_tool_col}, {_ts_col}
                     FROM messages
                     WHERE session_id = ? AND {msg_where}
-                    ORDER BY timestamp
+                    ORDER BY {_ts_col}
                     LIMIT ?
                     """,
                     (session_id, *msg_params, limit),

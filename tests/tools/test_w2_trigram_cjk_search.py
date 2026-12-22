@@ -128,3 +128,61 @@ def test_legacy_schema_detected_and_searchable():
             assert resp.total_matches >= 1
         finally:
             eng.close()
+
+# ---------------------------------------------------------------------------
+# H5-②（2026-12-22）：老 schema 兼容 —— sessions 无 started_at，
+# messages 无 tool_name / timestamp。SessionSearchDB.search 必须按实际列名兜底。
+# ---------------------------------------------------------------------------
+
+def test_session_search_db_legacy_schema_no_started_at(tmp_path):
+    """老 schema（fts5_search.db 形态）不再抛 no such column: s.started_at。"""
+    import sqlite3
+    from tools.session_search_tool import SessionSearchDB
+
+    db = tmp_path / "legacy.db"
+    conn = sqlite3.connect(str(db))
+    conn.executescript(
+        """
+        CREATE TABLE sessions (session_id TEXT PRIMARY KEY, source TEXT, title TEXT,
+          created_at REAL, updated_at REAL, message_count INTEGER,
+          is_archived INTEGER, metadata TEXT);
+        CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT,
+          role TEXT, content TEXT, content_hash TEXT, token_count INTEGER,
+          created_at REAL, metadata TEXT);
+        INSERT INTO sessions VALUES ('s1','cli','t',1700000000,1700000000,1,0,NULL);
+        INSERT INTO messages (session_id,role,content,created_at)
+          VALUES ('s1','user','记忆提纯 测试',1700000000);
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    rows = SessionSearchDB(str(db)).search("记忆提纯", limit=5, session_limit=3)
+    assert len(rows) == 1
+    assert rows[0]["session_id"] == "s1"
+
+
+def test_session_search_db_modern_schema_still_works(tmp_path):
+    """正控：现代 schema（有 started_at / tool_name / timestamp）行为不变。"""
+    import sqlite3
+    from tools.session_search_tool import SessionSearchDB
+
+    db = tmp_path / "modern.db"
+    conn = sqlite3.connect(str(db))
+    conn.executescript(
+        """
+        CREATE TABLE sessions (session_id TEXT PRIMARY KEY, source TEXT,
+          started_at REAL, ended_at REAL, title TEXT, message_count INTEGER);
+        CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT,
+          role TEXT, content TEXT, tool_name TEXT, timestamp REAL, seq INTEGER);
+        INSERT INTO sessions VALUES ('s2','cli',1700000000,1700000000,'t',1);
+        INSERT INTO messages (session_id,role,content,tool_name,timestamp,seq)
+          VALUES ('s2','user','记忆提纯 测试',NULL,1700000000,1);
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    rows = SessionSearchDB(str(db)).search("记忆提纯", limit=5, session_limit=3)
+    assert len(rows) == 1
+    assert rows[0]["session_id"] == "s2"
