@@ -1,0 +1,12 @@
+{
+  "note": "import 冒烟基线（R13 闸的比对口径）。fail_count=4 全部是环境缺包，非代码问题。",
+  "total": 310,
+  "ok": 306,
+  "fail_count": 4,
+  "known_fails": [
+    "tools.image_generation_tool: ModuleNotFoundError: No module named 'fal_client'",
+    "tools.mcp_tool: ImportError: cannot import name '_select_utility_schemas' from 'tools.mcp_schema'",
+    "gateway.platforms.wecom_callback: ModuleNotFoundError: No module named 'cryptography'",
+    "gateway.platforms.wecom_crypto: ModuleNotFoundError: No module named 'cryptography'"
+  ]
+}

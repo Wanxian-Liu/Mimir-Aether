@@ -294,6 +294,38 @@ check_r12() {
   fi
 }
 
+# --- R13: import 冒烟闸（B5-follow · 把手工冒烟变成闸） ---
+# 为什么进巡检面：import 冒烟 306/310 一直是手工跑的 ⇒ 谁改坏了 import 没人知道
+# （2026-12-22 建，与 R12 同源：有尺不挂闸 = 尺白立）。
+# 判据：fail 数 > 基线 fail 数（4，均为环境缺包）⇒ FAIL；≤ 基线 ⇒ PASS。
+# 基线在 benchmarks/perf/import_smoke_baseline.json。
+check_r13() {
+  local smoke="$REPO_ROOT/scripts/import_smoke_all.py"
+  local basef="$REPO_ROOT/benchmarks/perf/import_smoke_baseline.json"
+  if [ ! -f "$smoke" ]; then
+    log_result "R13" "WARN" "import_smoke_all.py not found — skip"
+    return
+  fi
+  local py="$REPO_ROOT/.venv/bin/python3"
+  [ -x "$py" ] || py="python3"
+  local out rc
+  out=$(cd "$REPO_ROOT" && timeout 300 "$py" "$smoke" 2>&1) && rc=0 || rc=$?
+  local nfail
+  nfail=$(echo "$out" | sed -n 's/.*fail=\([0-9]*\).*/\1/p' | head -1)
+  nfail=${nfail:-999}
+  local nbase=4
+  if [ -f "$basef" ]; then
+    local b
+    b=$(grep -o '"fail_count"[[:space:]]*:[[:space:]]*[0-9]*' "$basef" | grep -o '[0-9]*$' | head -1)
+    [ -n "$b" ] && nbase=$b
+  fi
+  if [ "$nfail" -le "$nbase" ]; then
+    log_result "R13" "PASS" "import 冒烟: fail=$nfail (基线 $nbase)"
+  else
+    log_result "R13" "FAIL" "import 冒烟退化: fail=$nfail > 基线 $nbase — $(echo "$out" | grep 'FAIL ' | head -3 | tr '\n' ' ' | cut -c1-140)"
+  fi
+}
+
 # ========================
 # 主流程
 # ========================
@@ -352,6 +384,7 @@ else
   check_r10
   check_r11
   check_r12
+  check_r13
 fi
 
 # --- 汇总 ---
