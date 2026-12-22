@@ -187,7 +187,8 @@ check_r5() {
 check_r6() {
   # R6 通过 tier0 Gate1 体现；这里独立 grep 补充
   local mixin_tests
-  mixin_tests=$(find "$REPO_ROOT/agent" -name 'test_*mixin*.py' -not -path '*__pycache__*' 2>/dev/null | wc -l)
+  # 2026-12-22: 测试文件已迁到 tests/ 下（agent/ 下已无测试）⇒ 判据路径补 tests/agent + tests/gateway
+  mixin_tests=$(find "$REPO_ROOT/tests" -name 'test_*mixin*.py' -not -path '*__pycache__*' 2>/dev/null | wc -l)
   if [ "$mixin_tests" -ge 3 ]; then
     log_result "R6" "PASS" "found $mixin_tests mixin import test files"
   else
