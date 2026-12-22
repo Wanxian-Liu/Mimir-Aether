@@ -68,6 +68,17 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setenv("MIMIR_AETHER_HOME", str(home))
     monkeypatch.setattr(mimir_constants, "get_legacy_repo_config_paths", lambda: [legacy])
     monkeypatch.setattr(mimir_constants, "_LEGACY_CONFIG_WARNED", set())
+    # 2026-12-22: gateway/home_paths._hermes_home 是模块导入时求值的常量，
+    # 环境变量对它无效。session_mixin / agent_mixin 各自 from-import 绑定了一份
+    # 引用 => 三处都要重绑，否则 gateway 侧读到的是真实家目录（无 config.yaml）。
+    # 顺序污染实证：test_history_window_source.py 只改 agent_mixin 那一份，
+    # 导致本文件 test_gateway_reader_agrees_with_agent_reader 两边分叉。
+    import gateway.home_paths as _hp
+    import gateway.session_mixin as _gsm
+    import gateway.agent_mixin as _gam
+    monkeypatch.setattr(_hp, "_hermes_home", home)
+    monkeypatch.setattr(_gsm, "_hermes_home", home)
+    monkeypatch.setattr(_gam, "_hermes_home", home)
     return {"home": home, "legacy": legacy, "mc": mimir_constants}
 
 
