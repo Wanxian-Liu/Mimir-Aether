@@ -50,8 +50,8 @@ class MonitorEvent:
     event_type: str
     severity: float  # 0.0 - 1.0
     description: str
-    metrics: Dict[str, Any] = field(default_factory=dict)
-    context: Dict[str, Any] = field(default_factory=dict)
+    metrics: dict[str, Any] = field(default_factory=dict)
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -62,7 +62,7 @@ class DecisionOutput:
     root_cause: str
     confidence: float
     strategy: str
-    alternatives: List[str] = field(default_factory=list)
+    alternatives: list[str] = field(default_factory=list)
     risk_assessment: float = 0.5
 
 
@@ -75,7 +75,7 @@ class ExecutionOutput:
     action_taken: str
     effectiveness_score: float
     verification_passed: bool
-    feedback_data: Dict[str, Any] = field(default_factory=dict)
+    feedback_data: dict[str, Any] = field(default_factory=dict)
 
 
 class MonitorRing:
@@ -94,8 +94,8 @@ class MonitorRing:
     
     def __init__(
         self,
-        metrics_collector: Optional[Callable] = None,
-        anomaly_detector: Optional[Callable] = None,
+        metrics_collector: Callable | None = None,
+        anomaly_detector: Callable | None = None,
         check_interval: float = 5.0
     ):
         self.metrics_collector = metrics_collector
@@ -104,7 +104,7 @@ class MonitorRing:
         
         # 监控状态
         self._last_check_time: float = 0
-        self._anomaly_history: List[MonitorEvent] = []
+        self._anomaly_history: list[MonitorEvent] = []
         self._max_history = 100
         
         # 阈值配置
@@ -117,13 +117,13 @@ class MonitorRing:
         }
         
         # 监控回调
-        self._observers: List[Callable] = []
+        self._observers: list[Callable] = []
     
     def set_threshold(self, metric: str, threshold: float) -> None:
         """设置监控阈值"""
         self._thresholds[metric] = threshold
     
-    async def observe(self) -> Dict[str, Any]:
+    async def observe(self) -> dict[str, Any]:
         """
         观察当前系统状态
         
@@ -148,7 +148,7 @@ class MonitorRing:
             "timestamp": time.time()
         }
     
-    async def detect_anomalies(self, metrics: Dict[str, Any]) -> List[MonitorEvent]:
+    async def detect_anomalies(self, metrics: dict[str, Any]) -> list[MonitorEvent]:
         """
         检测异常
         
@@ -220,7 +220,7 @@ class MonitorRing:
         """注册监控观察者"""
         self._observers.append(callback)
     
-    async def notify_observers(self, events: List[MonitorEvent]) -> None:
+    async def notify_observers(self, events: list[MonitorEvent]) -> None:
         """通知观察者新事件"""
         for observer in self._observers:
             try:
@@ -231,11 +231,11 @@ class MonitorRing:
             except Exception as e:
                 logger.warning(f"Observer notification failed: {e}")
     
-    def get_anomaly_history(self, limit: int = 20) -> List[MonitorEvent]:
+    def get_anomaly_history(self, limit: int = 20) -> list[MonitorEvent]:
         """获取异常历史"""
         return self._anomaly_history[-limit:]
     
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         """获取监控状态"""
         return {
             "last_check": self._last_check_time,
@@ -261,8 +261,8 @@ class DecisionRing:
     
     def __init__(
         self,
-        root_cause_analyzer: Optional[Callable] = None,
-        strategy_generator: Optional[Callable] = None
+        root_cause_analyzer: Callable | None = None,
+        strategy_generator: Callable | None = None
     ):
         self.root_cause_analyzer = root_cause_analyzer
         self.strategy_generator = strategy_generator
@@ -312,13 +312,13 @@ class DecisionRing:
         }
         
         # 决策历史
-        self._decision_history: List[DecisionOutput] = []
+        self._decision_history: list[DecisionOutput] = []
         self._max_history = 100
     
     async def analyze_root_cause(
         self, 
-        events: List[MonitorEvent]
-    ) -> Dict[str, Any]:
+        events: list[MonitorEvent]
+    ) -> dict[str, Any]:
         """
         分析根因
         
@@ -383,8 +383,8 @@ class DecisionRing:
     
     async def generate_strategies(
         self,
-        root_cause_analysis: Dict[str, Any]
-    ) -> List[Dict[str, Any]]:
+        root_cause_analysis: dict[str, Any]
+    ) -> list[dict[str, Any]]:
         """
         生成修复策略候选列表
         
@@ -429,8 +429,8 @@ class DecisionRing:
     
     async def select_best_strategy(
         self,
-        strategies: List[Dict[str, Any]],
-        constraints: Optional[Dict[str, Any]] = None
+        strategies: list[dict[str, Any]],
+        constraints: dict[str, Any] | None = None
     ) -> DecisionOutput:
         """
         选择最优策略
@@ -485,7 +485,7 @@ class DecisionRing:
         
         return decision
     
-    def get_decision_history(self, limit: int = 20) -> List[DecisionOutput]:
+    def get_decision_history(self, limit: int = 20) -> list[DecisionOutput]:
         """获取决策历史"""
         return self._decision_history[-limit:]
 
@@ -506,9 +506,9 @@ class ExecutionRing:
     
     def __init__(
         self,
-        action_executor: Optional[Callable] = None,
-        result_verifier: Optional[Callable] = None,
-        sandbox_executor: Optional[Callable] = None
+        action_executor: Callable | None = None,
+        result_verifier: Callable | None = None,
+        sandbox_executor: Callable | None = None
     ):
         self.action_executor = action_executor
         self.result_verifier = result_verifier
@@ -537,13 +537,13 @@ class ExecutionRing:
         }
         
         # 执行历史
-        self._execution_history: List[ExecutionOutput] = []
+        self._execution_history: list[ExecutionOutput] = []
         self._max_history = 100
     
     async def execute(
         self,
         decision: DecisionOutput,
-        context: Dict[str, Any]
+        context: dict[str, Any]
     ) -> ExecutionOutput:
         """
         执行修复
@@ -613,7 +613,7 @@ class ExecutionRing:
     async def verify(
         self,
         execution: ExecutionOutput,
-        original_context: Dict[str, Any]
+        original_context: dict[str, Any]
     ) -> bool:
         """
         验证执行效果
@@ -652,7 +652,7 @@ class ExecutionRing:
     
     # ========== 各策略执行器实现 ==========
     
-    async def _exec_clear_buffer(self, context: Dict) -> Dict:
+    async def _exec_clear_buffer(self, context: dict) -> dict:
         """清理缓冲区"""
         return {
             "status": "success",
@@ -661,7 +661,7 @@ class ExecutionRing:
             "details": "Buffer cleared"
         }
     
-    async def _exec_compact_memory(self, context: Dict) -> Dict:
+    async def _exec_compact_memory(self, context: dict) -> dict:
         """压缩内存"""
         return {
             "status": "success",
@@ -670,7 +670,7 @@ class ExecutionRing:
             "details": "Memory compacted"
         }
     
-    async def _exec_gc_collect(self, context: Dict) -> Dict:
+    async def _exec_gc_collect(self, context: dict) -> dict:
         """垃圾回收"""
         return {
             "status": "success",
@@ -679,7 +679,7 @@ class ExecutionRing:
             "details": "GC executed"
         }
     
-    async def _exec_truncate_context(self, context: Dict) -> Dict:
+    async def _exec_truncate_context(self, context: dict) -> dict:
         """截断上下文"""
         return {
             "status": "success",
@@ -688,7 +688,7 @@ class ExecutionRing:
             "details": "Context truncated"
         }
     
-    async def _exec_compress_history(self, context: Dict) -> Dict:
+    async def _exec_compress_history(self, context: dict) -> dict:
         """压缩历史"""
         return {
             "status": "success",
@@ -697,7 +697,7 @@ class ExecutionRing:
             "details": "History compressed"
         }
     
-    async def _exec_summarize(self, context: Dict) -> Dict:
+    async def _exec_summarize(self, context: dict) -> dict:
         """摘要"""
         return {
             "status": "success",
@@ -706,7 +706,7 @@ class ExecutionRing:
             "details": "Context summarized"
         }
     
-    async def _exec_add_uncertainty_marker(self, context: Dict) -> Dict:
+    async def _exec_add_uncertainty_marker(self, context: dict) -> dict:
         """添加不确定性标记"""
         return {
             "status": "success",
@@ -715,7 +715,7 @@ class ExecutionRing:
             "details": "Uncertainty marker added"
         }
     
-    async def _exec_enable_verification(self, context: Dict) -> Dict:
+    async def _exec_enable_verification(self, context: dict) -> dict:
         """启用验证"""
         return {
             "status": "success",
@@ -724,7 +724,7 @@ class ExecutionRing:
             "details": "Verification enabled"
         }
     
-    async def _exec_cross_check(self, context: Dict) -> Dict:
+    async def _exec_cross_check(self, context: dict) -> dict:
         """交叉检查"""
         return {
             "status": "success",
@@ -733,7 +733,7 @@ class ExecutionRing:
             "details": "Cross-check completed"
         }
     
-    async def _exec_flag_content(self, context: Dict) -> Dict:
+    async def _exec_flag_content(self, context: dict) -> dict:
         """标记内容"""
         return {
             "status": "success",
@@ -742,7 +742,7 @@ class ExecutionRing:
             "details": "Content flagged"
         }
     
-    async def _exec_restore_backup(self, context: Dict) -> Dict:
+    async def _exec_restore_backup(self, context: dict) -> dict:
         """恢复备份"""
         return {
             "status": "success",
@@ -751,7 +751,7 @@ class ExecutionRing:
             "details": "Backup restored"
         }
     
-    async def _exec_recompress(self, context: Dict) -> Dict:
+    async def _exec_recompress(self, context: dict) -> dict:
         """重新压缩"""
         return {
             "status": "success",
@@ -760,7 +760,7 @@ class ExecutionRing:
             "details": "Recompression completed"
         }
     
-    async def _exec_expand_search(self, context: Dict) -> Dict:
+    async def _exec_expand_search(self, context: dict) -> dict:
         """扩大搜索"""
         return {
             "status": "success",
@@ -769,7 +769,7 @@ class ExecutionRing:
             "details": "Search expanded"
         }
     
-    async def _exec_relax_constraints(self, context: Dict) -> Dict:
+    async def _exec_relax_constraints(self, context: dict) -> dict:
         """放宽约束"""
         return {
             "status": "success",
@@ -778,7 +778,7 @@ class ExecutionRing:
             "details": "Constraints relaxed"
         }
     
-    async def _exec_use_fallback(self, context: Dict) -> Dict:
+    async def _exec_use_fallback(self, context: dict) -> dict:
         """使用备选"""
         return {
             "status": "success",
@@ -787,7 +787,7 @@ class ExecutionRing:
             "details": "Fallback used"
         }
     
-    async def _exec_optimize_query(self, context: Dict) -> Dict:
+    async def _exec_optimize_query(self, context: dict) -> dict:
         """优化查询"""
         return {
             "status": "success",
@@ -796,7 +796,7 @@ class ExecutionRing:
             "details": "Query optimized"
         }
     
-    async def _exec_cache_result(self, context: Dict) -> Dict:
+    async def _exec_cache_result(self, context: dict) -> dict:
         """缓存结果"""
         return {
             "status": "success",
@@ -805,7 +805,7 @@ class ExecutionRing:
             "details": "Result cached"
         }
     
-    async def _exec_parallel_execute(self, context: Dict) -> Dict:
+    async def _exec_parallel_execute(self, context: dict) -> dict:
         """并行执行"""
         return {
             "status": "success",
@@ -814,7 +814,7 @@ class ExecutionRing:
             "details": "Parallel execution completed"
         }
     
-    async def _exec_default(self, context: Dict) -> Dict:
+    async def _exec_default(self, context: dict) -> dict:
         """默认执行"""
         return {
             "status": "success",
@@ -823,7 +823,7 @@ class ExecutionRing:
             "details": "Default execution"
         }
     
-    def get_execution_history(self, limit: int = 20) -> List[ExecutionOutput]:
+    def get_execution_history(self, limit: int = 20) -> list[ExecutionOutput]:
         """获取执行历史"""
         return self._execution_history[-limit:]
 
@@ -847,9 +847,9 @@ class ThreeRingClosedLoop:
     
     def __init__(
         self,
-        monitor_ring: Optional[MonitorRing] = None,
-        decision_ring: Optional[DecisionRing] = None,
-        execution_ring: Optional[ExecutionRing] = None
+        monitor_ring: MonitorRing | None = None,
+        decision_ring: DecisionRing | None = None,
+        execution_ring: ExecutionRing | None = None
     ):
         self.monitor = monitor_ring or MonitorRing()
         self.decision = decision_ring or DecisionRing()
@@ -861,13 +861,13 @@ class ThreeRingClosedLoop:
         self._last_cycle_time: float = 0
         
         # 回调
-        self._on_cycle_complete: Optional[Callable] = None
-        self._on_escalation: Optional[Callable] = None
+        self._on_cycle_complete: Callable | None = None
+        self._on_escalation: Callable | None = None
     
     async def run_cycle(
         self,
-        context: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
+        context: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         执行一个完整的闭环周期
         
@@ -990,7 +990,7 @@ class ThreeRingClosedLoop:
         """设置升级回调"""
         self._on_escalation = callback
     
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         """获取闭环状态"""
         return {
             "status": self._status.value,
@@ -1004,9 +1004,9 @@ class ThreeRingClosedLoop:
 
     async def run(
         self,
-        context: Optional[Dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
         max_iterations: int = 1
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         三环闭环最小入口 (M1)
         
@@ -1054,7 +1054,7 @@ class ThreeRingClosedLoop:
     async def run_continuous(
         self,
         interval: float = 60.0,
-        max_cycles: Optional[int] = None
+        max_cycles: int | None = None
     ) -> None:
         """
         持续运行闭环

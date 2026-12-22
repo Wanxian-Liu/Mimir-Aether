@@ -116,7 +116,7 @@ MimirAether自我进化新进展 - 工具调用优化与错误恢复机制
             print(f"基因信号: {capsule.gene_signals}")
             print(f"Taxonomy标签: {capsule.taxonomy_tags}")
             
-            print(f"\n--- 胶囊内容预览 ---")
+            print("\n--- 胶囊内容预览 ---")
             print(capsule.content[:500] if capsule.content else "无内容")
             print("...")
         

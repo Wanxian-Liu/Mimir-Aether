@@ -63,8 +63,8 @@ class GatewayStreamConsumer:
         self,
         adapter: Any,
         chat_id: str,
-        config: Optional[StreamConsumerConfig] = None,
-        metadata: Optional[dict] = None,
+        config: StreamConsumerConfig | None = None,
+        metadata: dict | None = None,
     ):
         self.adapter = adapter
         self.chat_id = chat_id
@@ -72,7 +72,7 @@ class GatewayStreamConsumer:
         self.metadata = metadata
         self._queue: queue.Queue = queue.Queue()
         self._accumulated = ""
-        self._message_id: Optional[str] = None
+        self._message_id: str | None = None
         self._already_sent = False
         self._edit_supported = True
         self._last_edit_time = 0.0
@@ -329,7 +329,7 @@ class GatewayStreamConsumer:
         cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)
         return cleaned.rstrip()
 
-    async def _send_new_chunk(self, text: str, reply_to_id: Optional[str]) -> Optional[str]:
+    async def _send_new_chunk(self, text: str, reply_to_id: str | None) -> str | None:
         text = self._clean_for_display(text)
         if not text.strip():
             return reply_to_id
@@ -394,7 +394,7 @@ class GatewayStreamConsumer:
         safe_limit = max(500, raw_limit - 100)
         chunks = self._split_text_chunks(continuation, safe_limit)
 
-        last_message_id: Optional[str] = None
+        last_message_id: str | None = None
         last_successful_chunk = ""
         sent_any_chunk = False
         for chunk in chunks:

@@ -14,7 +14,7 @@ class MockMessage:
     def __init__(
         self,
         content: str = "",
-        tool_calls: List[dict] | None = None,
+        tool_calls: list[dict] | None = None,
         reasoning_content: str | None = None,
     ) -> None:
         self.content = content
@@ -23,5 +23,5 @@ class MockMessage:
 
 
 class MockResponse:
-    def __init__(self, choices: List[MockChoice]) -> None:
+    def __init__(self, choices: list[MockChoice]) -> None:
         self.choices = choices

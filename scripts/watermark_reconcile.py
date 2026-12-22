@@ -34,7 +34,7 @@ except Exception:  # pragma: no cover - 回退：同口径本地复刻
     _prod_digest = None
 
 
-def _fallback_digest(messages: List[Dict[str, Any]], upto: Optional[int] = None) -> str:
+def _fallback_digest(messages: list[dict[str, Any]], upto: int | None = None) -> str:
     h = hashlib.sha256()
     seq = messages if upto is None else list(messages)[:upto]
     for m in seq:
@@ -47,7 +47,7 @@ def _fallback_digest(messages: List[Dict[str, Any]], upto: Optional[int] = None)
     return h.hexdigest()[:32]
 
 
-def digest_of(messages: List[Dict[str, Any]], upto: Optional[int] = None) -> str:
+def digest_of(messages: list[dict[str, Any]], upto: int | None = None) -> str:
     if _prod_digest is not None:
         return _prod_digest(messages, upto)
     return _fallback_digest(messages, upto)
@@ -80,7 +80,7 @@ def _sessions_dir() -> Path:
 DEFAULT_WM = _default_wm()
 
 
-def load_real_messages(session_id: str, sessions_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
+def load_real_messages(session_id: str, sessions_dir: Path | None = None) -> list[dict[str, Any]]:
     """读**真实**会话 transcript（*.jsonl）——判据必须打在生产输入上。
 
     ⚠️ 反例（本席 2026-10-13 实测踩到）：用「合成消息」重算 digest ⇒ 5/5 全 mismatch，
@@ -90,7 +90,7 @@ def load_real_messages(session_id: str, sessions_dir: Optional[Path] = None) -> 
     p = d / f"{session_id}.jsonl"
     if not p.exists():
         return []
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for line in p.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
@@ -102,7 +102,7 @@ def load_real_messages(session_id: str, sessions_dir: Optional[Path] = None) -> 
     return out
 
 
-def load_wm(path: Path) -> Dict[str, Any]:
+def load_wm(path: Path) -> dict[str, Any]:
     with path.open(encoding="utf-8") as fh:
         data = json.load(fh)
     return data if isinstance(data, dict) else {}
@@ -111,7 +111,7 @@ def load_wm(path: Path) -> Dict[str, Any]:
 GLOBAL_KEYS = ("n", "digest", "ts")
 
 
-def session_records(wm: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+def session_records(wm: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """会话级记录——剔除全局三键 n/digest/ts 与非 dict 值。
 
     为什么必须过滤：`scan()`/`sid` 选择都做 `rec.get()`，全局键是标量，
@@ -120,10 +120,10 @@ def session_records(wm: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     return {k: v for k, v in wm.items() if k not in GLOBAL_KEYS and isinstance(v, dict)}
 
 
-def assert_global(wm: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+def assert_global(wm: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """落盘判据：全局三键 n/digest/ts 齐 ∧ 类型正确 ⇒ rc=0；否则 rc=1。"""
     missing = [k for k in GLOBAL_KEYS if k not in wm]
-    bad: List[str] = []
+    bad: list[str] = []
     if "n" in wm and not isinstance(wm["n"], int):
         bad.append("n:not-int")
     if "digest" in wm and not (isinstance(wm["digest"], str) and len(wm["digest"]) == 32):
@@ -141,7 +141,7 @@ def assert_global(wm: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
     }
 
 
-def prefix_len(rec: Dict[str, Any], messages: List[Dict[str, Any]]) -> int:
+def prefix_len(rec: dict[str, Any], messages: list[dict[str, Any]]) -> int:
     """与 tools/session_search_indexer.watermark_prefix_len 同语义（只读复刻）。
 
     0 = 前缀变了/未知 ⇒ 索引器会**全量重跑**；>0 = 可复用的增量前缀条数。
@@ -154,9 +154,9 @@ def prefix_len(rec: Dict[str, Any], messages: List[Dict[str, Any]]) -> int:
     return n
 
 
-def scan(wm: Dict[str, Any], sessions_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
+def scan(wm: dict[str, Any], sessions_dir: Path | None = None) -> list[dict[str, Any]]:
     """逐会话取真实 transcript ⇒ 复算 digest + prefix_len（**只读**）。"""
-    rows: List[Dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
     for sid in sorted(session_records(wm)):
         rec = wm.get(sid) or {}
         n = int(rec.get("n") or 0)
@@ -180,7 +180,7 @@ def scan(wm: Dict[str, Any], sessions_dir: Optional[Path] = None) -> List[Dict[s
     return rows
 
 
-def criterion_incremental(wm: Dict[str, Any], sessions_dir: Optional[Path] = None) -> Tuple[int, Dict[str, Any]]:
+def criterion_incremental(wm: dict[str, Any], sessions_dir: Path | None = None) -> tuple[int, dict[str, Any]]:
     """正控：同输入重跑 ⇒ `n` 不变 ∧ `digest` 不变（前缀仍可复用）⇒ rc=0。
 
     分母：`scanned` = 真正取到 transcript 的会话数；`scanned == 0` ⇒ rc=2（不可判定，**禁当绿**）。
@@ -193,7 +193,7 @@ def criterion_incremental(wm: Dict[str, Any], sessions_dir: Optional[Path] = Non
     return (1 if bad else 0), {"scanned": scanned, "rows": rows, "mismatch": len(bad)}
 
 
-def compare_runs(before: Dict[str, Any], after: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+def compare_runs(before: dict[str, Any], after: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """「同输入重跑」的判据核：`n` 不变 ∧ `digest` 不变 ⇒ PASS；任一变动 ⇒ FAIL。"""
     n_same = int(before.get("n") or 0) == int(after.get("n") or 0)
     d_same = before.get("digest") == after.get("digest")
@@ -204,7 +204,7 @@ def compare_runs(before: Dict[str, Any], after: Dict[str, Any]) -> Tuple[int, Di
     }
 
 
-def neg_control_growth(wm: Dict[str, Any], sid: str, sessions_dir: Optional[Path] = None) -> Tuple[int, Dict[str, Any]]:
+def neg_control_growth(wm: dict[str, Any], sid: str, sessions_dir: Path | None = None) -> tuple[int, dict[str, Any]]:
     """负控①：同输入重跑时 `n` **增长**（喂入新内容）⇒ 判据必须报 FAIL。
 
     注入方式 = 只改记录里的 `n`（输入消息**逐字不动**）⇒ 模拟「同输入被重复计入」的增量失效。
@@ -226,7 +226,7 @@ def neg_control_growth(wm: Dict[str, Any], sid: str, sessions_dir: Optional[Path
     }
 
 
-def neg_control_missing_digest(wm: Dict[str, Any], sid: str, sessions_dir: Optional[Path] = None) -> Tuple[int, Dict[str, Any]]:
+def neg_control_missing_digest(wm: dict[str, Any], sid: str, sessions_dir: Path | None = None) -> tuple[int, dict[str, Any]]:
     """负控②：删 `digest` 键 ⇒ 必须**全量重跑**（`prefix_len == 0`）；仍走增量 ⇒ FAIL。"""
     rec = dict(wm.get(sid) or {})
     n = int(rec.get("n") or 0)
@@ -250,8 +250,8 @@ SIMILARITY_KEYS = ("avg_top1_similarity", "top1_similarity", "avg_top1_sim", "to
 DRIFT_DROP_THRESHOLD = 0.05  # 相对下降 >5% ⇒ 报警（角色卡 L450）
 
 
-def drift_report(history: Optional[Path] = None, window_days: int = 7,
-                 threshold: float = DRIFT_DROP_THRESHOLD) -> Tuple[int, Dict[str, Any]]:
+def drift_report(history: Path | None = None, window_days: int = 7,
+                 threshold: float = DRIFT_DROP_THRESHOLD) -> tuple[int, dict[str, Any]]:
     """漂移闸（角色卡 L450）：周报比平均 top-1 相似度，下降超阈 ⇒ 报警。
 
     **复用既有报告面** `data/p0_index_health_history.jsonl`（零新建机制/零新建文件）。
@@ -260,7 +260,7 @@ def drift_report(history: Optional[Path] = None, window_days: int = 7,
     p = history or HISTORY_DEFAULT
     if not p.exists():
         return 2, {"reason": f"history 面缺失: {p}"}
-    recs: List[Dict[str, Any]] = []
+    recs: list[dict[str, Any]] = []
     for line in p.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
@@ -279,7 +279,7 @@ def drift_report(history: Optional[Path] = None, window_days: int = 7,
             "available_axes": sorted({k for r in recs for k in r}),
         }
 
-    def _val(r: Dict[str, Any]) -> float:
+    def _val(r: dict[str, Any]) -> float:
         for k in SIMILARITY_KEYS:
             if k in r:
                 return float(r[k])
@@ -300,7 +300,7 @@ def drift_report(history: Optional[Path] = None, window_days: int = 7,
     }
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="S3′ 水位线判据对账（只读 · 复用生产 digest 口径）")
     ap.add_argument("--wm", default=str(DEFAULT_WM), help="水位线文件（负控请指向副本）")
     ap.add_argument("--session", default=None, help="指定会话键（默认全部）")

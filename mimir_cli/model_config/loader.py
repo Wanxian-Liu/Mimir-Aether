@@ -20,13 +20,13 @@ class ConfigLoader:
     
     ENV_PREFIX = "MEMORY_HALL_"
     
-    def __init__(self, config_path: Optional[str] = None):
+    def __init__(self, config_path: str | None = None):
         if config_path is None:
             config_path = Path(__file__).parent / "config.yaml"
         self.config_path = Path(config_path)
-        self._config: Optional[Dict[str, Any]] = None
+        self._config: dict[str, Any] | None = None
     
-    def load(self) -> Dict[str, Any]:
+    def load(self) -> dict[str, Any]:
         """加载配置（带缓存）"""
         if self._config is None:
             self._config = self._load_yaml()
@@ -34,7 +34,7 @@ class ConfigLoader:
             self._resolve_paths()
         return self._config
     
-    def _load_yaml(self) -> Dict[str, Any]:
+    def _load_yaml(self) -> dict[str, Any]:
         """从YAML文件加载配置"""
         if not self.config_path.exists():
             raise FileNotFoundError(f"配置文件不存在: {self.config_path}")
@@ -101,7 +101,7 @@ class ConfigLoader:
         
         return parts
     
-    def _set_nested(self, config: Dict, path: list, value: Any):
+    def _set_nested(self, config: dict, path: list, value: Any):
         """设置嵌套值"""
         current = config
         for key in path[:-1]:
@@ -173,16 +173,16 @@ class ConfigLoader:
 
 
 # 单例模式
-_instance: Optional[ConfigLoader] = None
+_instance: ConfigLoader | None = None
 
-def get_loader(config_path: Optional[str] = None) -> ConfigLoader:
+def get_loader(config_path: str | None = None) -> ConfigLoader:
     """获取配置加载器单例"""
     global _instance
     if _instance is None or config_path is not None:
         _instance = ConfigLoader(config_path)
     return _instance
 
-def load_config() -> Dict[str, Any]:
+def load_config() -> dict[str, Any]:
     """加载配置（快捷函数）"""
     return get_loader().load()
 

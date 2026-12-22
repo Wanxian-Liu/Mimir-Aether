@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import pytest
+from datetime import UTC
 
 
 @pytest.fixture(autouse=True)
@@ -63,7 +64,7 @@ def test_case3_reused_id_across_different_day_dirs(_isolated_home):
     from agent import execution_recorder as er
 
     root = er._get_trajectory_dir()
-    other_day = (datetime.now(timezone.utc) - timedelta(days=3)).strftime("%Y-%m-%d")
+    other_day = (datetime.now(UTC) - timedelta(days=3)).strftime("%Y-%m-%d")
     d = root / other_day
     d.mkdir(parents=True, exist_ok=True)
     (d / "cross-day.jsonl").write_text("{}\n", encoding="utf-8")  # 前几天的同名轨迹

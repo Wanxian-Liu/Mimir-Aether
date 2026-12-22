@@ -101,7 +101,7 @@ def main():
     lines = ["# O2 工单 · 候选双链清单（2026-09-12 · 自动抽）", ""]
     lines.append(f"**总候选数**: {len(candidates)}")
     lines.append(f"**总源卡数**: {len(files)}")
-    lines.append(f"**生成方式**: `python3 scripts/o2-extract-candidates.py`")
+    lines.append("**生成方式**: `python3 scripts/o2-extract-candidates.py`")
     lines.append("")
     lines.append("> 候选 = 在源卡 content 中匹配到目标卡短名/别名。下一步人工校语义方向（mentor_of / student_of / author_of 等）。")
     lines.append("")

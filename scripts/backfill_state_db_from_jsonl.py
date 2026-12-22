@@ -41,15 +41,15 @@ def _parse_ts(raw: Any, session_id: str) -> float:
         return time.time()
 
 
-def _session_source(meta: Dict[str, Any], default: str = "jsonl_backfill") -> str:
+def _session_source(meta: dict[str, Any], default: str = "jsonl_backfill") -> str:
     platform = meta.get("platform") or meta.get("source")
     if isinstance(platform, str) and platform.strip():
         return platform.strip().lower()
     return default
 
 
-def _load_jsonl(path: Path) -> List[Dict[str, Any]]:
-    rows: List[Dict[str, Any]] = []
+def _load_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         if not line:
@@ -64,10 +64,10 @@ def _load_jsonl(path: Path) -> List[Dict[str, Any]]:
 def backfill_session(
     db: Any,
     session_id: str,
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     *,
     dry_run: bool,
-) -> Dict[str, int]:
+) -> dict[str, int]:
     stats = {"messages_appended": 0, "messages_skipped": 0, "sessions_created": 0}
     if not messages:
         return stats
@@ -131,10 +131,10 @@ def backfill_session(
 def run_backfill(
     *,
     sessions_dir: Path,
-    db_path: Optional[Path],
-    limit: Optional[int],
+    db_path: Path | None,
+    limit: int | None,
     dry_run: bool,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     from mimir_state import SessionDB
 
     sessions_dir = sessions_dir.expanduser()

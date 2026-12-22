@@ -10,7 +10,7 @@ import shlex
 import sys
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from threading import RLock
 from typing import Any, Dict, List, Optional, Tuple
@@ -150,7 +150,7 @@ def _atomic_write_json(path: Path, text: str) -> None:
         raise
 
 
-def _quarantine_corrupt(path: Path) -> Optional[Path]:
+def _quarantine_corrupt(path: Path) -> Path | None:
     """损坏件隔离改名 ``.corrupt-<ts>``（留盘可恢复，绝不就地清零）。"""
     ts = now().strftime("%Y%m%dT%H%M%S%f")
     target = path.with_name(f"{path.name}.corrupt-{ts}")
@@ -162,7 +162,7 @@ def _quarantine_corrupt(path: Path) -> Optional[Path]:
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def ensure_dirs() -> None:
@@ -170,7 +170,7 @@ def ensure_dirs() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def load_jobs() -> List[Dict[str, Any]]:
+def load_jobs() -> list[dict[str, Any]]:
     """读取任务表（写窗口内读 ⇒ 与写者一致的全量快照）。
 
     - JSONDecodeError / UnicodeDecodeError ⇒ 损坏件先改名 ``.corrupt-<ts>``
@@ -198,7 +198,7 @@ def load_jobs() -> List[Dict[str, Any]]:
         return []
 
 
-def save_jobs(jobs: List[Dict[str, Any]]) -> None:
+def save_jobs(jobs: list[dict[str, Any]]) -> None:
     """全量回写任务表（原子替换；调用方 RMW 须整体持 ``write_window``）。"""
     with write_window():
         ensure_dirs()
@@ -226,7 +226,7 @@ SHELL_SUFFIXES = (".sh", ".bash")
 #: suffix -> interpreter prefix.  Evaluated at import: `sys.executable` is the
 #: gateway's own interpreter (the project venv), which is what repo scripts
 #: need -- a bare `python3` may lack project deps.
-_SUFFIX_INTERPRETERS: Dict[str, List[str]] = {
+_SUFFIX_INTERPRETERS: dict[str, list[str]] = {
     ".sh": ["/bin/bash"],
     ".bash": ["/bin/bash"],
     ".py": [sys.executable or "python3"],
@@ -234,7 +234,7 @@ _SUFFIX_INTERPRETERS: Dict[str, List[str]] = {
 }
 
 
-def resolve_script_argv(script_path: Any) -> Tuple[Optional[List[str]], Optional[str]]:
+def resolve_script_argv(script_path: Any) -> tuple[list[str] | None, str | None]:
     """Return ``(argv, None)`` or ``(None, reason)`` for a cron script path.
 
     ``argv`` is the full command line (interpreter + script) to exec directly,
@@ -273,7 +273,7 @@ def _allowed_suffixes() -> str:
     return ", ".join(sorted(_SUFFIX_INTERPRETERS, key=len))
 
 
-def validate_script_config(script_rel: str) -> Optional[str]:
+def validate_script_config(script_rel: str) -> str | None:
     """Q24: reject an unrunnable ``script`` config at creation time.
 
     Static check only (no filesystem access, no path-root assumptions) -- path
@@ -289,19 +289,19 @@ def validate_script_config(script_rel: str) -> Optional[str]:
     )
 
 
-def _job_match(job: Dict[str, Any], job_id: str) -> bool:
+def _job_match(job: dict[str, Any], job_id: str) -> bool:
     jid = str(job.get("id", ""))
     return jid == job_id or jid.startswith(job_id)
 
 
-def get_job(job_id: str) -> Optional[Dict[str, Any]]:
+def get_job(job_id: str) -> dict[str, Any] | None:
     for job in load_jobs():
         if _job_match(job, job_id):
             return job
     return None
 
 
-def list_jobs(include_disabled: bool = True) -> List[Dict[str, Any]]:
+def list_jobs(include_disabled: bool = True) -> list[dict[str, Any]]:
     jobs = load_jobs()
     if include_disabled:
         return list(jobs)
@@ -318,13 +318,13 @@ def remove_job(job_id: str) -> bool:
         return True
 
 
-def update_job(job_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def update_job(job_id: str, updates: dict[str, Any]) -> dict[str, Any] | None:
     with write_window():  # RMW 整体持窗（T91/B3-R1：防并发丢更新）
         jobs = load_jobs()
         for i, job in enumerate(jobs):
             if not _job_match(job, job_id):
                 continue
-            merged: Dict[str, Any] = dict(job)
+            merged: dict[str, Any] = dict(job)
             schedule_touched = False
             for k, v in updates.items():
                 if k == "repeat.completed":
@@ -346,7 +346,7 @@ def update_job(job_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]
         return None
 
 
-def parse_schedule(schedule: str) -> Dict[str, Any]:
+def parse_schedule(schedule: str) -> dict[str, Any]:
     s = (schedule or "").strip()
     if not s:
         raise ValueError("empty schedule")
@@ -355,7 +355,7 @@ def parse_schedule(schedule: str) -> Dict[str, Any]:
         if re.match(r"^\d{4}-\d{2}-\d{2}T", s):
             dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=UTC)
             return {"type": "once", "value": dt.isoformat(), "display": s}
     except ValueError:
         pass
@@ -383,13 +383,13 @@ def parse_schedule(schedule: str) -> Dict[str, Any]:
     raise ValueError(f"unrecognized schedule: {schedule!r}")
 
 
-def compute_next_run(schedule: Dict[str, Any], after_iso: Optional[str] = None) -> Optional[str]:
+def compute_next_run(schedule: dict[str, Any], after_iso: str | None = None) -> str | None:
     base = now()
     if after_iso:
         try:
             base = datetime.fromisoformat(after_iso.replace("Z", "+00:00"))
             if base.tzinfo is None:
-                base = base.replace(tzinfo=timezone.utc)
+                base = base.replace(tzinfo=UTC)
         except (ValueError, TypeError):
             base = now()
 
@@ -401,7 +401,7 @@ def compute_next_run(schedule: Dict[str, Any], after_iso: Optional[str] = None) 
         try:
             dt = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=UTC)
         except (ValueError, TypeError):
             return None
         return dt.isoformat() if dt > base else None
@@ -431,7 +431,7 @@ def compute_next_run(schedule: Dict[str, Any], after_iso: Optional[str] = None) 
         it = croniter(str(expr), base)
         nxt = it.get_next(datetime)
         if nxt.tzinfo is None:
-            nxt = nxt.replace(tzinfo=timezone.utc)
+            nxt = nxt.replace(tzinfo=UTC)
         return nxt.isoformat()
 
     return None
@@ -440,26 +440,26 @@ def compute_next_run(schedule: Dict[str, Any], after_iso: Optional[str] = None) 
 def create_job(
     prompt: str = "",
     schedule: str = "",
-    name: Optional[str] = None,
-    repeat: Optional[int] = None,
-    deliver: Optional[str] = None,
-    origin: Optional[Dict[str, Any]] = None,
-    skills: Optional[List[str]] = None,
-    model: Optional[str] = None,
-    provider: Optional[str] = None,
-    base_url: Optional[str] = None,
-    script: Optional[str] = None,
-) -> Dict[str, Any]:
+    name: str | None = None,
+    repeat: int | None = None,
+    deliver: str | None = None,
+    origin: dict[str, Any] | None = None,
+    skills: list[str] | None = None,
+    model: str | None = None,
+    provider: str | None = None,
+    base_url: str | None = None,
+    script: str | None = None,
+) -> dict[str, Any]:
     parsed = parse_schedule(schedule)
     jid = uuid.uuid4().hex[:12]
     schedule_display = str(parsed.get("display", schedule))
     now_s = now().isoformat()
-    repeat_o: Dict[str, Any] = {}
+    repeat_o: dict[str, Any] = {}
     if repeat is not None and repeat > 0:
         repeat_o["times"] = repeat
         repeat_o["completed"] = 0
     next_run = compute_next_run(parsed, now_s)
-    job: Dict[str, Any] = {
+    job: dict[str, Any] = {
         "id": jid,
         "name": name or f"job-{jid}",
         "prompt": prompt,
@@ -497,8 +497,8 @@ def create_job(
     return job
 
 
-def pause_job(job_id: str, reason: Optional[str] = None) -> Dict[str, Any]:
-    updates: Dict[str, Any] = {
+def pause_job(job_id: str, reason: str | None = None) -> dict[str, Any]:
+    updates: dict[str, Any] = {
         "enabled": False,
         "state": "paused",
         "paused_at": now().isoformat(),
@@ -511,7 +511,7 @@ def pause_job(job_id: str, reason: Optional[str] = None) -> Dict[str, Any]:
     return out
 
 
-def resume_job(job_id: str) -> Dict[str, Any]:
+def resume_job(job_id: str) -> dict[str, Any]:
     job = get_job(job_id)
     if not job:
         raise ValueError(f"job not found: {job_id}")
@@ -532,7 +532,7 @@ def resume_job(job_id: str) -> Dict[str, Any]:
     return out
 
 
-def trigger_job(job_id: str) -> Dict[str, Any]:
+def trigger_job(job_id: str) -> dict[str, Any]:
     out = update_job(
         job_id,
         {
@@ -551,10 +551,10 @@ def trigger_job(job_id: str) -> Dict[str, Any]:
 # =============================================================================
 
 
-def get_due_jobs() -> List[Dict[str, Any]]:
+def get_due_jobs() -> list[dict[str, Any]]:
     jobs = load_jobs()
     now_dt = now()
-    due: List[Dict[str, Any]] = []
+    due: list[dict[str, Any]] = []
 
     for job in jobs:
         if not job.get("enabled", True):
@@ -565,7 +565,7 @@ def get_due_jobs() -> List[Dict[str, Any]]:
         try:
             next_dt = datetime.fromisoformat(next_run.replace("Z", "+00:00"))
             if next_dt.tzinfo is None:
-                next_dt = next_dt.replace(tzinfo=timezone.utc)
+                next_dt = next_dt.replace(tzinfo=UTC)
             if next_dt <= now_dt:
                 due.append(job)
         except (ValueError, TypeError):
@@ -574,7 +574,7 @@ def get_due_jobs() -> List[Dict[str, Any]]:
     return due
 
 
-def mark_job_run(job_id: str, status: str, error: Optional[str] = None):
+def mark_job_run(job_id: str, status: str, error: str | None = None):
     # 读（completed 计数）→算→写 必须整体持窗，否则并发双 mark 各读同一基线
     # ⇒ repeat.completed 少计（T91/B3-R1）。
     with write_window():
@@ -612,8 +612,8 @@ def mark_job_run(job_id: str, status: str, error: Optional[str] = None):
 def mark_job_delivery(
     job_id: str,
     ok: bool,
-    error: Optional[str] = None,
-    control_only: Optional[List[str]] = None,
+    error: str | None = None,
+    control_only: list[str] | None = None,
 ):
     """N8 (2026-09-18): record a cron job's DELIVERY outcome.
 
@@ -635,7 +635,7 @@ def mark_job_delivery(
     Returns the updated job (or None if the job is unknown).
     """
     detail = error or "delivery failed"
-    updates: Dict[str, Any] = {
+    updates: dict[str, Any] = {
         "last_delivery_error": None if ok else detail,
         "last_delivery_ok": bool(ok),
         "last_delivery_control": "; ".join(control_only) if control_only else None,
@@ -650,7 +650,7 @@ def mark_job_delivery(
     return update_job(job_id, updates)
 
 
-def save_job_output(job_id: str, output: str, metadata: Optional[Dict] = None):
+def save_job_output(job_id: str, output: str, metadata: dict | None = None):
     job_dir = OUTPUT_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
     timestamp = now().strftime("%Y%m%d_%H%M%S")

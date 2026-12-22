@@ -24,15 +24,15 @@ class SkillProvider:
         self.memory = memory
         logger.info("SkillProvider initialized")
     
-    def add_skill(self, name: str, skill_data: Dict) -> bool:
+    def add_skill(self, name: str, skill_data: dict) -> bool:
         """添加技能"""
         return self.memory.add_skill(name, skill_data)
     
-    def get_skill(self, name: str) -> Optional[Dict]:
+    def get_skill(self, name: str) -> dict | None:
         """获取指定技能"""
         return self.memory.get_skill(name)
     
-    def list_skills(self) -> List[str]:
+    def list_skills(self) -> list[str]:
         """列出所有技能"""
         return self.memory.list_skills()
     

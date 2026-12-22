@@ -45,8 +45,8 @@ def exclude_reason(content: str) -> str:
     return exclude_user_message(content)
 
 
-def _load_turns(path: Path) -> List[Dict[str, Any]]:
-    rows: List[Dict[str, Any]] = []
+def _load_turns(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         if not line:
@@ -58,9 +58,9 @@ def _load_turns(path: Path) -> List[Dict[str, Any]]:
     return rows
 
 
-def audit_session(path: Path) -> List[AuditRow]:
+def audit_session(path: Path) -> list[AuditRow]:
     turns = _load_turns(path)
-    out: List[AuditRow] = []
+    out: list[AuditRow] = []
     i = 0
     while i < len(turns):
         row = turns[i]
@@ -114,20 +114,20 @@ def audit_session(path: Path) -> List[AuditRow]:
     return out
 
 
-def _violation_rate(rows: List[AuditRow]) -> Optional[float]:
+def _violation_rate(rows: list[AuditRow]) -> float | None:
     if not rows:
         return None
     violations = sum(1 for r in rows if not r.searched_before_answer)
     return round(violations / len(rows), 4)
 
 
-def run_audit(*, sessions_dir: Path, limit: int = 10) -> Dict[str, Any]:
+def run_audit(*, sessions_dir: Path, limit: int = 10) -> dict[str, Any]:
     files = sorted(
         sessions_dir.glob("*.jsonl"),
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
-    all_rows: List[AuditRow] = []
+    all_rows: list[AuditRow] = []
     for path in files:
         all_rows.extend(audit_session(path))
     sample = all_rows[:limit]

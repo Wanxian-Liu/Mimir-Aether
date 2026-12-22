@@ -20,7 +20,7 @@ if os.path.exists(memfile):
         score += 3
         details.append("✅ session_memory.json 存在且 JSON 有效")
         evidence["file_exists"] = True
-    except (json.JSONDecodeError, IOError) as e:
+    except (OSError, json.JSONDecodeError) as e:
         details.append(f"❌ session_memory.json 无效: {e}")
         evidence["parse_error"] = str(e)
         print(json.dumps({"score": score, "max": MAX, "details": details, "evidence": evidence}, ensure_ascii=False))

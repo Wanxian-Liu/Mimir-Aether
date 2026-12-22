@@ -65,7 +65,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
@@ -90,7 +90,7 @@ LEVEL_LEGACY = "LEGACY"
 _FROZEN_GRACE_MIN_S = float(os.environ.get("MIMIR_CRON_HYGIENE_FROZEN_GRACE_S", "120"))
 
 
-def _schedule_interval_s(job: Dict[str, Any]) -> Optional[float]:
+def _schedule_interval_s(job: dict[str, Any]) -> float | None:
     """从 job 自身推断调度间隔（秒）。
 
     用 last_run_at 到 next_run_at 的实测差：这是调度器自己的算术结果，比解析
@@ -105,7 +105,7 @@ def _schedule_interval_s(job: Dict[str, Any]) -> Optional[float]:
     return delta if delta > 0 else None
 
 
-def _frozen_grace_s(job: Dict[str, Any]) -> float:
+def _frozen_grace_s(job: dict[str, Any]) -> float:
     """宽限窗 = max(下限 120s, 2 倍本 job 间隔)。间隔未知时只用下限。"""
     interval = _schedule_interval_s(job)
     if interval is None:
@@ -116,7 +116,7 @@ MIN_REASON_CHARS = 10
 REQUIRED_REASON_FIELDS = ("谁", "何时", "为何", "可逆转")
 
 # 行175 补强生效时刻（= 2026-09-21 00:00 CST）：早于它停用且理由薄的记 LEGACY（迁移窗口）
-REASON_STANDARD_CUTOFF = datetime(2026, 9, 20, 16, 0, tzinfo=timezone.utc)
+REASON_STANDARD_CUTOFF = datetime(2026, 9, 20, 16, 0, tzinfo=UTC)
 
 FEISHU_DELIVER_PREFIXES = ("feishu", "lark")
 DEFAULT_FEISHU_ORIGIN = "https://open.feishu.cn"
@@ -124,7 +124,7 @@ DEFAULT_NET_TTL_S = 1800
 PING_TIMEOUT_S = 5
 
 # R5 结论 → 级别；None = 不产 finding。未知结论保守落 WARN（不静默、也不假红）
-_VERDICT_LEVELS: Dict[str, Optional[str]] = {
+_VERDICT_LEVELS: dict[str, str | None] = {
     "AUTH_OK": None,
     "SKIPPED": None,
     "AUTH_ERR": LEVEL_FAIL,
@@ -140,9 +140,9 @@ class ReasonAssessment(NamedTuple):
     text: str
     source: str  # disable_reason / paused_reason / ""
     length: int
-    missing: Tuple[str, ...]
+    missing: tuple[str, ...]
     substantive: bool
-    stop_ts: Optional[datetime]
+    stop_ts: datetime | None
     stop_source: str  # paused_at / last_run_at / ""
     legacy: bool
 
@@ -163,7 +163,7 @@ def _mimir_home() -> Path:
     return default_jobs_file().parent.parent
 
 
-def _parse_ts(value: Any) -> Optional[datetime]:
+def _parse_ts(value: Any) -> datetime | None:
     if not value:
         return None
     raw = str(value).strip()
@@ -173,10 +173,10 @@ def _parse_ts(value: Any) -> Optional[datetime]:
         dt = datetime.fromisoformat(raw)
     except (ValueError, TypeError):
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
-def _reason_of(job: Dict[str, Any]) -> str:
+def _reason_of(job: dict[str, Any]) -> str:
     """停用理由：disable_reason 或 paused_reason 任一非空即算记账。"""
     for key in ("disable_reason", "paused_reason"):
         val = job.get(key)
@@ -185,7 +185,7 @@ def _reason_of(job: Dict[str, Any]) -> str:
     return ""
 
 
-def _reason_source(job: Dict[str, Any]) -> str:
+def _reason_source(job: dict[str, Any]) -> str:
     for key in ("disable_reason", "paused_reason"):
         val = job.get(key)
         if isinstance(val, str) and val.strip():
@@ -193,7 +193,7 @@ def _reason_source(job: Dict[str, Any]) -> str:
     return ""
 
 
-def _stop_ts(job: Dict[str, Any]) -> Tuple[Optional[datetime], str]:
+def _stop_ts(job: dict[str, Any]) -> tuple[datetime | None, str]:
     """停用时刻（机器可读溯源字段）：paused_at 优先，其次 last_run_at。"""
     for key in ("paused_at", "last_run_at"):
         dt = _parse_ts(job.get(key))
@@ -208,7 +208,7 @@ def reason_cutoff() -> datetime:
     return parsed or REASON_STANDARD_CUTOFF
 
 
-def assess_reason(job: Dict[str, Any], cutoff: Optional[datetime] = None) -> ReasonAssessment:
+def assess_reason(job: dict[str, Any], cutoff: datetime | None = None) -> ReasonAssessment:
     """理由实质化评估（行175 补强①）。cutoff 之前的停用记 LEGACY（迁移窗口）。"""
     cutoff = cutoff or reason_cutoff()
     text = _reason_of(job)
@@ -261,7 +261,7 @@ def _dotenv_get(path: Path, key: str) -> str:
     return ""
 
 
-def _credentials() -> Tuple[str, str]:
+def _credentials() -> tuple[str, str]:
     """凭据面：env 优先，缺则回落 dotenv 文件；只返回，不打印。"""
     app_id = os.environ.get("FEISHU_APP_ID") or ""
     app_secret = os.environ.get("FEISHU_APP_SECRET") or ""
@@ -282,7 +282,7 @@ def _fp(value: str) -> str:
 
 def _read_cache(
     path: Path, origin: str, id_fp: str, ttl_s: int
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     try:
         cached = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -301,7 +301,7 @@ def _read_cache(
     return cached
 
 
-def _write_cache(path: Path, payload: Dict[str, Any]) -> None:
+def _write_cache(path: Path, payload: dict[str, Any]) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(path.suffix + ".tmp")
@@ -311,7 +311,7 @@ def _write_cache(path: Path, payload: Dict[str, Any]) -> None:
         print(f"[cron-hygiene] R5 cache-write-failed: {exc}")
 
 
-def ping_feishu(origin: str, app_id: str, app_secret: str) -> Dict[str, Any]:
+def ping_feishu(origin: str, app_id: str, app_secret: str) -> dict[str, Any]:
     """真打一次 tenant_access_token 端点。只回结论与状态码，绝不回凭据。"""
     url = f"{origin}/open-apis/auth/v3/tenant_access_token/internal"
     body = json.dumps({"app_id": app_id, "app_secret": app_secret}).encode()
@@ -343,7 +343,7 @@ def ping_feishu(origin: str, app_id: str, app_secret: str) -> Dict[str, Any]:
         }
 
 
-def feishu_probe() -> Dict[str, Any]:
+def feishu_probe() -> dict[str, Any]:
     """默认 R5 探针：TTL 内复用缓存（不重复打 API），过期才真 ping。"""
     raw_ttl = os.environ.get("MIMIR_CRON_HYGIENE_NET_TTL") or str(DEFAULT_NET_TTL_S)
     try:
@@ -362,7 +362,7 @@ def feishu_probe() -> Dict[str, Any]:
         cached["source"] = "cache"
         return cached
     if not (app_id and app_secret):
-        result: Dict[str, Any] = {"verdict": "NO_CREDENTIALS", "elapsed_s": 0.0}
+        result: dict[str, Any] = {"verdict": "NO_CREDENTIALS", "elapsed_s": 0.0}
     else:
         result = ping_feishu(origin, app_id, app_secret)
     result["source"] = "live"
@@ -373,7 +373,7 @@ def feishu_probe() -> Dict[str, Any]:
     _write_cache(state, payload)
     return payload
 
-def _level_for_verdict(verdict: str) -> Optional[str]:
+def _level_for_verdict(verdict: str) -> str | None:
     """R5 结论 → 级别。未知结论落 WARN（发声，但不因「未知」而假红）。"""
     return _VERDICT_LEVELS.get(str(verdict), LEVEL_WARN)
 
@@ -383,15 +383,15 @@ def _is_feishu_deliver(value: Any) -> bool:
 
 
 def evaluate(
-    jobs: List[Dict[str, Any]],
-    now: Optional[datetime] = None,
-    feishu_probe_fn: Optional[Callable[[], Dict[str, Any]]] = None,
-) -> List[Tuple[str, str, str]]:
+    jobs: list[dict[str, Any]],
+    now: datetime | None = None,
+    feishu_probe_fn: Callable[[], dict[str, Any]] | None = None,
+) -> list[tuple[str, str, str]]:
     """返回 [(rule, level, message)]，level 属于 {FAIL, WARN, LEGACY}。"""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     cutoff = reason_cutoff()
-    findings: List[Tuple[str, str, str]] = []
-    feishu_dependents: List[str] = []
+    findings: list[tuple[str, str, str]] = []
+    feishu_dependents: list[str] = []
     for idx, job in enumerate(jobs):
         name = str(job.get("name") or job.get("id") or f"#{idx}")
         jid = str(job.get("id") or "")[:12]
@@ -408,7 +408,7 @@ def evaluate(
                 )
                 continue
             if not assessment.substantive:
-                why: List[str] = []
+                why: list[str] = []
                 if assessment.length < MIN_REASON_CHARS:
                     why.append(f"len={assessment.length} < {MIN_REASON_CHARS}")
                 if assessment.missing:
@@ -486,7 +486,7 @@ def evaluate(
     return findings
 
 
-def _load(path: Path) -> Optional[List[Dict[str, Any]]]:
+def _load(path: Path) -> list[dict[str, Any]] | None:
     if not path.exists():
         return None
     try:
@@ -500,8 +500,8 @@ def _load(path: Path) -> Optional[List[Dict[str, Any]]]:
 
 def run(
     path: Path,
-    feishu_probe_fn: Optional[Callable[[], Dict[str, Any]]] = None,
-    now: Optional[datetime] = None,
+    feishu_probe_fn: Callable[[], dict[str, Any]] | None = None,
+    now: datetime | None = None,
 ) -> int:
     jobs = _load(path)
     if jobs is None:
@@ -527,8 +527,8 @@ def run(
 # ---------------------------------------------------------------------------
 
 
-def _mk_job(jid: str, name: str, **over: Any) -> Dict[str, Any]:
-    job: Dict[str, Any] = {
+def _mk_job(jid: str, name: str, **over: Any) -> dict[str, Any]:
+    job: dict[str, Any] = {
         "id": jid,
         "name": name,
         "enabled": True,
@@ -540,17 +540,17 @@ def _mk_job(jid: str, name: str, **over: Any) -> Dict[str, Any]:
     return job
 
 
-def _probe_ok() -> Dict[str, Any]:
+def _probe_ok() -> dict[str, Any]:
     return {"verdict": "AUTH_OK", "source": "selftest-stub"}
 
 
-def _probe_never_called() -> Dict[str, Any]:
+def _probe_never_called() -> dict[str, Any]:
     raise AssertionError("R5 探针不该被调用（本病例无 feishu 投递依赖）")
 
 
 def selftest() -> int:
-    fixed_now = datetime(2026, 9, 19, 12, 0, tzinfo=timezone.utc)
-    cases: List[Tuple[str, List[Dict[str, Any]], Callable[[], Dict[str, Any]], List[Tuple[str, str]]]] = [
+    fixed_now = datetime(2026, 9, 19, 12, 0, tzinfo=UTC)
+    cases: list[tuple[str, list[dict[str, Any]], Callable[[], dict[str, Any]], list[tuple[str, str]]]] = [
         ("bad_no_reason", [_mk_job("b1", "坏-停用无理由", enabled=False)], _probe_ok, [(RULE_DISABLED_NO_REASON, LEVEL_FAIL)]),
         ("bad_local", [_mk_job("b2", "坏-启用但 local", deliver="local")], _probe_ok, [(RULE_ENABLED_LOCAL, LEVEL_FAIL)]),
         ("bad_frozen", [_mk_job("b3", "坏-启用但冻结", next_run_at="2026-08-19T03:46:01+00:00")], _probe_ok, [(RULE_ENABLED_FROZEN, LEVEL_FAIL)]),
@@ -653,7 +653,7 @@ def selftest() -> int:
     return EXIT_OK if ok else EXIT_FAIL
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Cron 记账卫生闸（只读）")
     ap.add_argument("--jobs-file", default=None, help="jobs.json 路径（默认 MIMIR_HOME/cron/jobs.json）")
     ap.add_argument("--selftest", action="store_true", help="跑合成负控/孪生对照（不联网）")

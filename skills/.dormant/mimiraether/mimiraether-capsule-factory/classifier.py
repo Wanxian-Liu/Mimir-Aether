@@ -117,8 +117,8 @@ class ClassificationResult:
     def __init__(
         self,
         content: str,
-        taxonomy_tags: List[str],
-        knowledge_type: Dict[str, Any],
+        taxonomy_tags: list[str],
+        knowledge_type: dict[str, Any],
         task_id: str = None
     ):
         self.content_hash = hashlib.md5(content.encode()).hexdigest()[:12]
@@ -127,7 +127,7 @@ class ClassificationResult:
         self.task_id = task_id or str(uuid.uuid4())[:8]
         self.timestamp = time.time()
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "task_id": self.task_id,
             "content_hash": self.content_hash,
@@ -153,12 +153,12 @@ class ClassificationTask:
         self.mode = mode  # dual, taxonomy_only, knowledge_type_only
         self.timeout = timeout
         self.status = TaskStatus.PENDING
-        self.result: Optional[ClassificationResult] = None
-        self.error: Optional[str] = None
+        self.result: ClassificationResult | None = None
+        self.error: str | None = None
         self.created_at = time.time()
-        self.completed_at: Optional[float] = None
+        self.completed_at: float | None = None
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "task_id": self.task_id,
             "status": self.status.value,
@@ -175,9 +175,9 @@ class TaskRegistry:
     """分类任务注册表"""
     def __init__(self, max_size: int = 1000):
         self.max_size = max_size
-        self._tasks: Dict[str, ClassificationTask] = {}
-        self._history: List[Dict] = []  # 历史记录用于学习
-        self._tag_frequency: Dict[str, int] = defaultdict(int)  # 标签频率统计
+        self._tasks: dict[str, ClassificationTask] = {}
+        self._history: list[dict] = []  # 历史记录用于学习
+        self._tag_frequency: dict[str, int] = defaultdict(int)  # 标签频率统计
     
     def register(self, task: ClassificationTask) -> str:
         """注册新任务"""
@@ -202,11 +202,11 @@ class TaskRegistry:
             if status in (TaskStatus.COMPLETED, TaskStatus.FAILED):
                 task.completed_at = time.time()
     
-    def get(self, task_id: str) -> Optional[ClassificationTask]:
+    def get(self, task_id: str) -> ClassificationTask | None:
         """获取任务"""
         return self._tasks.get(task_id)
     
-    def list_tasks(self, status: TaskStatus = None, limit: int = 100) -> List[ClassificationTask]:
+    def list_tasks(self, status: TaskStatus = None, limit: int = 100) -> list[ClassificationTask]:
         """列出任务"""
         tasks = list(self._tasks.values())
         if status:
@@ -228,12 +228,12 @@ class TaskRegistry:
         if kt:
             self._tag_frequency[f"kt:{kt}"] += 1
     
-    def get_popular_tags(self, top_n: int = 5) -> List[Tuple[str, int]]:
+    def get_popular_tags(self, top_n: int = 5) -> list[tuple[str, int]]:
         """获取热门标签"""
         sorted_tags = sorted(self._tag_frequency.items(), key=lambda x: x[1], reverse=True)
         return sorted_tags[:top_n]
     
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取统计信息"""
         total = len(self._tasks)
         by_status = defaultdict(int)
@@ -252,7 +252,7 @@ class TaskRegistry:
 class TaxonomyClassifier:
     """Taxonomy标签分类器"""
     
-    def __init__(self, custom_tags: Dict[str, List[str]] = None):
+    def __init__(self, custom_tags: dict[str, list[str]] = None):
         self.tags = TAXONOMY_TAGS.copy()
         if custom_tags:
             for tag, data in custom_tags.items():
@@ -261,13 +261,13 @@ class TaxonomyClassifier:
                 else:
                     self.tags[tag] = data
     
-    def _tokenize(self, text: str) -> List[str]:
+    def _tokenize(self, text: str) -> list[str]:
         """分词"""
         text = text.lower()
         tokens = re.findall(r'[\w\u4e00-\u9fff]+', text)
         return tokens
     
-    def _score_tag(self, text: str, tag: str, tag_data: Dict) -> float:
+    def _score_tag(self, text: str, tag: str, tag_data: dict) -> float:
         """计算标签得分"""
         text_lower = text.lower()
         score = 0.0
@@ -284,7 +284,7 @@ class TaxonomyClassifier:
         
         return score
     
-    def classify(self, text: str, top_k: int = 3) -> List[Tuple[str, float]]:
+    def classify(self, text: str, top_k: int = 3) -> list[tuple[str, float]]:
         """分类并返回top_k标签及其得分"""
         scores = []
         
@@ -297,7 +297,7 @@ class TaxonomyClassifier:
         scores.sort(key=lambda x: x[1], reverse=True)
         return scores[:top_k]
     
-    def classify_multi_label(self, text: str, threshold: float = 1.0) -> List[str]:
+    def classify_multi_label(self, text: str, threshold: float = 1.0) -> list[str]:
         """多标签分类"""
         scores = self.classify(text, top_k=len(self.tags))
         return [tag for tag, score in scores if score >= threshold]
@@ -310,13 +310,13 @@ class KnowledgeTypeClassifier:
     def __init__(self):
         self.types = KNOWLEDGE_TYPES
     
-    def _tokenize(self, text: str) -> List[str]:
+    def _tokenize(self, text: str) -> list[str]:
         """分词"""
         text = text.lower()
         tokens = re.findall(r'[\w\u4e00-\u9fff]+', text)
         return tokens
     
-    def classify(self, text: str) -> Dict[str, Any]:
+    def classify(self, text: str) -> dict[str, Any]:
         """分类知识类型"""
         text_lower = text.lower()
         scores = {}
@@ -400,7 +400,7 @@ class AutoTagger:
             return 1.1
         return 1.0
     
-    def _merge_with_history(self, taxonomy_tags: List[Tuple[str, float]]) -> List[Tuple[str, float]]:
+    def _merge_with_history(self, taxonomy_tags: list[tuple[str, float]]) -> list[tuple[str, float]]:
         """合并历史记录提升"""
         merged = []
         for tag, score in taxonomy_tags:
@@ -445,7 +445,7 @@ class AutoTagger:
         
         return result
     
-    def classify_dual(self, content: str) -> Dict[str, Any]:
+    def classify_dual(self, content: str) -> dict[str, Any]:
         """双维度分类（V2.0）"""
         result = self.classify(content, mode="dual")
         
@@ -462,12 +462,12 @@ class AutoTagger:
             }
         }
     
-    def classify_taxonomy_only(self, content: str, top_k: int = 3) -> List[str]:
+    def classify_taxonomy_only(self, content: str, top_k: int = 3) -> list[str]:
         """仅Taxonomy分类"""
         scores = self.taxonomy_classifier.classify(content, top_k=top_k)
         return [tag for tag, _ in scores]
     
-    def classify_knowledge_type_only(self, content: str) -> Dict[str, Any]:
+    def classify_knowledge_type_only(self, content: str) -> dict[str, Any]:
         """仅知识类型分类"""
         return self.knowledge_classifier.classify(content)
 
@@ -476,7 +476,7 @@ class AutoTagger:
 class ClassificationEngine:
     """分类引擎 - 统一入口"""
     
-    def __init__(self, config: Dict[str, Any] = None):
+    def __init__(self, config: dict[str, Any] = None):
         self.config = config or {}
         self.task_registry = TaskRegistry(
             max_size=self.config.get("max_tasks", 1000)
@@ -496,7 +496,7 @@ class ClassificationEngine:
         top_k: int = 3,
         threshold: float = 1.0,
         track_task: bool = True
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """分类入口"""
         task_id = str(uuid.uuid4())[:8]
         
@@ -543,7 +543,7 @@ class ClassificationEngine:
                 self.task_registry.update(task_id, TaskStatus.FAILED, error=str(e))
             raise
     
-    def classify_batch(self, contents: List[str], mode: str = "dual") -> List[Dict[str, Any]]:
+    def classify_batch(self, contents: list[str], mode: str = "dual") -> list[dict[str, Any]]:
         """批量分类"""
         results = []
         for content in contents:
@@ -557,11 +557,11 @@ class ClassificationEngine:
                 })
         return results
     
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取统计信息"""
         return self.task_registry.get_stats()
     
-    def add_custom_taxonomy(self, tag: str, keywords: List[str], weight: float = 1.0):
+    def add_custom_taxonomy(self, tag: str, keywords: list[str], weight: float = 1.0):
         """添加自定义Taxonomy标签"""
         self.taxonomy_classifier.tags[tag] = {
             "keywords": keywords,
@@ -571,7 +571,7 @@ class ClassificationEngine:
 # ============== 快捷函数 ==============
 
 # 全局默认引擎
-_default_engine: Optional[ClassificationEngine] = None
+_default_engine: ClassificationEngine | None = None
 
 def get_engine() -> ClassificationEngine:
     """获取默认引擎"""
@@ -580,11 +580,11 @@ def get_engine() -> ClassificationEngine:
         _default_engine = ClassificationEngine()
     return _default_engine
 
-def classify(content: str, mode: str = "dual", **kwargs) -> Dict[str, Any]:
+def classify(content: str, mode: str = "dual", **kwargs) -> dict[str, Any]:
     """快捷分类函数"""
     return get_engine().classify(content, mode, **kwargs)
 
-def classify_dual(content: str) -> Dict[str, Any]:
+def classify_dual(content: str) -> dict[str, Any]:
     """快捷双维度分类"""
     return get_engine().classify(content, mode="dual")
 
@@ -596,11 +596,11 @@ def register_task(content: str, mode: str = "dual") -> str:
     engine.task_registry.update(task.task_id, TaskStatus.RUNNING)
     return task.task_id
 
-def get_task(task_id: str) -> Optional[ClassificationTask]:
+def get_task(task_id: str) -> ClassificationTask | None:
     """获取任务状态"""
     return get_engine().task_registry.get(task_id)
 
-def get_stats() -> Dict[str, Any]:
+def get_stats() -> dict[str, Any]:
     """获取统计信息"""
     return get_engine().get_stats()
 

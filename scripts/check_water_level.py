@@ -49,14 +49,14 @@ def memory_limit_pct() -> float:
         return 85.0
 
 
-def evaluate_memory_row(target: str, chars: int, limit: int, entries: List[str],
-                        max_entry_chars: int = 1200) -> Dict[str, Any]:
+def evaluate_memory_row(target: str, chars: int, limit: int, entries: list[str],
+                        max_entry_chars: int = 1200) -> dict[str, Any]:
     """pure 判定（读路径与 selftest 共用，防两处口径漂移）。"""
     pct = (chars / limit * 100) if limit else 0.0
     mx = max((len(e) for e in entries), default=0)
     trunc = sum(1 for e in entries if TRUNC_MARK in e)
     lim_pct = memory_limit_pct()
-    reasons: List[str] = []
+    reasons: list[str] = []
     if mx > max_entry_chars:
         reasons.append("max_entry %d > %d" % (mx, max_entry_chars))
     if pct > lim_pct:
@@ -69,10 +69,10 @@ def evaluate_memory_row(target: str, chars: int, limit: int, entries: List[str],
 
 
 def evaluate_session(total: int, threshold: int, caliber: str = "",
-                     writer_kind: str = "", present: bool = True) -> Dict[str, Any]:
+                     writer_kind: str = "", present: bool = True) -> dict[str, Any]:
     """pure 判定：会话水位 = 快照自带 threshold_tokens（不另设阈值）。"""
     pct = (total / threshold * 100) if threshold else 0.0
-    reasons: List[str] = []
+    reasons: list[str] = []
     if threshold > 0 and total >= threshold:
         reasons.append("total %d >= threshold %d" % (total, threshold))
     return {"present": present, "total": total, "threshold": threshold,

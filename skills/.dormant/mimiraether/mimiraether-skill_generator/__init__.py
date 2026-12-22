@@ -54,7 +54,7 @@ CORE_CAPABILITIES = [
 ]
 
 
-def _get_existing_skills() -> List[str]:
+def _get_existing_skills() -> list[str]:
     """获取已存在的技能列表"""
     existing = []
     if SKILLS_DIR.exists():
@@ -65,7 +65,7 @@ def _get_existing_skills() -> List[str]:
     return existing
 
 
-def _parse_skill_md(skill_path: Path) -> Optional[Dict[str, Any]]:
+def _parse_skill_md(skill_path: Path) -> dict[str, Any] | None:
     """解析SKILL.md的frontmatter"""
     try:
         with open(skill_path, 'r', encoding='utf-8') as f:
@@ -99,7 +99,7 @@ def _is_valid_skill(skill_path: Path) -> bool:
 
 # ========== 核心功能 ==========
 
-def detect_gap() -> Dict[str, Any]:
+def detect_gap() -> dict[str, Any]:
     """
     检测系统中缺失的能力。
     
@@ -167,7 +167,7 @@ def detect_gap() -> Dict[str, Any]:
 def generate_skill_md(
     name: str,
     description: str,
-    code: Optional[str] = None,
+    code: str | None = None,
     version: str = "1.0",
     author: str = "MimirAether"
 ) -> str:
@@ -226,7 +226,7 @@ def generate_skill_md(
             for func in functions:
                 content_parts.append(f"### {func}()")
                 content_parts.append("")
-                content_parts.append(f"- 功能: 待实现")
+                content_parts.append("- 功能: 待实现")
                 content_parts.append("")
         else:
             content_parts.append("- 核心功能待定义")
@@ -237,7 +237,7 @@ def generate_skill_md(
         "## 使用方式",
         "",
         "```python",
-        f"# 导入技能",
+        "# 导入技能",
         f"from mimiraether_{name.replace('mimiraether-', '')} import ...",
         "",
         "# 使用示例",
@@ -266,7 +266,7 @@ def generate_skill_md(
     return result
 
 
-def register_skill(skill_name: str) -> Dict[str, Any]:
+def register_skill(skill_name: str) -> dict[str, Any]:
     """
     将技能注册到技能目录。
     
@@ -324,11 +324,11 @@ def register_skill(skill_name: str) -> Dict[str, Any]:
         return {
             "success": False,
             "path": str(skill_dir),
-            "message": f"注册失败: {str(e)}"
+            "message": f"注册失败: {e!s}"
         }
 
 
-def verify_skill(skill_name: str) -> Dict[str, Any]:
+def verify_skill(skill_name: str) -> dict[str, Any]:
     """
     验证技能是否可用。
     
@@ -421,7 +421,7 @@ def verify_skill(skill_name: str) -> Dict[str, Any]:
 
 # ========== 辅助功能 ==========
 
-def list_all_skills() -> List[Dict[str, Any]]:
+def list_all_skills() -> list[dict[str, Any]]:
     """列出所有技能及其状态"""
     skills = []
     
@@ -453,7 +453,7 @@ def list_all_skills() -> List[Dict[str, Any]]:
     return sorted(skills, key=lambda x: x["name"])
 
 
-def get_skill_info(skill_name: str) -> Optional[Dict[str, Any]]:
+def get_skill_info(skill_name: str) -> dict[str, Any] | None:
     """获取技能详细信息"""
     skill_name = skill_name.lower().strip().replace(" ", "-")
     if not skill_name.startswith("mimiraether-"):

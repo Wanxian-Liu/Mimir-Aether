@@ -39,7 +39,7 @@ def test_checkpoint_save_load():
     # 加载检查点
     loaded = mgr.load_checkpoint(task_id)
     assert loaded is not None, "加载失败"
-    print(f"✓ 加载检查点成功")
+    print("✓ 加载检查点成功")
     print(f"  - task_id: {loaded.task_id}")
     print(f"  - current_step: {loaded.current_step}")
     print(f"  - iteration_used: {loaded.iteration_used}")
@@ -48,7 +48,7 @@ def test_checkpoint_save_load():
     # 验证数据一致性
     assert loaded.current_step == 5, f"步骤不匹配: {loaded.current_step} != 5"
     assert loaded.iteration_used == 3, f"迭代次数不匹配: {loaded.iteration_used} != 3"
-    assert len(loaded.conversation_history) == 2, f"消息数量不匹配"
+    assert len(loaded.conversation_history) == 2, "消息数量不匹配"
     
     # 清除
     cleared = mgr.clear_checkpoint(task_id)
@@ -57,7 +57,7 @@ def test_checkpoint_save_load():
     # 验证已清除
     loaded_after = mgr.load_checkpoint(task_id)
     assert loaded_after is None, "检查点未清除"
-    print(f"✓ 检查点已清除")
+    print("✓ 检查点已清除")
 
 
 def test_checkpoint_recovery_flow():
@@ -82,7 +82,7 @@ def test_checkpoint_recovery_flow():
     }
     
     mgr.save_checkpoint(task_id, state, current_step=3, next_action="执行测试用例")
-    print(f"✓ 模拟保存：任务执行到第3步")
+    print("✓ 模拟保存：任务执行到第3步")
     
     # 模拟Gateway断开...
     print("✓ 模拟Gateway断开...")

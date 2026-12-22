@@ -65,7 +65,7 @@ def classify_reason(reason: str) -> str:
     return (reason or "").strip()[:60]
 
 
-def build_line(rec: Dict[str, Any]) -> str:
+def build_line(rec: dict[str, Any]) -> str:
     """一行补报文案：断连起止 + 时长 + 原因类（不带建议、不带 chat_id）。"""
     platform = str(rec.get("platform") or "?")
     minutes = rec.get("minutes")
@@ -94,7 +94,7 @@ def _buzz_send():
         return None
 
 
-def report_recovery(rec: Optional[Dict[str, Any]], *, to: str = PEER,
+def report_recovery(rec: dict[str, Any] | None, *, to: str = PEER,
                     sender: str = SENDER) -> bool:
     """把一次恢复记录投到对席信箱；返回是否投递成功。
 

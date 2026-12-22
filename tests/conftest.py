@@ -94,21 +94,21 @@ class FauxLlmProvider:
     """
 
     def __init__(self) -> None:
-        self._responses: List[Dict[str, Any]] = []
+        self._responses: list[dict[str, Any]] = []
         self.call_count: int = 0
 
-    def set_responses(self, responses: List[Dict[str, Any]]) -> None:
+    def set_responses(self, responses: list[dict[str, Any]]) -> None:
         """Replace all queued responses."""
         self._responses = list(responses)
         self.call_count = 0
 
-    def append_responses(self, responses: List[Dict[str, Any]]) -> None:
+    def append_responses(self, responses: list[dict[str, Any]]) -> None:
         """Append to the response queue."""
         self._responses.extend(responses)
 
     async def call_model_with_tokens(
-        self, messages: List[Dict[str, Any]], session_id: str
-    ) -> tuple[Dict[str, Any], float]:
+        self, messages: list[dict[str, Any]], session_id: str
+    ) -> tuple[dict[str, Any], float]:
         """Return the next queued response, or a default no-op response."""
         self.call_count += 1
         if self.call_count <= len(self._responses):
@@ -146,7 +146,7 @@ class MimirHarness:
     faux: FauxLlmProvider
     """Mock LLM provider (call_model_with_tokens)."""
 
-    _cleanup_cbs: List[Callable[[], None]] = field(default_factory=list)
+    _cleanup_cbs: list[Callable[[], None]] = field(default_factory=list)
 
     def add_cleanup(self, cb: Callable[[], None]) -> None:
         """Register an additional cleanup callback."""

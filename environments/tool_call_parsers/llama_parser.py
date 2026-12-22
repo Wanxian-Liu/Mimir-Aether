@@ -44,7 +44,7 @@ class LlamaToolCallParser(ToolCallParser):
 
         try:
             decoder = json.JSONDecoder()
-            tool_calls: List[ChatCompletionMessageToolCall] = []
+            tool_calls: list[ChatCompletionMessageToolCall] = []
             end_index = -1  # Track where the last parsed JSON ended
 
             for match in self.JSON_START.finditer(text):

@@ -80,8 +80,8 @@ class FenceResult:
     """隔离结果"""
     content: str
     was_modified: bool
-    removed_patterns: List[str] = field(default_factory=list)
-    warnings: List[str] = field(default_factory=list)
+    removed_patterns: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
 
 
@@ -93,7 +93,7 @@ class MemoryBlock:
     block_type: str = "default"  # default, fact, preference, skill
     source: str = "unknown"
     confidence: float = 1.0
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
 
 
@@ -211,7 +211,7 @@ class MemoryFencer:
         content: str,
         *,
         profile: str = "user",
-    ) -> Tuple[str, List[str]]:
+    ) -> tuple[str, list[str]]:
         """
         移除注入模式
         
@@ -263,7 +263,7 @@ class MemoryFencer:
             f"{MEMORY_CONTEXT_CLOSE}"
         )
     
-    def extract_memory_content(self, text: str) -> List[str]:
+    def extract_memory_content(self, text: str) -> list[str]:
         """
         从文本中提取记忆内容
         
@@ -347,7 +347,7 @@ class MemoryFencer:
         block_id: str,
         block_type: str = "default",
         source: str = "user",
-        metadata: Optional[Dict] = None,
+        metadata: dict | None = None,
     ) -> MemoryBlock:
         """
         创建记忆块
@@ -373,7 +373,7 @@ class MemoryFencer:
             metadata=metadata or {},
         )
     
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取统计信息"""
         return dict(self._stats)
     
@@ -394,25 +394,25 @@ class MemoryContextBuilder:
     帮助构建安全的记忆上下文字符串。
     """
     
-    def __init__(self, fencer: Optional[MemoryFencer] = None):
+    def __init__(self, fencer: MemoryFencer | None = None):
         self.fencer = fencer or MemoryFencer()
-        self._blocks: List[MemoryBlock] = []
+        self._blocks: list[MemoryBlock] = []
     
-    def add_fact(self, content: str, fact_id: Optional[str] = None) -> "MemoryContextBuilder":
+    def add_fact(self, content: str, fact_id: str | None = None) -> "MemoryContextBuilder":
         """添加事实记忆"""
         block_id = fact_id or f"fact_{len(self._blocks)}"
         block = self.fencer.create_memory_block(content, block_id, "fact")
         self._blocks.append(block)
         return self
     
-    def add_preference(self, content: str, pref_id: Optional[str] = None) -> "MemoryContextBuilder":
+    def add_preference(self, content: str, pref_id: str | None = None) -> "MemoryContextBuilder":
         """添加偏好记忆"""
         block_id = pref_id or f"pref_{len(self._blocks)}"
         block = self.fencer.create_memory_block(content, block_id, "preference")
         self._blocks.append(block)
         return self
     
-    def add_skill(self, content: str, skill_id: Optional[str] = None) -> "MemoryContextBuilder":
+    def add_skill(self, content: str, skill_id: str | None = None) -> "MemoryContextBuilder":
         """添加技能记忆"""
         block_id = skill_id or f"skill_{len(self._blocks)}"
         block = self.fencer.create_memory_block(content, block_id, "skill")
@@ -485,7 +485,7 @@ def fence_content(content: str, block_type: str = "default") -> str:
     return result.content
 
 
-def safe_memory_context(memory_items: List[Dict[str, str]]) -> str:
+def safe_memory_context(memory_items: list[dict[str, str]]) -> str:
     """
     创建安全的记忆上下文
     

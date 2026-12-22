@@ -29,9 +29,9 @@ def test_rag_enabled_by_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_run_prefetch_search_rag_off_uses_session_search_path() -> None:
-    calls: Dict[str, Any] = {}
+    calls: dict[str, Any] = {}
 
-    def _prefetch(query: str, **kwargs: Any) -> List[Dict[str, Any]]:
+    def _prefetch(query: str, **kwargs: Any) -> list[dict[str, Any]]:
         calls["query"] = query
         calls["kwargs"] = kwargs
         return []
@@ -41,9 +41,9 @@ def test_run_prefetch_search_rag_off_uses_session_search_path() -> None:
 
 
 def test_run_prefetch_search_rag_on_passes_flag() -> None:
-    calls: Dict[str, Any] = {}
+    calls: dict[str, Any] = {}
 
-    def _prefetch(query: str, **kwargs: Any) -> List[Dict[str, Any]]:
+    def _prefetch(query: str, **kwargs: Any) -> list[dict[str, Any]]:
         calls["kwargs"] = kwargs
         return [{"session_id": "s1", "title": "T", "messages": []}]
 
@@ -70,7 +70,7 @@ def test_build_with_rag_off_matches_l2_search_fn(
 
     fusion_called = {"n": 0}
 
-    def _prefetch(query: str, **kwargs: Any) -> List[Dict[str, Any]]:
+    def _prefetch(query: str, **kwargs: Any) -> list[dict[str, Any]]:
         if kwargs.get("use_rag"):
             fusion_called["n"] += 1
         return [
@@ -106,7 +106,7 @@ def test_build_with_rag_on_merged_injection(
         encoding="utf-8",
     )
 
-    def _prefetch(query: str, **kwargs: Any) -> List[Dict[str, Any]]:
+    def _prefetch(query: str, **kwargs: Any) -> list[dict[str, Any]]:
         assert kwargs.get("use_rag") is True
         return [
             {

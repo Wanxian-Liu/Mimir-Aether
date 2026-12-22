@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, Iterator, Mapping, Optional
 
@@ -44,7 +44,7 @@ EXPECTED_FAILURES_KEY = "expected_failures"
 EXPECTED_TARGETS_KEY = "expected_failure_targets"
 
 
-def expected_failure_map(job: Optional[Mapping[str, Any]]) -> Dict[str, str]:
+def expected_failure_map(job: Mapping[str, Any] | None) -> dict[str, str]:
     """job spec 声明的「按设计就该失败」的投递目标。永不起抛。
 
     畸形 spec 退化为「没有任何预期」——这是安全方向：宁可警报吵，不可警报哑
@@ -52,7 +52,7 @@ def expected_failure_map(job: Optional[Mapping[str, Any]]) -> Dict[str, str]:
     """
     if not isinstance(job, Mapping):
         return {}
-    out: Dict[str, str] = {}
+    out: dict[str, str] = {}
     raw_map = job.get(EXPECTED_FAILURES_KEY)
     if isinstance(raw_map, Mapping):
         for target, label in raw_map.items():
@@ -67,8 +67,8 @@ def expected_failure_map(job: Optional[Mapping[str, Any]]) -> Dict[str, str]:
 def split_failures(failures, expected=None):
     """把投递失败按 spec 拆成 (expected, unexpected)，两者都是 dict。纯函数。"""
     expected = expected or {}
-    exp: Dict[str, str] = {}
-    unexp: Dict[str, str] = {}
+    exp: dict[str, str] = {}
+    unexp: dict[str, str] = {}
     for target, reason in (failures or {}).items():
         key = str(target)
         (exp if key in expected else unexp)[key] = str(reason)
@@ -104,16 +104,16 @@ def default_cooldown_s() -> int:
 
 
 def now_utc() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
-def alerts_path(path: Optional[Any] = None) -> Path:
+def alerts_path(path: Any | None = None) -> Path:
     if path is not None:
         return Path(path)
     return Path(get_mimir_home()) / LEDGER_RELATIVE
 
 
-def iter_alerts(path: Optional[Any] = None) -> Iterator[Dict[str, Any]]:
+def iter_alerts(path: Any | None = None) -> Iterator[dict[str, Any]]:
     """Yield ledger records, skipping malformed lines (never raise)."""
     p = alerts_path(path)
     try:
@@ -132,21 +132,21 @@ def iter_alerts(path: Optional[Any] = None) -> Iterator[Dict[str, Any]]:
             yield rec
 
 
-def _parse_ts(value: Any) -> Optional[datetime]:
+def _parse_ts(value: Any) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(str(value))
     except (TypeError, ValueError):
         return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
-def last_alert_at(job_id: str, path: Optional[Any] = None, *, include_expected: bool = False) -> Optional[str]:
+def last_alert_at(job_id: str, path: Any | None = None, *, include_expected: bool = False) -> str | None:
     """该 job 最近一次**真**告警时刻（2026-10-07 第27单：expected 行不计入）。
 
     受控控制行（expected=True）若计入冷却，n8 双控每 12h 的「预期失败」就会把
     同 job **真故障**的告警静音 30 min ⇒ 假警报的修法变成真警报的哑因。
     """
-    last: Optional[str] = None
+    last: str | None = None
     for rec in iter_alerts(path):
         if rec.get("job_id") != job_id or not rec.get("ts"):
             continue
@@ -158,9 +158,9 @@ def last_alert_at(job_id: str, path: Optional[Any] = None, *, include_expected: 
 
 def should_alert(
     job_id: str,
-    now: Optional[datetime] = None,
-    cooldown_s: Optional[int] = None,
-    path: Optional[Any] = None,
+    now: datetime | None = None,
+    cooldown_s: int | None = None,
+    path: Any | None = None,
 ) -> bool:
     """True when this job has not alerted within the cooldown window."""
     if cooldown_s is None:
@@ -187,7 +187,7 @@ def format_job_failure_alert(job_id: str, job_name, reason: str) -> str:
     )
 
 
-def format_alert(job_id: str, job_name: Optional[str], failures: Mapping[str, str]) -> str:
+def format_alert(job_id: str, job_name: str | None, failures: Mapping[str, str]) -> str:
     """Human-readable alert. Pure function -> testable without a gateway."""
     lines = [
         "\u26a0 \u6295\u9012\u5931\u8d25\u544a\u8b66\uff08N12 \u4e8b\u4ef6\u89e6\u53d1\uff09",
@@ -206,17 +206,17 @@ def format_alert(job_id: str, job_name: Optional[str], failures: Mapping[str, st
 
 def record_alert(
     job_id: str,
-    job_name: Optional[str],
+    job_name: str | None,
     failures: Mapping[str, str],
     delivered: bool,
-    send_error: Optional[str] = None,
+    send_error: str | None = None,
     expected: bool = False,
-    control: Optional[str] = None,
-    now: Optional[datetime] = None,
-    path: Optional[Any] = None,
-) -> Dict[str, Any]:
+    control: str | None = None,
+    now: datetime | None = None,
+    path: Any | None = None,
+) -> dict[str, Any]:
     """Append one alert record. Returns the record (also for tests)."""
-    rec: Dict[str, Any] = {
+    rec: dict[str, Any] = {
         "ts": (now or now_utc()).isoformat(),
         "job_id": job_id,
         "job_name": job_name,

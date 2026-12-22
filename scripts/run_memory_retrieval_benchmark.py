@@ -25,7 +25,7 @@ from tools.session_search_tool import (
 )
 
 # From docs/phase0/memory-retrieval-baseline.md §3
-BENCHMARK_QUERIES: List[str] = [
+BENCHMARK_QUERIES: list[str] = [
     "persistent.json 截断",
     "tool call 格式 DeepSeek",
     "run_ralph_tier0",
@@ -64,14 +64,14 @@ class QueryResult:
     semantic_degraded: bool = False
 
 
-def _hit_rate_subset(rows: List[QueryResult], attr: str, indices: tuple[int, ...]) -> Optional[float]:
+def _hit_rate_subset(rows: list[QueryResult], attr: str, indices: tuple[int, ...]) -> float | None:
     picked = [rows[i] for i in indices if 0 <= i < len(rows)]
     if not picked:
         return None
     return round(sum(1 for r in picked if getattr(r, attr) > 0) / len(picked), 3)
 
 
-def _like_search(query: str, db_path: Optional[str]) -> tuple[int, float]:
+def _like_search(query: str, db_path: str | None) -> tuple[int, float]:
     t0 = time.perf_counter()
     results = session_search(query, db_path=db_path, limit=5, session_limit=3)
     ms = (time.perf_counter() - t0) * 1000
@@ -80,7 +80,7 @@ def _like_search(query: str, db_path: Optional[str]) -> tuple[int, float]:
     return hits, ms
 
 
-def _semantic_search(query: str, db_path: Optional[str]) -> tuple[int, float]:
+def _semantic_search(query: str, db_path: str | None) -> tuple[int, float]:
     import os
 
     old_backend = os.environ.get("SESSION_SEARCH_BACKEND")
@@ -107,16 +107,16 @@ def _fts_search(query: str, engine: FTS5SearchEngine) -> tuple[int, float]:
 
 def run_benchmark(
     *,
-    like_db_path: Optional[str] = None,
-    fts_db_path: Optional[str] = None,
-) -> Dict[str, Any]:
+    like_db_path: str | None = None,
+    fts_db_path: str | None = None,
+) -> dict[str, Any]:
     from mimir_constants import get_mimir_chroma_dir
     from tools.session_search_tool import _semantic_index_ready
 
     like_db_path = like_db_path or str(get_mimir_data_dir() / "sessions_search.db")
     fts_db_path = fts_db_path or str(get_mimir_data_dir() / "fts5_search.db")
 
-    fts_engine: Optional[FTS5SearchEngine] = None
+    fts_engine: FTS5SearchEngine | None = None
     fts_available = Path(fts_db_path).exists()
     if fts_available:
         try:
@@ -128,7 +128,7 @@ def run_benchmark(
     semantic_available = _semantic_index_ready()
     chroma_dir = str(get_mimir_chroma_dir()) if semantic_available else None
 
-    rows: List[QueryResult] = []
+    rows: list[QueryResult] = []
     for q in BENCHMARK_QUERIES:
         like_hits, like_ms = _like_search(q, like_db_path)
         if fts_engine is not None:
@@ -166,12 +166,12 @@ def run_benchmark(
     fts_latencies = [r.fts_ms for r in rows if fts_available]
     semantic_latencies = [r.semantic_ms for r in rows if semantic_available]
 
-    def _p99(values: List[float]) -> Optional[float]:
+    def _p99(values: list[float]) -> float | None:
         if not values:
             return None
         return round(sorted(values)[max(0, int(len(values) * 0.99) - 1)], 2)
 
-    report: Dict[str, Any] = {
+    report: dict[str, Any] = {
         "queries": len(rows),
         "like_db": like_db_path,
         "fts_db": fts_db_path if fts_available else None,

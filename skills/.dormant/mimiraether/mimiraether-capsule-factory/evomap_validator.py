@@ -59,7 +59,7 @@ class EvoMapValidationResult:
     blast_radius_lines: int = 0    # blast radius lines
     
     # 信号分析
-    signals: List[str] = field(default_factory=list)
+    signals: list[str] = field(default_factory=list)
     signal_specificity: float = 0.0  # 0-1，越高越好
     is_cross_domain: bool = False    # 是否有跨域信号
     
@@ -68,11 +68,11 @@ class EvoMapValidationResult:
     estimated_gdi_mean: float = 0.0
     
     # 详细检查
-    checks: List[EvoMapCheck] = field(default_factory=list)
+    checks: list[EvoMapCheck] = field(default_factory=list)
     
     # 关键差距
-    critical_gaps: List[str] = field(default_factory=list)
-    improvement_suggestions: List[str] = field(default_factory=list)
+    critical_gaps: list[str] = field(default_factory=list)
+    improvement_suggestions: list[str] = field(default_factory=list)
     
     # EvoMap评分系统对应
     evomap_requirements = {
@@ -148,7 +148,7 @@ class EvoMapValidationResult:
             self.overall_status = EvoMapStatus.MARGINAL
             self.is_ready_for_evomap = True
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "capsule_id": self.capsule_id,
             "is_ready_for_evomap": self.is_ready_for_evomap,
@@ -204,12 +204,12 @@ class EvoMapValidationResult:
         ]
         
         if self.critical_gaps:
-            lines.append(f"\n🚨 关键差距:")
+            lines.append("\n🚨 关键差距:")
             for gap in self.critical_gaps[:3]:
                 lines.append(f"   • {gap}")
         
         if self.improvement_suggestions:
-            lines.append(f"\n💡 改进建议:")
+            lines.append("\n💡 改进建议:")
             for sug in self.improvement_suggestions[:3]:
                 lines.append(f"   • {sug}")
         
@@ -237,7 +237,7 @@ class EvoMapValidator:
         self.hub_avg_streak = 63.4
         self.hub_min_promoted_gdi = 69.95
     
-    def validate(self, capsule: Dict[str, Any]) -> EvoMapValidationResult:
+    def validate(self, capsule: dict[str, Any]) -> EvoMapValidationResult:
         """
         验证胶囊是否符合EvoMap标准
         
@@ -267,7 +267,7 @@ class EvoMapValidator:
         
         return result
     
-    def _extract_core_metrics(self, capsule: Dict[str, Any], result: EvoMapValidationResult):
+    def _extract_core_metrics(self, capsule: dict[str, Any], result: EvoMapValidationResult):
         """提取核心指标"""
         # outcome.score
         outcome = capsule.get("outcome")
@@ -314,7 +314,7 @@ class EvoMapValidator:
         # signals
         result.signals = capsule.get("trigger", []) or capsule.get("signals", [])
     
-    def _analyze_signals(self, capsule: Dict[str, Any], result: EvoMapValidationResult):
+    def _analyze_signals(self, capsule: dict[str, Any], result: EvoMapValidationResult):
         """分析信号质量"""
         signals = result.signals
         if not signals:
@@ -619,14 +619,14 @@ class EvoMapValidator:
         
         result.improvement_suggestions = suggestions
     
-    def validate_batch(self, capsules: List[Dict[str, Any]]) -> List[EvoMapValidationResult]:
+    def validate_batch(self, capsules: list[dict[str, Any]]) -> list[EvoMapValidationResult]:
         """批量验证"""
         return [self.validate(c) for c in capsules]
     
     def filter_by_evomap_ready(
         self, 
-        capsules: List[Dict[str, Any]]
-    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+        capsules: list[dict[str, Any]]
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """
         过滤出符合EvoMap标准的胶囊
         
@@ -648,7 +648,7 @@ class EvoMapValidator:
 
 # ============ 便捷函数 ============
 
-_validator: Optional[EvoMapValidator] = None
+_validator: EvoMapValidator | None = None
 
 
 def get_validator() -> EvoMapValidator:
@@ -659,16 +659,16 @@ def get_validator() -> EvoMapValidator:
     return _validator
 
 
-def validate_for_evomap(capsule: Dict[str, Any]) -> EvoMapValidationResult:
+def validate_for_evomap(capsule: dict[str, Any]) -> EvoMapValidationResult:
     """快捷验证函数"""
     return get_validator().validate(capsule)
 
 
-def validate_batch_for_evomap(capsules: List[Dict[str, Any]]) -> List[EvoMapValidationResult]:
+def validate_batch_for_evomap(capsules: list[dict[str, Any]]) -> list[EvoMapValidationResult]:
     """快捷批量验证函数"""
     return get_validator().validate_batch(capsules)
 
 
-def filter_evomap_ready(capsules: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+def filter_evomap_ready(capsules: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """过滤符合EvoMap标准的胶囊"""
     return get_validator().filter_by_evomap_ready(capsules)

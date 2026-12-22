@@ -234,12 +234,12 @@ class PhysicsSolver:
         return steps
 
 
-def _target_to_symbol(target: str) -> Optional[sp.Symbol]:
+def _target_to_symbol(target: str) -> sp.Symbol | None:
     """目标变量名 → SymPy Symbol"""
     return PhysicsSolver.SYMBOLS.get(target)
 
 
-def _target_to_symbol_name(target: str) -> Optional[str]:
+def _target_to_symbol_name(target: str) -> str | None:
     """目标变量名 → 符号名（反向映射常见术语）"""
     mapping = {
         "velocity": "v", "final_velocity": "v", "speed": "v",

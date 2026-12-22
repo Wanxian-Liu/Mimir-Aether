@@ -32,10 +32,10 @@ def _one(conn: sqlite3.Connection, sql: str, default: Any = None) -> Any:
     return row[0]
 
 
-def check_fts_integrity(db_path: Path | str) -> Dict[str, Any]:
+def check_fts_integrity(db_path: Path | str) -> dict[str, Any]:
     """跑一遍全部判据，返回 (指标 + verdict + failures)。"""
     path = str(db_path)
-    report: Dict[str, Any] = {
+    report: dict[str, Any] = {
         "db": path,
         "exists": Path(path).exists(),
         "checks": {},
@@ -131,7 +131,7 @@ def check_fts_integrity(db_path: Path | str) -> Dict[str, Any]:
     return report
 
 
-def format_report(report: Dict[str, Any]) -> str:
+def format_report(report: dict[str, Any]) -> str:
     checks = report.get("checks") or {}
     lines = [f"fts5_search.db integrity: {report['db']}"]
     if checks:

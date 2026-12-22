@@ -68,7 +68,7 @@ def alert_path() -> Path:
     return mimir_home() / "data" / "ops" / "run_health_alerts.jsonl"
 
 
-def parse_window(spec: str) -> Optional[_dt.timedelta]:
+def parse_window(spec: str) -> _dt.timedelta | None:
     """`24h` / `90m` / `7d` -> timedelta；空 / `all` -> None。"""
     s = (spec or "").strip().lower()
     if not s or s == "all":
@@ -87,7 +87,7 @@ def parse_window(spec: str) -> Optional[_dt.timedelta]:
     raise SystemExit("bad --since unit: %r (h/m/d)" % spec)
 
 
-def read_alerts(path: Path) -> Tuple[List[Dict[str, Any]], List[int], Optional[str]]:
+def read_alerts(path: Path) -> tuple[list[dict[str, Any]], list[int], str | None]:
     """-> (records, bad_line_numbers, error)。
 
     error 取值：None（读到东西）/ `missing`（文件不存在）/
@@ -100,8 +100,8 @@ def read_alerts(path: Path) -> Tuple[List[Dict[str, Any]], List[int], Optional[s
             lines = fh.readlines()
     except Exception as exc:
         return [], [], "unreadable: %s: %s" % (type(exc).__name__, exc)
-    recs: List[Dict[str, Any]] = []
-    bad: List[int] = []
+    recs: list[dict[str, Any]] = []
+    bad: list[int] = []
     for i, raw in enumerate(lines, start=1):
         s = raw.strip()
         if not s:
@@ -118,7 +118,7 @@ def read_alerts(path: Path) -> Tuple[List[Dict[str, Any]], List[int], Optional[s
     return recs, bad, None
 
 
-def _ts(rec: Dict[str, Any]) -> Optional[_dt.datetime]:
+def _ts(rec: dict[str, Any]) -> _dt.datetime | None:
     try:
         return _dt.datetime.fromisoformat(str(rec.get("ts") or ""))
     except Exception:
@@ -126,16 +126,16 @@ def _ts(rec: Dict[str, Any]) -> Optional[_dt.datetime]:
 
 
 def select(
-    recs: List[Dict[str, Any]],
-    window: Optional[_dt.timedelta],
-    now: Optional[_dt.datetime] = None,
-) -> Tuple[List[Dict[str, Any]], int]:
+    recs: list[dict[str, Any]],
+    window: _dt.timedelta | None,
+    now: _dt.datetime | None = None,
+) -> tuple[list[dict[str, Any]], int]:
     """窗口过滤 -> (kept, undated_n)。`window is None` ⇒ 全量、undated=0。"""
     if window is None:
         return list(recs), 0
     ref = now or _dt.datetime.now()
     cutoff = ref - window
-    kept: List[Dict[str, Any]] = []
+    kept: list[dict[str, Any]] = []
     undated = 0
     for r in recs:
         t = _ts(r)
@@ -147,7 +147,7 @@ def select(
     return kept, undated
 
 
-def missing_diagnosis(home: Path) -> Tuple[str, str]:
+def missing_diagnosis(home: Path) -> tuple[str, str]:
     """台账缺失时进一步分辨（**既防假红也防假绿**）：
 
     - `SKIP`          : home 目录不存在 ⇒ 非 Mimir 主机（CI）⇒ 不假红
@@ -173,17 +173,17 @@ def missing_diagnosis(home: Path) -> Tuple[str, str]:
 
 
 def summarize(
-    recs: List[Dict[str, Any]],
-    bad: List[int],
-    err: Optional[str],
+    recs: list[dict[str, Any]],
+    bad: list[int],
+    err: str | None,
     *,
     path: Path,
     since: str,
     undated: int = 0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """pure：把读口读数折成一个 dict（stdout 与 --json 共用，防两处口径漂移）。"""
-    by_kind: Dict[str, int] = {}
-    latest: Optional[Tuple[_dt.datetime, Dict[str, Any]]] = None
+    by_kind: dict[str, int] = {}
+    latest: tuple[_dt.datetime, dict[str, Any]] | None = None
     for r in recs:
         k = str(r.get("kind") or "?")
         by_kind[k] = by_kind.get(k, 0) + 1
@@ -223,7 +223,7 @@ def summarize(
     }
 
 
-def render(s: Dict[str, Any]) -> str:
+def render(s: dict[str, Any]) -> str:
     head = "RUN_HEALTH_ALERTS: %s n=%d bad=%d undated=%d since=%s path=%s" % (
         s["state"], s["n"], len(s["bad_lines"]), s["undated"], s["since"], s["path"],
     )
@@ -283,7 +283,7 @@ def _home_of(p: Path) -> Path:
         return mimir_home()
 
 
-def _probe(path: Path, since: str = "all", home: Optional[Path] = None) -> Tuple[Dict[str, Any], int, str]:
+def _probe(path: Path, since: str = "all", home: Path | None = None) -> tuple[dict[str, Any], int, str]:
     """一次读口调用（selftest / 受控触发用）。"""
     w = parse_window(since)
     recs, bad, err = read_alerts(path)
@@ -302,7 +302,7 @@ def selftest() -> int:
     """
     import tempfile
 
-    cases: List[Tuple[str, bool, str, str]] = []  # (label, good, want, got)
+    cases: list[tuple[str, bool, str, str]] = []  # (label, good, want, got)
 
     def rec(label: str, want: str, got: str) -> None:
         cases.append((label, want == got, want, got))
@@ -365,7 +365,7 @@ def selftest() -> int:
     return 0 if ok else 1
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="run_health 告警台账读口（纯只读 · F2 第 8 单）")
     ap.add_argument("--since", default="all", help="窗口，如 24h / 90m / 7d（默认 all）")
     ap.add_argument("--json", action="store_true", help="输出 JSON（stdout）；rc 语义不变")

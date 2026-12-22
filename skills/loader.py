@@ -27,11 +27,11 @@ class SkillLoader:
                 "skills", "modules"
             )
         self.skills_dir = skills_dir
-        self._loaded_modules: Dict[str, Any] = {}
+        self._loaded_modules: dict[str, Any] = {}
         
         os.makedirs(self.skills_dir, exist_ok=True)
     
-    def load_skill_from_file(self, file_path: str) -> Optional[Callable]:
+    def load_skill_from_file(self, file_path: str) -> Callable | None:
         """
         从文件加载Skill
         
@@ -71,7 +71,7 @@ class SkillLoader:
             logger.error(f"Failed to load skill from {file_path}: {e}")
             return None
     
-    def load_skill_from_module(self, module_name: str) -> Optional[Callable]:
+    def load_skill_from_module(self, module_name: str) -> Callable | None:
         """
         从模块名加载Skill
         
@@ -97,7 +97,7 @@ class SkillLoader:
             logger.error(f"Failed to import skill module {module_name}: {e}")
             return None
     
-    def discover_skills(self) -> List[str]:
+    def discover_skills(self) -> list[str]:
         """
         发现目录中的所有Skill文件
         
@@ -115,7 +115,7 @@ class SkillLoader:
         
         return skill_files
     
-    def load_all_skills(self) -> Dict[str, Callable]:
+    def load_all_skills(self) -> dict[str, Callable]:
         """
         加载所有发现的Skill
         
@@ -132,7 +132,7 @@ class SkillLoader:
         
         return results
     
-    def get_loaded_modules(self) -> Dict[str, Any]:
+    def get_loaded_modules(self) -> dict[str, Any]:
         """获取已加载的模块"""
         return self._loaded_modules.copy()
 

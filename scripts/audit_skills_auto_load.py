@@ -22,7 +22,7 @@ import yaml
 _FRONTMATTER = re.compile(r"^---\s*\n(.*?)\n---\s*\n(.*)", re.DOTALL)
 
 
-def parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str, bool]:
+def parse_frontmatter(content: str) -> tuple[dict[str, Any], str, bool]:
     """Returns (frontmatter_dict, body, has_frontmatter_block)."""
     m = _FRONTMATTER.match(content)
     if not m:
@@ -34,7 +34,7 @@ def parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str, bool]:
     return fm, m.group(2), True
 
 
-def auto_load_status(fm: Dict[str, Any]) -> str:
+def auto_load_status(fm: dict[str, Any]) -> str:
     if "auto_load" not in fm:
         return "missing"
     v = fm["auto_load"]
@@ -45,12 +45,12 @@ def auto_load_status(fm: Dict[str, Any]) -> str:
     return str(v)
 
 
-def has_auto_load_meta(fm: Dict[str, Any]) -> bool:
+def has_auto_load_meta(fm: dict[str, Any]) -> bool:
     meta = fm.get("auto_load_meta")
     return isinstance(meta, dict) and len(meta) > 0
 
 
-def short_description(fm: Dict[str, Any]) -> str:
+def short_description(fm: dict[str, Any]) -> str:
     meta = fm.get("auto_load_meta")
     if isinstance(meta, dict):
         d = meta.get("description")
@@ -78,7 +78,7 @@ def main() -> None:
     args = ap.parse_args()
 
     root_dir = Path(__file__).resolve().parent.parent
-    rows: List[dict] = []
+    rows: list[dict] = []
 
     for rel in args.roots:
         base = (root_dir / rel).resolve()

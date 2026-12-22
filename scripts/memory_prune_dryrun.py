@@ -56,7 +56,7 @@ def _age_days(entry: dict, now: datetime.datetime) -> int | None:
             except ValueError:
                 continue
             if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+                parsed = parsed.replace(tzinfo=datetime.UTC)
             return max(0, (now - parsed).days)
     return None
 
@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: cannot read {path}: {e}")
         return 2
 
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
     memory = data.get("memory") if isinstance(data.get("memory"), dict) else {}
 
     scanned = 0

@@ -10,7 +10,7 @@ from typing import Any, Dict
 from mimir_constants import get_mimir_home
 
 
-def compute_session_search_baseline(*, days: int = 7, db_path: Path | None = None) -> Dict[str, Any]:
+def compute_session_search_baseline(*, days: int = 7, db_path: Path | None = None) -> dict[str, Any]:
     """Return usage stats for session_search over the last ``days``."""
     from mimir_state import SessionDB
 
@@ -91,7 +91,7 @@ def default_output_path() -> Path:
     return out_dir / "session_search_baseline_7d.json"
 
 
-def write_baseline_json(*, days: int = 7, db_path: Path | None = None) -> Dict[str, Any]:
+def write_baseline_json(*, days: int = 7, db_path: Path | None = None) -> dict[str, Any]:
     result = compute_session_search_baseline(days=days, db_path=db_path)
     out_path = default_output_path()
     out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

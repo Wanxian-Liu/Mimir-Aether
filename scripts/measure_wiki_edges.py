@@ -171,7 +171,7 @@ def normalize_target(tgt: str) -> str:
 
 
 def resolve_target(tgt: str, names: set[str], aliases: set[str],
-                   folded: set[str] | None = None) -> "bool | str | None":
+                   folded: set[str] | None = None) -> bool | str | None:
     """True=精确可解析 · "soft"=仅大小写/空格不符（Obsidian 可解析）· False=幽灵 · None=豁免。"""
     t = normalize_target(tgt)
     if not t:

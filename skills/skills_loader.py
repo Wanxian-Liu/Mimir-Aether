@@ -49,7 +49,7 @@ class SkillLoadError(Exception):
     pass
 
 
-def _parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
+def _parse_frontmatter(content: str) -> tuple[dict[str, Any], str]:
     """
     解析SKILL.md的YAML frontmatter
     
@@ -70,7 +70,7 @@ def _parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
     return {}, content
 
 
-def _search_dir_for_skill(search_dir: Path, name: str) -> Optional[Path]:
+def _search_dir_for_skill(search_dir: Path, name: str) -> Path | None:
     """在单个目录中递归搜索 skill（最多 2 层嵌套）"""
     for item in search_dir.iterdir():
         if not item.is_dir():
@@ -90,7 +90,7 @@ def _search_dir_for_skill(search_dir: Path, name: str) -> Optional[Path]:
     return None
 
 
-def _get_skill_dir(name: str) -> Optional[Path]:
+def _get_skill_dir(name: str) -> Path | None:
     """
     根据skill名称查找skill目录
     
@@ -116,7 +116,7 @@ def _get_skill_dir(name: str) -> Optional[Path]:
     return None
 
 
-def _read_skill_file(skill_dir: Path, filename: str = SKILL_FILENAME) -> Optional[str]:
+def _read_skill_file(skill_dir: Path, filename: str = SKILL_FILENAME) -> str | None:
     """读取skill文件内容"""
     skill_file = skill_dir / filename
     if skill_file.exists():
@@ -124,7 +124,7 @@ def _read_skill_file(skill_dir: Path, filename: str = SKILL_FILENAME) -> Optiona
     return None
 
 
-def _load_skill_metadata(skill_dir: Path) -> Optional[Dict[str, Any]]:
+def _load_skill_metadata(skill_dir: Path) -> dict[str, Any] | None:
     """
     加载skill元数据（从SKILL.md的frontmatter）
     
@@ -168,7 +168,7 @@ def _load_skill_metadata(skill_dir: Path) -> Optional[Dict[str, Any]]:
     }
 
 
-def _scan_dir_for_skills(search_dir: Path, category: str = None) -> List[Dict[str, Any]]:
+def _scan_dir_for_skills(search_dir: Path, category: str = None) -> list[dict[str, Any]]:
     """扫描单个目录中的所有skill"""
     results = []
     
@@ -212,7 +212,7 @@ def _scan_dir_for_skills(search_dir: Path, category: str = None) -> List[Dict[st
     return results
 
 
-def skills_list(category: str = None) -> List[Dict[str, Any]]:
+def skills_list(category: str = None) -> list[dict[str, Any]]:
     """
     列出所有可用的skill（只返回元数据，token高效）
     
@@ -235,7 +235,7 @@ def skills_list(category: str = None) -> List[Dict[str, Any]]:
     return results
 
 
-def skill_view(name: str, file_path: str = None) -> Dict[str, Any]:
+def skill_view(name: str, file_path: str = None) -> dict[str, Any]:
     """
     加载skill完整内容
     
@@ -280,9 +280,9 @@ def skill_view(name: str, file_path: str = None) -> Dict[str, Any]:
     }
 
 
-def _scan_dir_by_category(search_dir: Path) -> Dict[str, List[Tuple[str, str]]]:
+def _scan_dir_by_category(search_dir: Path) -> dict[str, list[tuple[str, str]]]:
     """扫描单个目录按分类返回skill元数据"""
-    skills_by_category: Dict[str, List[Tuple[str, str]]] = {}
+    skills_by_category: dict[str, list[tuple[str, str]]] = {}
     
     for item in search_dir.iterdir():
         if not item.is_dir() or item.name in ["modules", "__pycache__"]:
@@ -312,7 +312,7 @@ def _scan_dir_by_category(search_dir: Path) -> Dict[str, List[Tuple[str, str]]]:
     return skills_by_category
 
 
-def get_skills_by_category() -> Dict[str, List[Tuple[str, str]]]:
+def get_skills_by_category() -> dict[str, list[tuple[str, str]]]:
     """
     按分类获取所有skill（用于构建system prompt）
     
@@ -429,7 +429,7 @@ def _ensure_skill_dir(name: str, category: str = None) -> Path:
     return skill_dir
 
 
-def _create_skill(name: str, content: str, category: str = None) -> Dict[str, Any]:
+def _create_skill(name: str, content: str, category: str = None) -> dict[str, Any]:
     """创建新skill"""
     try:
         skill_dir = _ensure_skill_dir(name, category)
@@ -463,7 +463,7 @@ def _skill_not_found_error(name: str) -> str:
     return message
 
 
-def _edit_skill(name: str, content: str) -> Dict[str, Any]:
+def _edit_skill(name: str, content: str) -> dict[str, Any]:
     """编辑skill（完整重写）"""
     try:
         skill_dir = _get_skill_dir(name)
@@ -483,7 +483,7 @@ def _patch_skill(
     new_string: str,
     file_path: str = None,
     replace_all: bool = False
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """打补丁skill（局部修改）"""
     try:
         skill_dir = _get_skill_dir(name)
@@ -501,7 +501,7 @@ def _patch_skill(
         content = skill_file.read_text(encoding="utf-8")
         
         if old_string not in content:
-            return {"success": False, "error": f"old_string not found in skill"}
+            return {"success": False, "error": "old_string not found in skill"}
         
         if replace_all:
             new_content = content.replace(old_string, new_string)
@@ -514,7 +514,7 @@ def _patch_skill(
         return {"success": False, "error": str(e)}
 
 
-def _delete_skill(name: str) -> Dict[str, Any]:
+def _delete_skill(name: str) -> dict[str, Any]:
     """删除skill"""
     try:
         skill_dir = _get_skill_dir(name)
@@ -527,7 +527,7 @@ def _delete_skill(name: str) -> Dict[str, Any]:
         return {"success": False, "error": str(e)}
 
 
-def _write_file(name: str, file_path: str, file_content: str) -> Dict[str, Any]:
+def _write_file(name: str, file_path: str, file_content: str) -> dict[str, Any]:
     """写入skill下的文件"""
     try:
         skill_dir = _get_skill_dir(name)
@@ -542,7 +542,7 @@ def _write_file(name: str, file_path: str, file_content: str) -> Dict[str, Any]:
         return {"success": False, "error": str(e)}
 
 
-def _remove_file(name: str, file_path: str) -> Dict[str, Any]:
+def _remove_file(name: str, file_path: str) -> dict[str, Any]:
     """删除skill下的文件"""
     try:
         skill_dir = _get_skill_dir(name)

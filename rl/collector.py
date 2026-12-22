@@ -32,26 +32,26 @@ class TrajectoryStep:
     timestamp: str                         # ISO格式时间戳
 
     # 状态 (State): 当前的对话上下文
-    messages: List[Dict[str, str]]        # 到此步为止的消息历史
+    messages: list[dict[str, str]]        # 到此步为止的消息历史
     context_summary: str                  # 上下文摘要（用于压缩）
 
     # 动作 (Action): Agent采取的行动
     action_type: str                      # "text" | "tool_call" | "finish"
     action_content: str                   # 动作内容（文本或工具名）
-    action_args: Optional[Dict] = None   # 工具参数（如果有）
-    tool_name: Optional[str] = None       # 工具名（如果是工具调用）
-    tool_call_id: Optional[str] = None    # 工具调用ID
+    action_args: dict | None = None   # 工具参数（如果有）
+    tool_name: str | None = None       # 工具名（如果是工具调用）
+    tool_call_id: str | None = None    # 工具调用ID
 
     # 奖励 (Reward): 即时奖励（后续由RewardCalculator填充）
-    reward: Optional[float] = None        # 奖励值
+    reward: float | None = None        # 奖励值
 
     # 价值估计 (Value Estimate)
-    value_estimate: Optional[float] = None  # V(s) 估计
+    value_estimate: float | None = None  # V(s) 估计
 
     # 优势 (Advantage)
-    advantage: Optional[float] = None      # A(s,a) = Q(s,a) - V(s)
+    advantage: float | None = None      # A(s,a) = Q(s,a) - V(s)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """转换为字典"""
         return asdict(self)
 
@@ -74,7 +74,7 @@ class Trajectory:
     session_id: str = ""                  # 会话ID
 
     # 轨迹步骤
-    steps: List[TrajectoryStep] = field(default_factory=list)
+    steps: list[TrajectoryStep] = field(default_factory=list)
 
     # 统计
     total_reward: float = 0.0             # 累计奖励
@@ -146,7 +146,7 @@ class Trajectory:
         lines.append(f"Total Reward: {self.total_reward:.4f}")
         return "\n".join(lines)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """转换为字典"""
         return {
             "trajectory_id": self.trajectory_id,
@@ -193,13 +193,13 @@ class TrajectoryCollector:
         collector.export_jsonl("/path/to/trajectories.jsonl")
     """
 
-    def __init__(self, storage_dir: Optional[str] = None):
+    def __init__(self, storage_dir: str | None = None):
         """
         Args:
             storage_dir: 轨迹存储目录（可选）
         """
         self.storage_dir = storage_dir
-        self._trajectories: List[Trajectory] = []
+        self._trajectories: list[Trajectory] = []
 
         if storage_dir:
             import os
@@ -209,7 +209,7 @@ class TrajectoryCollector:
 
     def add_from_messages(
         self,
-        messages: List[Dict],
+        messages: list[dict],
         task: str,
         outcome: str,
         model: str = "unknown",
@@ -241,7 +241,7 @@ class TrajectoryCollector:
         )
 
         # 构建消息历史
-        history: List[Dict[str, str]] = []
+        history: list[dict[str, str]] = []
 
         for msg in messages:
             role = msg.get("role", "user")
@@ -314,7 +314,7 @@ class TrajectoryCollector:
         self,
         user_message: str,
         assistant_message: str,
-        tool_calls: Optional[List[Dict]] = None,
+        tool_calls: list[dict] | None = None,
         outcome: str = "partial",
         model: str = "unknown",
         session_id: str = "",
@@ -354,19 +354,19 @@ class TrajectoryCollector:
         """直接添加已构建的Trajectory"""
         self._trajectories.append(trajectory)
 
-    def get_all(self) -> List[Trajectory]:
+    def get_all(self) -> list[Trajectory]:
         """获取所有轨迹"""
         return list(self._trajectories)
 
-    def get_recent(self, n: int = 100) -> List[Trajectory]:
+    def get_recent(self, n: int = 100) -> list[Trajectory]:
         """获取最近n条轨迹"""
         return self._trajectories[-n:]
 
-    def get_by_outcome(self, outcome: str) -> List[Trajectory]:
+    def get_by_outcome(self, outcome: str) -> list[Trajectory]:
         """按结果筛选轨迹"""
         return [t for t in self._trajectories if t.outcome == outcome]
 
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """获取轨迹统计"""
         total = len(self._trajectories)
         if total == 0:
@@ -415,7 +415,7 @@ class TrajectoryCollector:
         logger.info(f"Imported {count} trajectories from {path}")
         return count
 
-    def _dict_to_trajectory(self, d: Dict) -> Trajectory:
+    def _dict_to_trajectory(self, d: dict) -> Trajectory:
         """从字典恢复Trajectory"""
         steps = [TrajectoryStep(**s) for s in d.get("steps", [])]
         traj = Trajectory(
@@ -433,7 +433,7 @@ class TrajectoryCollector:
         )
         return traj
 
-    def _summarize_context(self, messages: List[Dict[str, str]], max_chars: int = 300) -> str:
+    def _summarize_context(self, messages: list[dict[str, str]], max_chars: int = 300) -> str:
         """生成上下文摘要"""
         if not messages:
             return ""

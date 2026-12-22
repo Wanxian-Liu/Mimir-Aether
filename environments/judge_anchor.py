@@ -26,7 +26,7 @@ def anchor_judge_score(
     raw: object,
     *,
     source: str = "unknown",
-    stats: Optional[Dict[str, int]] = None,
+    stats: dict[str, int] | None = None,
 ) -> float:
     """把任意 judge 返回物收敛到 [0, 1] 内的有限 float（判据取值位锚定）。"""
 

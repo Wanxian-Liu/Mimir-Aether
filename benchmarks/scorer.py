@@ -26,8 +26,8 @@ class TaskResult:
         self.agent_name = agent_name
         self.score = 0.0
         self.max_score = 0.0
-        self.details: List[str] = []
-        self.evidence: Dict[str, Any] = {}
+        self.details: list[str] = []
+        self.evidence: dict[str, Any] = {}
         self.raw_output: str = ""
 
     def add_pass(self, description: str, points: float, evidence: Any = None):
@@ -102,7 +102,7 @@ def check_command_success(cmd: str, cwd: str = None) -> bool:
     return result.returncode == 0
 
 
-def print_summary(results: List[TaskResult], agent_name: str):
+def print_summary(results: list[TaskResult], agent_name: str):
     """打印汇总报告"""
     dims = {
         "tool_orch": {"weight": 0.25, "tasks": [], "name": "工具编排"},
@@ -189,9 +189,9 @@ if __name__ == "__main__":
                 result.details = data.get("details", [])
                 result.evidence = data.get("evidence", {})
             else:
-                result.add_fail(f"score.py 执行失败", 5, proc.stderr[:200])
+                result.add_fail("score.py 执行失败", 5, proc.stderr[:200])
         except Exception as e:
-            result.add_fail(f"score.py 异常", 5, str(e))
+            result.add_fail("score.py 异常", 5, str(e))
 
         all_results.append(result)
 

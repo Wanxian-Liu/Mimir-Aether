@@ -151,7 +151,7 @@ def ensure_dirs():
     """确保目录存在"""
     CRON_DIR.mkdir(parents=True, exist_ok=True)
 
-def load_jobs() -> List[Dict]:
+def load_jobs() -> list[dict]:
     """加载所有任务
 
     T91/B3-R2：损坏件先改名 ``.corrupt-<ts>`` 留盘再返 ``[]``（旧实现裸
@@ -180,7 +180,7 @@ def load_jobs() -> List[Dict]:
             return data
         return []
 
-def save_jobs(jobs: List[Dict]):
+def save_jobs(jobs: list[dict]):
     """保存任务列表
 
     ⚠ 必须写 ``{"jobs": [...]}`` 字典形（与 cron/jobs.py 一致）——曾写扁平 list：
@@ -194,7 +194,7 @@ def save_jobs(jobs: List[Dict]):
         ensure_dirs()
         _atomic_write_json(JOBS_FILE, json.dumps({"jobs": jobs}, indent=2, ensure_ascii=False))
 
-def _get_cron_expr(job: Dict) -> Optional[str]:
+def _get_cron_expr(job: dict) -> str | None:
     """从不同格式的任务字段中提取 cron 表达式"""
     # 格式1: {"schedule": {"type": "cron", "value": "..."}}
     sch = job.get("schedule", {})
@@ -220,7 +220,7 @@ def parse_cron_next_run(cron_expr, from_time=None):
     cron = croniter(cron_expr, from_time)
     return cron.get_next()
 
-def get_due_jobs() -> List[Dict]:
+def get_due_jobs() -> list[dict]:
     """获取到期的任务"""
     jobs = load_jobs()
     now = time.time()
@@ -251,7 +251,7 @@ def get_due_jobs() -> List[Dict]:
     
     return due_jobs
 
-def mark_job_run(job_id: str, next_run: Optional[float] = None):
+def mark_job_run(job_id: str, next_run: float | None = None):
     """标记任务已执行"""
     with write_window():  # RMW 整体持窗（T91/B3-R1：防并发丢更新）
         jobs = load_jobs()

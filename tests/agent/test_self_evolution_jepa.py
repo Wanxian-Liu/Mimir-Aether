@@ -48,7 +48,7 @@ def test_reverse_graph():
     fan_outs = {f: len(callers) for f, callers in state.reverse_call_graph.items()}
     top = sorted(fan_outs.items(), key=lambda x: x[1], reverse=True)[:5]
 
-    print(f"  Top fan-out files:")
+    print("  Top fan-out files:")
     for fpath, n in top:
         print(f"    {fpath}: {n} callers")
 
@@ -124,7 +124,7 @@ def test_memory_should_retry():
 
     assert not mem.should_retry("broken.py", max_failures=3)
     assert mem.should_retry("untouched.py")
-    print(f"  should_retry(broken): False, should_retry(untouched): True")
+    print("  should_retry(broken): False, should_retry(untouched): True")
 
 
 def test_planner_sorts_safely():
@@ -172,7 +172,7 @@ def test_engine_analyze():
     assert "plan" in result
     assert "memory_hints" in result
 
-    print(f"\n  Engine analyze:")
+    print("\n  Engine analyze:")
     print(f"    State: {result['state']['total_files']} files")
     print(f"    Recommended: {result['plan']['recommended_order']}")
     print(f"    IC violations: {len(result['plan']['ic_violations'])}")
@@ -192,7 +192,7 @@ def test_engine_run_cycle():
 
     assert report.status in ("healthy", "evolved", "blocked")
     assert report.plan is not None
-    print(f"\n  Engine cycle:")
+    print("\n  Engine cycle:")
     print(f"    Status: {report.status}")
     print(f"    Summary: {report.summary}")
     print(f"    Cycle time: {report.cycle_time_ms:.1f}ms")

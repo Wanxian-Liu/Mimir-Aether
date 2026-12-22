@@ -41,8 +41,8 @@ MUST_BE_GONE = [
 ]
 
 
-def _check_imports(mods: List[str]) -> List[Tuple[str, bool, str]]:
-    out: List[Tuple[str, bool, str]] = []
+def _check_imports(mods: list[str]) -> list[tuple[str, bool, str]]:
+    out: list[tuple[str, bool, str]] = []
     for name in mods:
         try:
             importlib.import_module(name)
@@ -52,8 +52,8 @@ def _check_imports(mods: List[str]) -> List[Tuple[str, bool, str]]:
     return out
 
 
-def _check_gone(mods: List[str]) -> List[Tuple[str, bool, str]]:
-    out: List[Tuple[str, bool, str]] = []
+def _check_gone(mods: list[str]) -> list[tuple[str, bool, str]]:
+    out: list[tuple[str, bool, str]] = []
     for name in mods:
         try:
             spec = importlib.util.find_spec(name)
@@ -64,7 +64,7 @@ def _check_gone(mods: List[str]) -> List[Tuple[str, bool, str]]:
     return out
 
 
-def main(argv: List[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     argparse.ArgumentParser(description="S1 启动链冒烟（只读）").parse_args(argv)
     results = _check_imports(MUST_IMPORT) + _check_gone(MUST_BE_GONE)
     failed = 0

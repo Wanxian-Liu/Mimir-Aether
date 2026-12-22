@@ -121,7 +121,7 @@ if content.startswith("```"):
     content = content.rsplit("```", 1)[0].strip()
 
 result = json.loads(content)
-print(f"[OK] 解析成功")
+print("[OK] 解析成功")
 print(f"  key_decisions: {len(result.get('key_decisions', []))}")
 print(f"  learned_patterns: {len(result.get('learned_patterns', []))}")
 print(f"  behavioral_constraints: {len(result.get('behavioral_constraints', []))}")
@@ -162,7 +162,7 @@ print(f"\n[OK] 写入完成: kd={len(kd_new)}, lp={len(lp_new)}, bc={len(result.
 with open(PERSISTENT_PATH) as f:
     verify = json.load(f)
 vm = verify.get("memory", {})
-print(f"\n回读验证:")
+print("\n回读验证:")
 print(f"  key_decisions: {len(vm.get('key_decisions', []))}")
 print(f"  learned_patterns: {len(vm.get('learned_patterns', []))}")
 print(f"  behavioral_constraints: {len(vm.get('behavioral_constraints', []))}")

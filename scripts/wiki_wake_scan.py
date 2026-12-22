@@ -46,7 +46,7 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -111,7 +111,7 @@ def ledger_path() -> Path:
     env_ledger = os.environ.get("WIKI_WAKE_LEDGER")
     if env_ledger:
         return Path(env_ledger)
-    cands: List[Path] = []
+    cands: list[Path] = []
     for k in ("MIMIR_AETHER_HOME", "MIMIR_HOME"):
         v = os.environ.get(k)
         if v:
@@ -155,7 +155,7 @@ def card_hash(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()
 
 
-def is_candidate(text: str) -> Tuple[bool, str]:
+def is_candidate(text: str) -> tuple[bool, str]:
     """是否为待接棒候选卡。返回 (是否候选, 理由)。"""
     lines = text.splitlines()
     status_hit = any(l.strip() == CARD_STATUS_LINE for l in lines[:40])
@@ -166,7 +166,7 @@ def is_candidate(text: str) -> Tuple[bool, str]:
     return True, "candidate"
 
 
-def _read_int(path: "Path") -> Tuple[Optional[int], str]:
+def _read_int(path: Path) -> tuple[int | None, str]:
     """读整型水位文件。返回 (值 或 None, 状态)。
 
     状态语义：missing（文件不存在）/ unreadable（IO 或非整数）/ ok。
@@ -181,11 +181,11 @@ def _read_int(path: "Path") -> Tuple[Optional[int], str]:
         return None, "unreadable"
 
 
-def read_ledger_watermark(path: "Path") -> Tuple[Optional[int], int, str]:
+def read_ledger_watermark(path: Path) -> tuple[int | None, int, str]:
     """台账活水位 = **末条** `processed N lines (up to M)` 的 M。返回 (水位, 条目数, 状态)。"""
     if not path.exists():
         return None, 0, "missing"
-    last: Optional[int] = None
+    last: int | None = None
     hits = 0
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
@@ -200,8 +200,8 @@ def read_ledger_watermark(path: "Path") -> Tuple[Optional[int], int, str]:
 
 
 def consumed_watermark(
-    ledger: "Path", dispatched: "Path", offset_hint: Optional["Path"] = None
-) -> Tuple[int, Dict[str, Any]]:
+    ledger: Path, dispatched: Path, offset_hint: Path | None = None
+) -> tuple[int, dict[str, Any]]:
     """**消费水位**（P-2b · 2026-10-07）静水位 → 活水位。
 
     口径 = `max(台账末条 up to N, 收件箱 .dispatched)` —— 三源任一推进即视为该行已消费。
@@ -219,7 +219,7 @@ def consumed_watermark(
         watermark, usable = 0, False
     else:
         watermark, usable = max(led_wm or 0, dsp_wm or 0), True
-    meta: Dict[str, Any] = {
+    meta: dict[str, Any] = {
         "watermark": watermark,
         "usable": usable,
         "ledger_watermark": led_wm,
@@ -240,8 +240,8 @@ def consumed_watermark(
 
 
 def inbox_pending(
-    inbox: "Path", offset: "Path", dispatched: Optional["Path"] = None, ledger: Optional["Path"] = None
-) -> Tuple[int, Optional[float], str]:
+    inbox: Path, offset: Path, dispatched: Path | None = None, ledger: Path | None = None
+) -> tuple[int, float | None, str]:
     """返回 (未处理行数, 最新未处理行的 epoch ts 或 None, 理由)。
 
     未处理行数 = 总行数 - **消费水位**（活水位 max(台账, .dispatched)）。
@@ -285,7 +285,7 @@ def inbox_pending(
     return pending, last, why
 
 
-def suppression_reason(inbox: "Path", offset: "Path", now: Optional[float] = None) -> Optional[str]:
+def suppression_reason(inbox: Path, offset: Path, now: float | None = None) -> str | None:
     """L1 跨生产者抑制：A 通路有**新鲜**未处理行 ⇒ 返回抑制理由，否则 None。
 
     新鲜度 = 未处理行的 ts 年龄（取不到 ts 则退化为箱 mtime）。
@@ -306,11 +306,11 @@ def suppression_reason(inbox: "Path", offset: "Path", now: Optional[float] = Non
     return None
 
 
-def claim_path(path: "Path") -> "Path":
+def claim_path(path: Path) -> Path:
     return claim_dir() / (hashlib.sha1(str(path).encode()).hexdigest() + ".json")
 
 
-def claim_state(path: "Path", text: str, now: Optional[float] = None) -> Tuple[bool, str]:
+def claim_state(path: Path, text: str, now: float | None = None) -> tuple[bool, str]:
     """L2 逐卡认领：返回 (是否应跳过, 理由)。"""
     now = now if now is not None else now_ts()
     cp = claim_path(path)
@@ -328,18 +328,18 @@ def claim_state(path: "Path", text: str, now: Optional[float] = None) -> Tuple[b
     return False, f"claim-stale({int(age)}s)"
 
 
-def write_claim(path: "Path", text: str) -> None:
+def write_claim(path: Path, text: str) -> None:
     cp = claim_path(path)
     cp.parent.mkdir(parents=True, exist_ok=True)
     payload = {"path": str(path), "content_hash": card_hash(text), "ts": now_ts()}
     cp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
 
-def scan(explain: bool = False) -> Tuple[List["Path"], List[str]]:
+def scan(explain: bool = False) -> tuple[list[Path], list[str]]:
     """返回 (待唤醒卡列表, 逐条理由行)。"""
     wd = wiki_dir()
-    reasons: List[str] = []
-    cands: List["Path"] = []
+    reasons: list[str] = []
+    cands: list[Path] = []
     if not wd.is_dir():
         return [], [f"wiki-dir-missing: {wd}"]
     for p in sorted(wd.glob("*.md")):
@@ -376,7 +376,7 @@ WAKE_TEMPLATE = (
 )
 
 
-def poke(cands: List["Path"], timeout: int = 10) -> Tuple[bool, str]:
+def poke(cands: list[Path], timeout: int = 10) -> tuple[bool, str]:
     """POST /v1/runs 唤醒。返回 (是否成功, 详情)。"""
     body = json.dumps(
         {
@@ -408,12 +408,12 @@ def log_line(text: str) -> None:
     try:
         lp.parent.mkdir(parents=True, exist_ok=True)
         with open(lp, "a", encoding="utf-8") as fh:
-            fh.write(f"{datetime.now(timezone.utc).isoformat()} {text}\n")
+            fh.write(f"{datetime.now(UTC).isoformat()} {text}\n")
     except OSError:
         pass  # 日志不可写不得影响唤醒判定
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="wiki-watcher 预扫描 + 唤醒（判重前置）")
     ap.add_argument("--dry-run", action="store_true", help="只判定，不 POST、不写认领")
     ap.add_argument("--explain", action="store_true", help="打印逐卡判定理由")

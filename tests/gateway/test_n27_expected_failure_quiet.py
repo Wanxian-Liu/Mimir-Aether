@@ -22,6 +22,7 @@ import gateway.cron_mixin as cron_mixin
 import gateway.delivery as delivery_mod
 from gateway.config import Platform
 from gateway.delivery import DeliveryRouter
+from datetime import UTC
 
 SHEBANG = "#!" + "/" + "bin/bash" + chr(10)
 BAD = "feishu:oc_00000000000000000000000000000000"
@@ -123,7 +124,7 @@ def test_expected_rows_do_not_consume_the_real_cooldown(tmp_path):
     from datetime import datetime, timedelta, timezone
 
     ledger = tmp_path / "alerts.jsonl"
-    t0 = datetime(2026, 10, 7, 4, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 10, 7, 4, 0, tzinfo=UTC)
     da.record_alert(
         "job-1", "j", {BAD: "invalid receive_id"}, False,
         expected=True, control="positive", now=t0, path=ledger,

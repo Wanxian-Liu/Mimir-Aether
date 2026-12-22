@@ -57,17 +57,17 @@ class Checkpoint:
     trajectories_collected: int
 
     # 组件状态
-    collector_state: Dict[str, Any] = field(default_factory=dict)
-    optimizer_state: Dict[str, Any] = field(default_factory=dict)
+    collector_state: dict[str, Any] = field(default_factory=dict)
+    optimizer_state: dict[str, Any] = field(default_factory=dict)
 
     # 训练统计
-    training_history: Dict[str, List[float]] = field(default_factory=dict)
+    training_history: dict[str, list[float]] = field(default_factory=dict)
     best_reward: float = -float("inf")
 
     # 额外元数据
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "checkpoint_id": self.checkpoint_id,
             "created_at": self.created_at,
@@ -82,7 +82,7 @@ class Checkpoint:
         }
 
     @classmethod
-    def from_dict(cls, d: Dict) -> "Checkpoint":
+    def from_dict(cls, d: dict) -> "Checkpoint":
         return cls(
             checkpoint_id=d["checkpoint_id"],
             created_at=d["created_at"],
@@ -123,7 +123,7 @@ class TrainingConfig:
     early_stopping_patience: int = 10
     early_stopping_threshold: float = 1e-4
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items()}
 
 
@@ -155,10 +155,10 @@ class Trainer:
 
     def __init__(
         self,
-        collector: Optional[TrajectoryCollector] = None,
-        calculator: Optional[RewardCalculator] = None,
-        optimizer: Optional[PPOOptimizer] = None,
-        config: Optional[TrainingConfig] = None,
+        collector: TrajectoryCollector | None = None,
+        calculator: RewardCalculator | None = None,
+        optimizer: PPOOptimizer | None = None,
+        config: TrainingConfig | None = None,
     ):
         self.collector = collector or TrajectoryCollector()
         self.calculator = calculator or RewardCalculator()
@@ -173,7 +173,7 @@ class Trainer:
         self._should_stop = False
 
         # 历史
-        self.training_history: Dict[str, List[float]] = {
+        self.training_history: dict[str, list[float]] = {
             "epoch_rewards": [],
             "epoch_losses": [],
             "trajectory_rewards": [],
@@ -204,11 +204,11 @@ class Trainer:
     def train(
         self,
         agent: Any,
-        num_epochs: Optional[int] = None,
-        trajectories_per_epoch: Optional[int] = None,
-        eval_fn: Optional[Callable[[int, List[Trajectory]], Dict]] = None,
-        progress_callback: Optional[Callable[[int, int, Dict], None]] = None,
-    ) -> Dict[str, Any]:
+        num_epochs: int | None = None,
+        trajectories_per_epoch: int | None = None,
+        eval_fn: Callable[[int, list[Trajectory]], dict] | None = None,
+        progress_callback: Callable[[int, int, dict], None] | None = None,
+    ) -> dict[str, Any]:
         """
         执行训练循环
 
@@ -288,8 +288,8 @@ class Trainer:
         agent: Any,
         epoch: int,
         num_trajectories: int,
-        eval_fn: Optional[Callable],
-    ) -> Dict[str, Any]:
+        eval_fn: Callable | None,
+    ) -> dict[str, Any]:
         """
         训练单个epoch
 
@@ -349,7 +349,7 @@ class Trainer:
             **eval_metrics,
         }
 
-    def _collect_trajectory(self, agent: Any) -> Optional[Trajectory]:
+    def _collect_trajectory(self, agent: Any) -> Trajectory | None:
         """
         从Agent收集单条轨迹
 
@@ -450,7 +450,7 @@ class Trainer:
     # 检查点管理
     # ========================================================================
 
-    def save_checkpoint(self, path: Optional[str] = None):
+    def save_checkpoint(self, path: str | None = None):
         """
         保存检查点
 
@@ -602,7 +602,7 @@ class Trainer:
             agent.chat = tracked_chat
             logger.info("Attached RL tracker to agent (chat)")
 
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         """获取训练状态"""
         return {
             "is_training": self._is_training,

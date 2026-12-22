@@ -145,7 +145,7 @@ def read_hermes_code(file_path):
 
 def generate_evolution_code(hermes_file, hermes_code, mimiraether_file):
     """用大模型生成MimirAether的进化代码"""
-    log(f"🤖 调用AI生成进化代码...")
+    log("🤖 调用AI生成进化代码...")
     
     prompt = f"""你是MimirAether的代码生成专家。
 
@@ -191,7 +191,7 @@ def apply_evolution(hermes_file, generated_code):
             log(f"✅ 已写入: {hermes_file} ({len(code)}字符)")
             return True
     
-    log(f"⚠️ 未生成有效代码，跳过")
+    log("⚠️ 未生成有效代码，跳过")
     return False
 
 def learn_and_evolve_one(topic):
@@ -199,7 +199,7 @@ def learn_and_evolve_one(topic):
     hermes_file = topic["file"]
     name = topic["name"]
     
-    log(f"")
+    log("")
     log(f"={'='*50}")
     log(f"📚 学习: {name} ({hermes_file})")
     
@@ -218,7 +218,7 @@ def learn_and_evolve_one(topic):
     # 2. 检查MimirAether是否有这个文件
     mimiraether_file = MIMIRAETHER_DIR / hermes_file
     if mimiraether_file.exists():
-        log(f"   MimirAether已有此文件")
+        log("   MimirAether已有此文件")
         ma_code = mimiraether_file.read_text()
         ma_funcs = set([l.strip() for l in ma_code.split('\n') if l.strip().startswith('def ') and not l.strip().startswith('def _')])
         hermes_funcs = set(funcs)
@@ -227,7 +227,7 @@ def learn_and_evolve_one(topic):
         if missing:
             log(f"   缺失 {len(missing)} 个函数，尝试补全...")
         else:
-            log(f"   ✅ 完全匹配，无需进化")
+            log("   ✅ 完全匹配，无需进化")
             return True
     
     # 3. 用AI生成进化代码
@@ -320,22 +320,22 @@ def main():
     
     _stop_time = datetime.now() + timedelta(hours=8)
     
-    log(f"")
-    log(f"██████████████████████████████████████████")
-    log(f"  🚀 MimirAether 学一段+进化一段 开始")
+    log("")
+    log("██████████████████████████████████████████")
+    log("  🚀 MimirAether 学一段+进化一段 开始")
     log(f"  ⏰ 运行至: {_stop_time.strftime('%H:%M:%S')} (约8小时)")
-    log(f"██████████████████████████████████████████")
-    log(f"")
+    log("██████████████████████████████████████████")
+    log("")
     
     if not DEEPSEEK_API_KEY:
-        log(f"⚠️ 警告: 未设置DEEPSEEK_API_KEY，将跳过AI代码生成")
-        log(f"   只做学习分析，不生成代码")
+        log("⚠️ 警告: 未设置DEEPSEEK_API_KEY，将跳过AI代码生成")
+        log("   只做学习分析，不生成代码")
     else:
-        log(f"✅ API已配置，将生成进化代码")
+        log("✅ API已配置，将生成进化代码")
     
-    log(f"")
-    log(f"按 Ctrl+C 停止")
-    log(f"")
+    log("")
+    log("按 Ctrl+C 停止")
+    log("")
     
     state = load_state()
     index = state.get("index", 0)
@@ -349,7 +349,7 @@ def main():
     while _running and datetime.now() < _stop_time:
         if index >= len(HERMES_TOPICS):
             round_count += 1
-            log(f"")
+            log("")
             log(f"🔄 完成第 {round_count} 轮，休息10秒...")
             time.sleep(10)
             index = 0
@@ -373,18 +373,18 @@ def main():
         if remaining <= 0:
             break
         
-        log(f"")
+        log("")
         log(f"⏱️ 剩余: {int(remaining/60)}分钟 | 已进化: {len(evolved)}模块")
         
         time.sleep(3)
     
     elapsed = datetime.now() - datetime.fromisoformat(state.get("start_time", datetime.now().isoformat()))
-    log(f"")
-    log(f"██████████████████████████████████████████")
-    log(f"  🛑 已停止")
+    log("")
+    log("██████████████████████████████████████████")
+    log("  🛑 已停止")
     log(f"  📊 共进化: {len(evolved)} 个模块")
     log(f"  ⏱️ 运行时间: {elapsed}")
-    log(f"██████████████████████████████████████████")
+    log("██████████████████████████████████████████")
 
 if __name__ == "__main__":
     main()

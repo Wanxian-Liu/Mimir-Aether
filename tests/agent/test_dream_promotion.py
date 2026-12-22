@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 
 import pytest
@@ -20,8 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from agent import dream_memory as dm  # noqa: E402
 
 
-NOW = datetime.now(timezone.utc).isoformat()
-OLD = (datetime.now(timezone.utc) - timedelta(days=60)).isoformat()
+NOW = datetime.now(UTC).isoformat()
+OLD = (datetime.now(UTC) - timedelta(days=60)).isoformat()
 
 
 def _draft(n: int, access: int = 0, importance: int = 40, last_access: str = OLD):

@@ -39,7 +39,7 @@ def check_tool_search_requirements() -> bool:
     return tool_search_enabled()
 
 
-def _tool_search_handler(args: Dict[str, Any], **kw: Any) -> str:
+def _tool_search_handler(args: dict[str, Any], **kw: Any) -> str:
     if not tool_search_enabled():
         return tool_error("tool_search disabled (MIMIR_TOOL_SEARCH=0)", success=False)
     query = str(args.get("query") or "").strip()

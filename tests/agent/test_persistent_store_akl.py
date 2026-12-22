@@ -93,7 +93,7 @@ def test_apply_decay_default_factor() -> None:
 
 def _iso(days_ago: int) -> str:
     return (
-        datetime.datetime.now(datetime.timezone.utc)
+        datetime.datetime.now(datetime.UTC)
         - datetime.timedelta(days=days_ago)
     ).isoformat()
 

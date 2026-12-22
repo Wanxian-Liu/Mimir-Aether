@@ -58,13 +58,13 @@ SKILL_NAME_RE = re.compile(
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-def collect_skill_mds() -> List[Path]:
+def collect_skill_mds() -> list[Path]:
     return sorted(SKILLS_DIR.rglob("SKILL.md"))
 
 
-def build_skill_index() -> Dict[str, Path]:
+def build_skill_index() -> dict[str, Path]:
     """Build a map of skill-name → SKILL.md path for cross-ref validation."""
-    index: Dict[str, Path] = {}
+    index: dict[str, Path] = {}
     for md in collect_skill_mds():
         name = md.parent.name
         index[name] = md
@@ -122,7 +122,7 @@ def file_exists(path: Path) -> bool:
 # ---------------------------------------------------------------------------
 # Checkers
 # ---------------------------------------------------------------------------
-def check_mimicore_import(import_path: str) -> Tuple[bool, str]:
+def check_mimicore_import(import_path: str) -> tuple[bool, str]:
     """Validate a mimicore.* import resolves to an actual file."""
     parts = import_path.split(".")
     if parts[0] != "mimicore":
@@ -137,7 +137,7 @@ def check_mimicore_import(import_path: str) -> Tuple[bool, str]:
     return False, f"Dead mimicore import: from {import_path} ... → {fname} not found"
 
 
-def check_standard_import(import_path: str) -> Tuple[bool, str]:
+def check_standard_import(import_path: str) -> tuple[bool, str]:
     """Check if a non-mimicore Python import path resolves."""
     parts = import_path.split(".")
     root = parts[0]
@@ -152,7 +152,7 @@ def check_standard_import(import_path: str) -> Tuple[bool, str]:
     return False, f"No such module: {fname} (from import {import_path})"
 
 
-def extract_related_skills(content: str) -> List[str]:
+def extract_related_skills(content: str) -> list[str]:
     """Extract skill names from frontmatter related_skills list."""
     match = RELATED_RE.search(content)
     if not match:
@@ -161,9 +161,9 @@ def extract_related_skills(content: str) -> List[str]:
     return [s.strip().strip('"').strip("'") for s in inner.split(",") if s.strip()]
 
 
-def check_skill(skill_md: Path, skill_index: Dict[str, Path]) -> List[str]:
+def check_skill(skill_md: Path, skill_index: dict[str, Path]) -> list[str]:
     """Check a single SKILL.md for dead references. Returns list of issue strings."""
-    issues: List[str] = []
+    issues: list[str] = []
     content = skill_md.read_text()
     skill_name = skill_md.parent.name
 
@@ -218,7 +218,7 @@ def check_skill(skill_md: Path, skill_index: Dict[str, Path]) -> List[str]:
     # ------------------------------------------------------------------
     # 5. Inline skill_view() calls
     # ------------------------------------------------------------------
-    seen: Set[str] = set()
+    seen: set[str] = set()
     for m in SKILL_REF_RE.finditer(content):
         ref_name = m.group(1)
         if ref_name in seen:

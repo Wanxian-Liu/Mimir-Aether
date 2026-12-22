@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from unittest.mock import patch
 
 import pytest
@@ -40,7 +40,7 @@ def test_scan_marks_stale_after_threshold(tmp_path, monkeypatch):
     skills_root = tmp_path / "skills"
     _write_skill(skills_root / "general" / "stale-skill", "stale-skill")
 
-    old = datetime.now(timezone.utc) - timedelta(days=35)
+    old = datetime.now(UTC) - timedelta(days=35)
     monkeypatch.setattr(
         "agent.skill_curator._get_usage",
         lambda: {"stale-skill": old.isoformat()},

@@ -26,7 +26,7 @@ DEFAULT_CODEX_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_QWEN_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
 # Provider registry
-PROVIDER_REGISTRY: Dict[str, Dict[str, Any]] = {
+PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
     "deepseek": {
         "auth_type": "api_key",
         "base_url_env_var": "DEEPSEEK_API_KEY",
@@ -57,9 +57,9 @@ def format_auth_error(provider: str, message: str) -> str:
 
 def resolve_provider(
     provider: str,
-    explicit_api_key: Optional[str] = None,
-    explicit_base_url: Optional[str] = None,
-) -> Dict[str, Any]:
+    explicit_api_key: str | None = None,
+    explicit_base_url: str | None = None,
+) -> dict[str, Any]:
     """Resolve provider configuration.
 
     Args:
@@ -93,7 +93,7 @@ def resolve_provider(
 
 # ─── Runtime credentials (stub - delegates to env/credential pool) ────────────
 
-def resolve_nous_runtime_credentials(min_key_ttl_seconds: int = 60) -> Optional[Dict[str, Any]]:
+def resolve_nous_runtime_credentials(min_key_ttl_seconds: int = 60) -> dict[str, Any] | None:
     """Get Nous runtime credentials, refreshing if needed."""
     # Delegate to env/credential pool
     key = os.getenv("NOUS_API_KEY") or os.getenv("API_KEY")
@@ -101,34 +101,34 @@ def resolve_nous_runtime_credentials(min_key_ttl_seconds: int = 60) -> Optional[
         return {"access_token": key, "api_key": key}
     return None
 
-def resolve_codex_runtime_credentials() -> Optional[Dict[str, Any]]:
+def resolve_codex_runtime_credentials() -> dict[str, Any] | None:
     """Get Codex runtime credentials."""
     key = os.getenv("OPENAI_API_KEY")
     if key and has_usable_secret(key):
         return {"api_key": key, "base_url": DEFAULT_CODEX_BASE_URL}
     return None
 
-def resolve_qwen_runtime_credentials() -> Optional[Dict[str, Any]]:
+def resolve_qwen_runtime_credentials() -> dict[str, Any] | None:
     """Get Qwen runtime credentials."""
     key = os.getenv("DASHSCOPE_API_KEY") or os.getenv("QWEN_API_KEY")
     if key and has_usable_secret(key):
         return {"api_key": key, "base_url": DEFAULT_QWEN_BASE_URL}
     return None
 
-def resolve_api_key_provider_credentials(provider: str) -> Optional[Dict[str, Any]]:
+def resolve_api_key_provider_credentials(provider: str) -> dict[str, Any] | None:
     """Get API key credentials for a custom provider."""
     key = os.getenv("CUSTOM_PROVIDER_API_KEY")
     if key and has_usable_secret(key):
         return {"api_key": key}
     return None
 
-def resolve_external_process_provider_credentials(provider: str) -> Optional[Dict[str, Any]]:
+def resolve_external_process_provider_credentials(provider: str) -> dict[str, Any] | None:
     """Get credentials from an external process."""
     return None
 
 # ─── Auth state ──────────────────────────────────────────────────────────────
 
-def get_provider_auth_state(provider: str) -> Optional[Dict[str, Any]]:
+def get_provider_auth_state(provider: str) -> dict[str, Any] | None:
     """Get the current auth state for a provider."""
     # Check environment first
     key = os.getenv(f"{provider.upper()}_API_KEY") or os.getenv("API_KEY")
@@ -136,7 +136,7 @@ def get_provider_auth_state(provider: str) -> Optional[Dict[str, Any]]:
         return {"access_token": key, "api_key": key}
     return None
 
-def get_auth_status(provider: str) -> Dict[str, Any]:
+def get_auth_status(provider: str) -> dict[str, Any]:
     """Get authentication status for a provider."""
     state = get_provider_auth_state(provider)
     return {
@@ -146,7 +146,7 @@ def get_auth_status(provider: str) -> Dict[str, Any]:
 
 # ─── Provider-specific auth ──────────────────────────────────────────────────
 
-def get_active_provider() -> Optional[str]:
+def get_active_provider() -> str | None:
     """Get the currently active provider."""
     # Check common provider env vars
     for provider in ["openai", "anthropic", "nous", "qwen", "gemini"]:
@@ -154,29 +154,29 @@ def get_active_provider() -> Optional[str]:
             return provider
     return os.getenv("ACTIVE_PROVIDER")
 
-def get_nous_auth_status() -> Dict[str, Any]:
+def get_nous_auth_status() -> dict[str, Any]:
     """Get Nous authentication status."""
     key = os.getenv("NOUS_API_KEY")
     return {"authenticated": bool(key and has_usable_secret(key))}
 
-def get_codex_auth_status() -> Dict[str, Any]:
+def get_codex_auth_status() -> dict[str, Any]:
     """Get Codex authentication status."""
     key = os.getenv("OPENAI_API_KEY")
     return {"authenticated": bool(key and has_usable_secret(key))}
 
-def get_qwen_auth_status() -> Dict[str, Any]:
+def get_qwen_auth_status() -> dict[str, Any]:
     """Get Qwen authentication status."""
     key = os.getenv("DASHSCOPE_API_KEY") or os.getenv("QWEN_API_KEY")
     return {"authenticated": bool(key and has_usable_secret(key))}
 
-def get_anthropic_key() -> Optional[str]:
+def get_anthropic_key() -> str | None:
     """Get Anthropic API key."""
     key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("API_KEY")
     if key and has_usable_secret(key):
         return key
     return None
 
-def resolve_nous_access_token() -> Optional[str]:
+def resolve_nous_access_token() -> str | None:
     """Get Nous access token."""
     creds = resolve_nous_runtime_credentials()
     if creds:
@@ -185,22 +185,22 @@ def resolve_nous_access_token() -> Optional[str]:
 
 # ─── Auth store (stub) ───────────────────────────────────────────────────────
 
-def _load_auth_store() -> Dict[str, Any]:
+def _load_auth_store() -> dict[str, Any]:
     """Load the auth store from disk."""
     # MimirAether uses agent/credential_pool instead
     return {}
 
 # ─── OAuth helpers (stubs) ──────────────────────────────────────────────────
 
-def _request_device_code(provider: str) -> Dict[str, Any]:
+def _request_device_code(provider: str) -> dict[str, Any]:
     """Request OAuth device code."""
     raise NotImplementedError("OAuth device flow not implemented in MimirAether")
 
-def _poll_for_token(device_code: str, provider: str) -> Dict[str, Any]:
+def _poll_for_token(device_code: str, provider: str) -> dict[str, Any]:
     """Poll for OAuth token."""
     raise NotImplementedError("OAuth device flow not implemented in MimirAether")
 
-def refresh_nous_oauth_from_state(state: Dict[str, Any]) -> Dict[str, Any]:
+def refresh_nous_oauth_from_state(state: dict[str, Any]) -> dict[str, Any]:
     """Refresh OAuth token from state."""
     raise NotImplementedError("OAuth not implemented in MimirAether")
 

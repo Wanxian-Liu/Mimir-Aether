@@ -20,7 +20,7 @@ import json
 import os
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 
 MARK = "B-FAMILY-FIX"
 
@@ -103,7 +103,7 @@ def main(argv: list[str]) -> int:
         return fail("check", f"dec_ok={dec_ok} pat_ok={pat_ok}")
 
     # ① 写前备份
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     bdir = os.path.join(user_home(), ".mimiraether", "data", "backups", f"bfamily-{ts}")
     os.makedirs(bdir, exist_ok=True)
     bpath = os.path.join(bdir, "persistent.json")

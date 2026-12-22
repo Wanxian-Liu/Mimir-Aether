@@ -226,7 +226,7 @@ class WebResearchEnv(HermesAgentBaseEnv):
     default_toolsets = ["web", "file"]
 
     @classmethod
-    def config_init(cls) -> Tuple[WebResearchEnvConfig, List[APIServerConfig]]:
+    def config_init(cls) -> tuple[WebResearchEnvConfig, list[APIServerConfig]]:
         """Default configuration for the web research environment."""
         env_config = WebResearchEnvConfig(
             enabled_toolsets=["web", "file"],
@@ -270,7 +270,7 @@ class WebResearchEnv(HermesAgentBaseEnv):
         self._diversity_buffer: list[float] = []
 
         # T106 处③：judge 判据锚定落痕（机械产数器 anchor_judge_score 的计数出口）
-        self._judge_anchor_stats: Dict[str, int] = {"total": 0, "clamped": 0, "fallback": 0}
+        self._judge_anchor_stats: dict[str, int] = {"total": 0, "clamped": 0, "fallback": 0}
         self._last_judge_source: str = "unknown"
 
     # ------------------------------------------------------------------
@@ -477,7 +477,7 @@ class WebResearchEnv(HermesAgentBaseEnv):
 
             try:
                 # Build messages
-                messages: List[Dict[str, Any]] = []
+                messages: list[dict[str, Any]] = []
                 if self.config.system_prompt:
                     messages.append({"role": "system", "content": self.config.system_prompt})
                 messages.append({"role": "user", "content": self.format_prompt(item)})
@@ -592,7 +592,7 @@ class WebResearchEnv(HermesAgentBaseEnv):
     # 6. wandb_log — custom metrics
     # ------------------------------------------------------------------
 
-    async def wandb_log(self, wandb_metrics: Optional[Dict] = None) -> None:
+    async def wandb_log(self, wandb_metrics: dict | None = None) -> None:
         """Log reward breakdown metrics to wandb."""
         if wandb_metrics is None:
             wandb_metrics = {}
@@ -676,7 +676,7 @@ class WebResearchEnv(HermesAgentBaseEnv):
         return self._heuristic_score(expected, model_answer)
 
     @staticmethod
-    def _parse_judge_json(text: str) -> Optional[float]:
+    def _parse_judge_json(text: str) -> float | None:
         """Extract the score float from LLM judge JSON response."""
         try:
             clean = re.sub(r"```(?:json)?|```", "", text).strip()

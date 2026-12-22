@@ -72,7 +72,7 @@ class TBLiteEvalEnv(TerminalBench2EvalEnv):
     env_config_cls = TBLiteEvalConfig
 
     @classmethod
-    def config_init(cls) -> Tuple[TBLiteEvalConfig, List[APIServerConfig]]:
+    def config_init(cls) -> tuple[TBLiteEvalConfig, list[APIServerConfig]]:
         env_config = TBLiteEvalConfig(
             enabled_toolsets=["terminal", "file"],
             disabled_toolsets=None,

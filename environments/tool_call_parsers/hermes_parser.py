@@ -41,7 +41,7 @@ class HermesToolCallParser(ToolCallParser):
             if not matches:
                 return text, None
 
-            tool_calls: List[ChatCompletionMessageToolCall] = []
+            tool_calls: list[ChatCompletionMessageToolCall] = []
             for match in matches:
                 # match is a tuple: (closed_content, unclosed_content)
                 raw_json = match[0] if match[0] else match[1]

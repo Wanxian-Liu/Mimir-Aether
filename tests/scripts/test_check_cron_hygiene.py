@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 import pytest
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_cron_hygiene as gate  # noqa: E402
 
-FIXED_NOW = datetime(2026, 9, 19, 12, 0, tzinfo=timezone.utc)
+FIXED_NOW = datetime(2026, 9, 19, 12, 0, tzinfo=UTC)
 CUTOFF = gate.REASON_STANDARD_CUTOFF
 STAMPED = "谁=Mimir | 何时=2026-09-21 | 为何=任务已闭环 | 可逆转=enabled+deliver"
 

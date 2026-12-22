@@ -28,18 +28,18 @@ class AIAgent:
     def __init__(
         self,
         platform: str = "acp",
-        enabled_toolsets: Optional[List[str]] = None,
-        disabled_toolsets: Optional[List[str]] = None,
+        enabled_toolsets: list[str] | None = None,
+        disabled_toolsets: list[str] | None = None,
         quiet_mode: bool = True,
         session_id: str = "",
         model: str = "",
-        provider: Optional[str] = None,
-        api_mode: Optional[str] = None,
-        base_url: Optional[str] = None,
-        api_key: Optional[str] = None,
-        command: Optional[str] = None,
-        args: Optional[List[str]] = None,
-        max_iterations: Optional[int] = None,
+        provider: str | None = None,
+        api_mode: str | None = None,
+        base_url: str | None = None,
+        api_key: str | None = None,
+        command: str | None = None,
+        args: list[str] | None = None,
+        max_iterations: int | None = None,
         skip_memory: bool = False,
         **kwargs: Any,
     ) -> None:
@@ -60,25 +60,25 @@ class AIAgent:
         self._extra_kwargs = kwargs
 
         # Callback hooks (set by gateway)
-        self.tool_progress_callback: Optional[Any] = None
-        self.thinking_callback: Optional[Any] = None
-        self.step_callback: Optional[Any] = None
-        self.message_callback: Optional[Any] = None
+        self.tool_progress_callback: Any | None = None
+        self.thinking_callback: Any | None = None
+        self.step_callback: Any | None = None
+        self.message_callback: Any | None = None
 
         # Tool surface
-        self.tools: Optional[List[Dict[str, Any]]] = None
-        self.valid_tool_names: Optional[set] = None
+        self.tools: list[dict[str, Any]] | None = None
+        self.valid_tool_names: set | None = None
 
         # Print function
         self._print_fn: Any = lambda *a, **kw: None
 
         # Interrupt support
-        self._interrupt_event: Optional[threading.Event] = None
+        self._interrupt_event: threading.Event | None = None
 
         # Activity tracker (gateway inactivity timeout + long-running notifications)
         self._last_activity_ts = time.monotonic()
         self._last_activity_desc = "initialized"
-        self._current_tool: Optional[str] = None
+        self._current_tool: str | None = None
         self._api_call_count = 0
         
         # Internal real agent (lazy init)
@@ -92,7 +92,7 @@ class AIAgent:
         self,
         desc: str = "",
         *,
-        tool: Optional[str] = None,
+        tool: str | None = None,
         increment_api: bool = False,
     ) -> None:
         self._last_activity_ts = time.monotonic()
@@ -103,7 +103,7 @@ class AIAgent:
         if increment_api:
             self._api_call_count += 1
 
-    def get_activity_summary(self) -> Dict[str, Any]:
+    def get_activity_summary(self) -> dict[str, Any]:
         return {
             "seconds_since_activity": time.monotonic() - self._last_activity_ts,
             "last_activity_desc": self._last_activity_desc,
@@ -112,7 +112,7 @@ class AIAgent:
             "max_iterations": self._max_iterations,
         }
 
-    def _wrap_step_callback(self, cb: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]:
+    def _wrap_step_callback(self, cb: Callable[..., Any] | None) -> Callable[..., Any] | None:
         if cb is None:
             return None
 
@@ -128,8 +128,8 @@ class AIAgent:
         return _wrapped
 
     def _wrap_tool_progress_callback(
-        self, cb: Optional[Callable[..., Any]]
-    ) -> Optional[Callable[..., Any]]:
+        self, cb: Callable[..., Any] | None
+    ) -> Callable[..., Any] | None:
         if cb is None:
             return None
 
@@ -154,13 +154,13 @@ class AIAgent:
 
     async def _compress_context(
         self,
-        messages: List[Dict[str, Any]],
+        messages: list[dict[str, Any]],
         cached_system_prompt: str = "",
-        approx_tokens: Optional[int] = None,
-        focus_topic: Optional[str] = None,
-        task_id: Optional[str] = None,
+        approx_tokens: int | None = None,
+        focus_topic: str | None = None,
+        task_id: str | None = None,
         **kwargs: Any,
-    ) -> Tuple[List[Dict[str, Any]], Any]:
+    ) -> tuple[list[dict[str, Any]], Any]:
         """
         Manual / hygiene compression entry (Gateway, ACP). Delegates to
         ``MimirContextCompressor.compress``; does not split SQLite sessions.
@@ -215,10 +215,10 @@ class AIAgent:
     def run_conversation(
         self,
         user_message: str,
-        conversation_history: List[Dict[str, Any]] = None,
+        conversation_history: list[dict[str, Any]] = None,
         task_id: str = "",
         **kwargs: Any,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Run a conversation turn through the real MimirAetherAgent.
         
         Adapts between gateway interface (dict return) and MimirAetherAgent

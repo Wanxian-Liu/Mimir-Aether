@@ -48,7 +48,7 @@ class DeepSeekV31ToolCallParser(ToolCallParser):
             if not matches:
                 return text, None
 
-            tool_calls: List[ChatCompletionMessageToolCall] = []
+            tool_calls: list[ChatCompletionMessageToolCall] = []
             for match in matches:
                 func_name, func_args = match
                 tool_calls.append(

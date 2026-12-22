@@ -116,10 +116,10 @@ class HubLockFile(_JsonStateFile):
     def save(self, data: dict) -> None:
         self._write(data, ensure_ascii=False)
 
-    def get_installed(self, name: str) -> Optional[dict]:
+    def get_installed(self, name: str) -> dict | None:
         return self.load()["installed"].get(name)
 
-    def list_installed(self) -> List[dict]:
+    def list_installed(self) -> list[dict]:
         return [{"name": n, **e} for n, e in self.load()["installed"].items()]
 
 

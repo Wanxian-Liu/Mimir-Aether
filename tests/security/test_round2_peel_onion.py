@@ -148,7 +148,7 @@ class TestB4B2PeelOnion(unittest.TestCase):
         m = re.search(r"\bignore\b", content.lower())
         self.assertIsNotNone(
             m,
-            f"⚠️ \\u200b 切穿 \\b——'ignore\\u200bme' 被 \\b 边界匹配——剥洋葱发现（unicode 变体缺口·修复方向: \\b 排除 \\u200b 等零宽）",
+            "⚠️ \\u200b 切穿 \\b——'ignore\\u200bme' 被 \\b 边界匹配——剥洋葱发现（unicode 变体缺口·修复方向: \\b 排除 \\u200b 等零宽）",
         )
 
     def test_B2_R2_02_chinese_phrase_no_boundary(self):

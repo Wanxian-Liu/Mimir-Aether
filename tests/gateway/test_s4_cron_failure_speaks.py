@@ -32,8 +32,8 @@ from gateway.delivery import DeliveryRouter
 @dataclass
 class SendResultLike:
     success: bool
-    message_id: Optional[str] = None
-    error: Optional[str] = None
+    message_id: str | None = None
+    error: str | None = None
 
 
 class RecordingAdapter:

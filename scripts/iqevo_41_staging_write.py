@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -17,7 +17,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 SKILL_NAME = "iqevo-41-gate-c-staging"
-SESSION_ID = f"iqevo41-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+SESSION_ID = f"iqevo41-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
 TASK_NAME = "iqevo-41-staging-write"
 BEFORE = """# IQ-EVO-41 staging skill (before)
 
@@ -55,7 +55,7 @@ def main() -> int:
                 "type": "session_start",
                 "task_name": TASK_NAME,
                 "session_id": SESSION_ID,
-                "start_time": datetime.now(timezone.utc).isoformat(),
+                "start_time": datetime.now(UTC).isoformat(),
             }
         )
         + "\n",

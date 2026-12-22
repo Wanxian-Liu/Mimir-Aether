@@ -24,15 +24,15 @@ class SessionProvider:
         self.memory = memory
         logger.info("SessionProvider initialized")
     
-    def add(self, content: str, metadata: Dict = None) -> MemoryEntry:
+    def add(self, content: str, metadata: dict = None) -> MemoryEntry:
         """添加会话记忆"""
         return self.memory.add(content, metadata)
     
-    def get_all(self) -> List[MemoryEntry]:
+    def get_all(self) -> list[MemoryEntry]:
         """获取所有会话记忆"""
         return self.memory.get_all()
     
-    def get_recent(self, n: int = 10) -> List[MemoryEntry]:
+    def get_recent(self, n: int = 10) -> list[MemoryEntry]:
         """获取最近的n条记忆"""
         return self.memory.get_recent(n)
     

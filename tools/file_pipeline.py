@@ -9,12 +9,12 @@ from typing import Optional, Callable
 
 def write_file_large(
     file_path: str,
-    content: Optional[str] = None,
+    content: str | None = None,
     chunk_size: int = 64 * 1024,  # 64KB chunks
     encoding: str = 'utf-8',
     create_dirs: bool = True,
     overwrite: bool = True,
-    progress_callback: Optional[Callable[[int, int], None]] = None
+    progress_callback: Callable[[int, int], None] | None = None
 ) -> dict:
     """
     Write a large file with support for stdin pipe streaming.
@@ -132,7 +132,7 @@ def write_file_large_stdin(
     )
 
 
-def read_from_stdin(max_size: Optional[int] = None) -> bytes:
+def read_from_stdin(max_size: int | None = None) -> bytes:
     """
     Read all data from stdin.
     

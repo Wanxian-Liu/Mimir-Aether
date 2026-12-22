@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time as _time
 import zipfile
-from datetime import datetime
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -225,7 +225,7 @@ def _update_drift_cache_path() -> Path:
     return base / "cache" / "update_sync_baseline.json"
 
 
-def _load_update_baseline() -> Dict[str, str]:
+def _load_update_baseline() -> dict[str, str]:
     """读漂移基线（item -> 上次更新后的部署侧内容摘要）。
 
     缺文件 / 坏 JSON / 旧形态 ⇒ 空表 ⇒ 不判漂移（首轮只建基线，防假阳性）。
@@ -241,12 +241,12 @@ def _load_update_baseline() -> Dict[str, str]:
     return {}
 
 
-def _save_update_baseline(baseline: Dict[str, str]) -> None:
+def _save_update_baseline(baseline: dict[str, str]) -> None:
     """回写漂移基线（只更新本次覆盖过的 item，不吞别的键）。"""
     p = _update_drift_cache_path()
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
-        data: Dict[str, Any] = {}
+        data: dict[str, Any] = {}
         if p.exists():
             try:
                 loaded = json.loads(p.read_text(encoding="utf-8"))
@@ -264,7 +264,7 @@ def _save_update_baseline(baseline: Dict[str, str]) -> None:
         pass
 
 
-def _detect_deploy_drift(item: str, target: Path, baseline: Dict[str, str]) -> Optional[Path]:
+def _detect_deploy_drift(item: str, target: Path, baseline: dict[str, str]) -> Path | None:
     """覆盖前漂移闸：部署侧当前内容 vs **上次更新后记录的部署侧摘要**。
 
     为什么比的是「部署侧基线」而不是「源侧摘要」：源侧一旦有新版本，部署侧
@@ -325,8 +325,8 @@ def _apply_zip_overwrite(extracted: str, project_root: Path):
     # Copy updated files over existing installation, preserving venv/node_modules/.git
     preserve = {'venv', 'node_modules', '.git', '.env'}
     drift_baseline = _load_update_baseline()
-    new_baseline: Dict[str, str] = {}
-    drift_items: List[str] = []
+    new_baseline: dict[str, str] = {}
+    drift_items: list[str] = []
     update_count = 0
     for item in os.listdir(extracted):
         if item in preserve:
@@ -466,7 +466,7 @@ def _update_via_zip(args):
     print()
     print("✓ Update complete!")
 
-def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[str]:
+def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> str | None:
     status = subprocess.run(
         git_cmd + ["status", "--porcelain"],
         cwd=cwd,
@@ -493,7 +493,7 @@ def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[st
 
     from datetime import datetime, timezone
 
-    stash_name = datetime.now(timezone.utc).strftime("mimir-update-autostash-%Y%m%d-%H%M%S")
+    stash_name = datetime.now(UTC).strftime("mimir-update-autostash-%Y%m%d-%H%M%S")
     print("→ Local changes detected — stashing before update...")
     subprocess.run(
         git_cmd + ["stash", "push", "--include-untracked", "-m", stash_name],
@@ -509,7 +509,7 @@ def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[st
     ).stdout.strip()
     return stash_ref
 
-def _resolve_stash_selector(git_cmd: list[str], cwd: Path, stash_ref: str) -> Optional[str]:
+def _resolve_stash_selector(git_cmd: list[str], cwd: Path, stash_ref: str) -> str | None:
     stash_list = subprocess.run(
         git_cmd + ["stash", "list", "--format=%gd %H"],
         cwd=cwd,
@@ -523,7 +523,7 @@ def _resolve_stash_selector(git_cmd: list[str], cwd: Path, stash_ref: str) -> Op
             return selector.strip()
     return None
 
-def _print_stash_cleanup_guidance(stash_ref: str, stash_selector: Optional[str] = None) -> None:
+def _print_stash_cleanup_guidance(stash_ref: str, stash_selector: str | None = None) -> None:
     print("  Check `git status` first so you don't accidentally reapply the same change twice.")
     print("  Find the saved entry with: git stash list --format='%gd %H %s'")
     if stash_selector:
@@ -641,7 +641,7 @@ OFFICIAL_REPO_URLS = {
 OFFICIAL_REPO_URL = "https://github.com/NousResearch/mimir-agent.git"
 SKIP_UPSTREAM_PROMPT_FILE = ".skip_upstream_prompt"
 
-def _get_origin_url(git_cmd: list[str], cwd: Path) -> Optional[str]:
+def _get_origin_url(git_cmd: list[str], cwd: Path) -> str | None:
     """Get the URL of the origin remote, or None if not set."""
     try:
         result = subprocess.run(
@@ -656,7 +656,7 @@ def _get_origin_url(git_cmd: list[str], cwd: Path) -> Optional[str]:
         pass
     return None
 
-def _is_fork(origin_url: Optional[str]) -> bool:
+def _is_fork(origin_url: str | None) -> bool:
     """Check if the origin remote points to a fork (not the official repo)."""
     if not origin_url:
         return False
@@ -1017,7 +1017,7 @@ def cmd_update(args):
             elif "Authentication failed" in stderr or "could not read Username" in stderr:
                 print("✗ Authentication failed — check your git credentials or SSH key.")
             else:
-                print(f"✗ Failed to fetch updates from origin.")
+                print("✗ Failed to fetch updates from origin.")
                 if stderr:
                     print(f"  {stderr.splitlines()[0]}")
             sys.exit(1)
@@ -1117,7 +1117,7 @@ def cmd_update(args):
                 # working tree is in an unknown state.
                 if not update_succeeded:
                     print(f"  ℹ️  Local changes preserved in stash (ref: {auto_stash_ref})")
-                    print(f"  Restore manually with: git stash apply")
+                    print("  Restore manually with: git stash apply")
                 else:
                     _restore_stashed_changes(
                         git_cmd,

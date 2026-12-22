@@ -18,7 +18,7 @@ write_window 模式加锁——本文件旧的无锁 RMW 写法不得直接上�
 import json
 import argparse
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
@@ -40,33 +40,33 @@ CLEANUP_LOG_FILE = Path(__file__).parent / "cleanup.log"
 
 def now() -> datetime:
     """获取当前 UTC 时间."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
-def parse_time(ts: Optional[str]) -> Optional[datetime]:
+def parse_time(ts: str | None) -> datetime | None:
     """解析 ISO 格式时间字符串."""
     if not ts:
         return None
     try:
         dt = datetime.fromisoformat(ts)
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         return dt
     except (ValueError, TypeError):
         return None
 
 
-def load_jobs() -> List[Dict[str, Any]]:
+def load_jobs() -> list[dict[str, Any]]:
     """加载并解析 jobs.json."""
     if not JOBS_FILE.exists():
         return []
     try:
         return json.loads(JOBS_FILE.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, IOError):
+    except (OSError, json.JSONDecodeError):
         return []
 
 
-def save_jobs(jobs: List[Dict[str, Any]]) -> bool:
+def save_jobs(jobs: list[dict[str, Any]]) -> bool:
     """保存 jobs 到文件 (原子操作: 先写.tmp,再重命名).
 
     ⚠ 必须写 ``{"jobs": [...]}`` 字典形——曾写扁平 list ⇒ 与 scheduler/jobs.py 同族地雷
@@ -78,18 +78,18 @@ def save_jobs(jobs: List[Dict[str, Any]]) -> bool:
         tmp_file.write_text(content, encoding="utf-8")
         tmp_file.rename(JOBS_FILE)
         return True
-    except (IOError, OSError) as e:
+    except OSError as e:
         print(f"[ERROR] 保存失败: {e}")
         return False
 
 
-def get_last_run(job: Dict[str, Any]) -> Optional[datetime]:
+def get_last_run(job: dict[str, Any]) -> datetime | None:
     """获取 job 的上次执行时间."""
     last_run = job.get("last_run_at") or job.get("last_run")
     return parse_time(last_run) if last_run else None
 
 
-def is_stale(job: Dict[str, Any], threshold_days: int = STALE_THRESHOLD_DAYS) -> bool:
+def is_stale(job: dict[str, Any], threshold_days: int = STALE_THRESHOLD_DAYS) -> bool:
     """检查 job 是否超过阈值未执行."""
     last_run = get_last_run(job)
     if not last_run:
@@ -98,7 +98,7 @@ def is_stale(job: Dict[str, Any], threshold_days: int = STALE_THRESHOLD_DAYS) ->
     return elapsed > timedelta(days=threshold_days)
 
 
-def get_stale_jobs(jobs: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+def get_stale_jobs(jobs: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """获取所有 stale jobs."""
     if jobs is None:
         jobs = load_jobs()
@@ -109,7 +109,7 @@ def get_stale_jobs(jobs: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str
 # 自动清理功能
 # ============================================================================
 
-def create_backup() -> Optional[Path]:
+def create_backup() -> Path | None:
     """创建 jobs.json 的备份."""
     if not JOBS_FILE.exists():
         return None
@@ -118,7 +118,7 @@ def create_backup() -> Optional[Path]:
     try:
         backup.write_bytes(JOBS_FILE.read_bytes())
         return backup
-    except IOError:
+    except OSError:
         return None
 
 
@@ -127,7 +127,7 @@ def cleanup_stale_jobs(
     dry_run: bool = True,
     backup: bool = True,
     force: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     自动清理 stale jobs.
     
@@ -200,7 +200,7 @@ def cleanup_stale_jobs(
     return result
 
 
-def log_cleanup(result: Dict[str, Any]) -> None:
+def log_cleanup(result: dict[str, Any]) -> None:
     """记录清理操作到日志文件."""
     entry = {
         "timestamp": now().isoformat(),
@@ -209,7 +209,7 @@ def log_cleanup(result: Dict[str, Any]) -> None:
     try:
         with open(CLEANUP_LOG_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except IOError:
+    except OSError:
         pass
 
 
@@ -226,7 +226,7 @@ class ChunkedWriter:
     def __init__(self, target_size: int = 125):
         self.target_size = max(CHUNK_MIN, min(target_size, CHUNK_MAX))
 
-    def split(self, text: str) -> List[str]:
+    def split(self, text: str) -> list[str]:
         """将文本分割为目标大小的块,确保每块在 100-150 范围内."""
         chunks = []
         lines = text.split("\n")
@@ -294,7 +294,7 @@ class ChunkedWriter:
 
         return final
 
-    def write(self, text: str) -> List[str]:
+    def write(self, text: str) -> list[str]:
         """写入文本,返回所有块."""
         return self.split(text)
 
@@ -303,7 +303,7 @@ class ChunkedWriter:
 # 健康检查
 # ============================================================================
 
-def health_check() -> Dict[str, Any]:
+def health_check() -> dict[str, Any]:
     """执行健康检查,返回状态摘要."""
     jobs = load_jobs()
     stale = get_stale_jobs()
@@ -316,7 +316,7 @@ def health_check() -> Dict[str, Any]:
     }
 
 
-def format_stale_report(result: Dict[str, Any]) -> str:
+def format_stale_report(result: dict[str, Any]) -> str:
     """格式化 stale jobs 报告."""
     lines = [
         "# Cron Stale Jobs Report",
@@ -382,7 +382,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def format_cleanup_result(result: Dict[str, Any], as_json: bool = False) -> str:
+def format_cleanup_result(result: dict[str, Any], as_json: bool = False) -> str:
     """格式化清理结果."""
     if as_json:
         return json.dumps(result, indent=2, ensure_ascii=False)

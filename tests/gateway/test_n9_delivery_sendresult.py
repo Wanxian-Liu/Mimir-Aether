@@ -52,8 +52,8 @@ class SendResultLike:
     """Mirror of gateway.platforms.base.SendResult (attribute-based)."""
 
     success: bool
-    message_id: Optional[str] = None
-    error: Optional[str] = None
+    message_id: str | None = None
+    error: str | None = None
 
 
 class ReportingAdapter:

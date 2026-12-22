@@ -15,13 +15,13 @@ DEFAULT_SEMANTIC_REGRESSION_DELTA = 0.05
 
 
 def compare_memory_retrieval_report(
-    current: Dict[str, Any],
-    baseline: Dict[str, Any],
+    current: dict[str, Any],
+    baseline: dict[str, Any],
     *,
     min_like_floor: float = DEFAULT_MIN_LIKE_FLOOR,
     like_regression_delta: float = DEFAULT_LIKE_REGRESSION_DELTA,
     semantic_regression_delta: float = DEFAULT_SEMANTIC_REGRESSION_DELTA,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Return comparison dict with ``pass`` bool and metric deltas."""
     cur_like = float(current.get("like_hit_rate") or 0)
     cur_fts = float(current.get("fts_hit_rate") or 0)

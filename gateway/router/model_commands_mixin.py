@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 class ModelCommandsMixin:
     """Router model commands mixin mixin for GatewayRunner."""
 
-    async def _handle_model_command(self, event: MessageEvent) -> Optional[str]:
+    async def _handle_model_command(self, event: MessageEvent) -> str | None:
         """Handle /model command — switch model for this session.
 
         Supports:

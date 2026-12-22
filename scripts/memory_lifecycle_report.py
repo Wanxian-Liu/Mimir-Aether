@@ -47,7 +47,7 @@ def _age_days(ts: object, now: datetime.datetime) -> int | None:
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+        parsed = parsed.replace(tzinfo=datetime.UTC)
     return max(0, (now - parsed).days)
 
 
@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: cannot read {path}: {e}")
         return 2
 
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
     rep = scan(data, now)
     cond_a = rep["total_low"] > 0
     cond_b = rep["distinct_last_access"] > 1

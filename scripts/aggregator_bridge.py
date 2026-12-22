@@ -331,7 +331,7 @@ def run_bridge() -> dict:
     window_rows = read_jsonl(STEP_WINDOW_FILE)
     episode_rows = read_jsonl(EPISODE_AGGR_FILE)
 
-    print(f"\n📖 读取 aggregator 输出:")
+    print("\n📖 读取 aggregator 输出:")
     print(f"   ├─ step_aggregation.jsonl:    {len(step_rows)} 条")
     print(f"   ├─ step_window.jsonl:         {len(window_rows)} 条")
     print(f"   └─ episode_aggregation.jsonl: {len(episode_rows)} 条")
@@ -341,7 +341,7 @@ def run_bridge() -> dict:
     step_data = build_step_level(window_rows)
     episode_data = build_episode_level(episode_rows)
 
-    print(f"\n🔄 转换完成:")
+    print("\n🔄 转换完成:")
     print(f"   ├─ token_level.json:    {len(token_data['tokens'])} tokens")
     print(f"   ├─ step_level.json:     {len(step_data['steps'])} steps, {len(step_data['rolling_windows'])} windows")
     print(f"   └─ episode_level.json:  {len(episode_data['episodes'])} episodes")

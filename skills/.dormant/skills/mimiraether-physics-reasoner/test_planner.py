@@ -40,7 +40,7 @@ def test_plan_upward():
 
     result = planner.plan(goal, horizon=10, n_iter=5, n_samples=100, n_elite=20)
 
-    assert result['success'], f"规划失败"
+    assert result['success'], "规划失败"
     if result['trajectory']:
         final_pos = result['trajectory'][-1][:3]
         dist = np.linalg.norm(final_pos - np.array([0., 2.0, 0.]))

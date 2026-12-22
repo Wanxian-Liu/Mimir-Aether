@@ -65,7 +65,7 @@ def default_wiki() -> Path:
         return Path(env)
     return _os_home() / "wiki"
 
-DEFAULT_LAYERS: Tuple[str, ...] = ("concepts", "entities", "comparisons", "queries", "readings")
+DEFAULT_LAYERS: tuple[str, ...] = ("concepts", "entities", "comparisons", "queries", "readings")
 EXCLUDED_DIRS = ("raw", "discussions", "archive", "drafts", "_attachments", "data", ".git", "state-snapshots")
 
 # 语法占位符：文档里「举例说明链接形态」用的词，不是真实页面名。
@@ -121,7 +121,7 @@ def strip_code(text: str) -> str:
 
     为什么要保持行结构：死链报告要给出源文件行号，行号错位会让溯源失效。
     """
-    out: List[str] = []
+    out: list[str] = []
     in_fence = False
     for line in text.split("\n"):
         if FENCE_RE.match(line):
@@ -135,9 +135,9 @@ def strip_code(text: str) -> str:
     return "\n".join(out)
 
 
-def _iter_md(wiki: Path, layers: Sequence[str]) -> List[Path]:
+def _iter_md(wiki: Path, layers: Sequence[str]) -> list[Path]:
     """按层收集 .md；层不存在则跳过（并计入缺失层，供报告披露）。"""
-    files: List[Path] = []
+    files: list[Path] = []
     for layer in layers:
         root = wiki / layer
         if not root.is_dir():
@@ -150,20 +150,20 @@ def _iter_md(wiki: Path, layers: Sequence[str]) -> List[Path]:
     return sorted(files)
 
 
-def _layer_summary(wiki: Path, layers: Sequence[str]) -> Tuple[List[str], List[str]]:
+def _layer_summary(wiki: Path, layers: Sequence[str]) -> tuple[list[str], list[str]]:
     present = [l for l in layers if (wiki / l).is_dir()]
     missing = [l for l in layers if not (wiki / l).is_dir()]
     return present, missing
 
 
-def _iter_all_md(wiki: Path) -> List[Path]:
+def _iter_all_md(wiki: Path) -> list[Path]:
     """解析面：整个 wiki 的 .md（排除 raw/discussions/archive 等）。
 
     为什么解析面 != 扫描面：链到 `SCHEMA.md`（wiki 根）或 `learning/spec.md`
     （非策展层）都是**合法链接**。若只按扫描面建索引，会稳定误报成死链
     —— 实测该口径差异一项就占旧报告 16/20 条。
     """
-    files: List[Path] = []
+    files: list[Path] = []
     for p in wiki.rglob("*.md"):
         if any(part in EXCLUDED_DIRS for part in p.parts):
             continue
@@ -172,7 +172,7 @@ def _iter_all_md(wiki: Path) -> List[Path]:
     return sorted(files)
 
 
-def _iter_all_md_any(wiki: Path) -> List[Path]:
+def _iter_all_md_any(wiki: Path) -> list[Path]:
     """全库 .md —— **含** EXCLUDED_DIRS，只跳 .git。
 
     为什么必须有第三个索引面（2026-11-07 实测 42/46 假死链的根因）：
@@ -185,7 +185,7 @@ def _iter_all_md_any(wiki: Path) -> List[Path]:
         本索引只用于**判定「这条链真的死没死」**，不用于「该不该扫」。
         两个问题不能混：解析面决定扫谁，本索引决定目标在不在。
     """
-    files: List[Path] = []
+    files: list[Path] = []
     for p in wiki.rglob("*.md"):
         if ".git" in p.parts:
             continue
@@ -194,16 +194,16 @@ def _iter_all_md_any(wiki: Path) -> List[Path]:
     return sorted(files)
 
 
-def build_index(files: Iterable[Path]) -> Dict[str, List[str]]:
+def build_index(files: Iterable[Path]) -> dict[str, list[str]]:
     """归一化名 -> 文件路径集合。同时收录「带父目录」的相对键（[[entities/x]]）。"""
-    index: Dict[str, List[str]] = {}
+    index: dict[str, list[str]] = {}
     for f in files:
         for key in (normalize(f.stem), normalize(f.parent.name + "/" + f.stem)):
             index.setdefault(key, []).append(str(f))
     return index
 
 
-def _parse_alias_values(body: str) -> List[str]:
+def _parse_alias_values(body: str) -> list[str]:
     r"""从 frontmatter 正文里取 `aliases:` 的所有取值（行内 `[a, b]` 与块状 `- a`）。
 
     为什么不用单条正则（2026-11-14 实测踩到）：`FM_BLOCK_RE` 的捕获组止于
@@ -212,7 +212,7 @@ def _parse_alias_values(body: str) -> List[str]:
     （`aliases:\n  - 别名甲\n---` ⇒ 一个都解析不出，假红照旧）。
     行式解析对「末行有无换行」不敏感，且块状可跨多行、可带缩进。
     """
-    names: List[str] = []
+    names: list[str] = []
     lines = body.split("\n")
     i = 0
     while i < len(lines):
@@ -237,7 +237,7 @@ def _parse_alias_values(body: str) -> List[str]:
     return names
 
 
-def build_alias_index(files: Iterable[Path]) -> Dict[str, str]:
+def build_alias_index(files: Iterable[Path]) -> dict[str, str]:
     """frontmatter `aliases:` -> 归一化别名键（值 = 声明该别名的文件，留溯源）。
 
     为什么必须有这一层（2026-11-14 · 知识库治理内部集中会议终裁 F1）：
@@ -252,7 +252,7 @@ def build_alias_index(files: Iterable[Path]) -> Dict[str, str]:
     键用本文件 normalize()，比主尺的字面比较更宽 —— 宽的方向只减假红，
     不会把真死链藏起来（别名命中即视为目标存在，与 wiki 应用解析一致）。
     """
-    alias_index: Dict[str, str] = {}
+    alias_index: dict[str, str] = {}
     for f in files:
         try:
             head = f.read_text(encoding="utf-8", errors="replace")[:4000]
@@ -261,7 +261,7 @@ def build_alias_index(files: Iterable[Path]) -> Dict[str, str]:
         m = FM_BLOCK_RE.match(head)
         if not m:
             continue
-        names: List[str] = _parse_alias_values(m.group(1))
+        names: list[str] = _parse_alias_values(m.group(1))
         for name in names:
             key = normalize(name.strip().strip(chr(34)).strip(chr(39)))
             if key:
@@ -269,8 +269,8 @@ def build_alias_index(files: Iterable[Path]) -> Dict[str, str]:
     return alias_index
 
 
-def partition_outside_surface(broken: Sequence[Dict[str, object]],
-                               ext_index: Dict[str, List[str]]) -> Tuple[List[Dict[str, object]], List[Dict[str, object]]]:
+def partition_outside_surface(broken: Sequence[dict[str, object]],
+                               ext_index: dict[str, list[str]]) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """把死链拆成 (真死链, 解析面外豁免)。
 
     判据：目标归一化名在**全库索引** ext_index 里 ⇒ 文件真实存在，
@@ -283,8 +283,8 @@ def partition_outside_surface(broken: Sequence[Dict[str, object]],
     返回的豁免项带 `found` 字段（真实相对路径）——给复核方留溯源，
     否则「豁免了 42 条」是一句无法验证的话。
     """
-    kept: List[Dict[str, object]] = []
-    exempt: List[Dict[str, object]] = []
+    kept: list[dict[str, object]] = []
+    exempt: list[dict[str, object]] = []
     for item in broken:
         key = normalize(str(item.get("target", "")))
         hits = ext_index.get(key)
@@ -297,16 +297,16 @@ def partition_outside_surface(broken: Sequence[Dict[str, object]],
     return kept, exempt
 
 
-def partition_alias_resolved(broken: Sequence[Dict[str, object]],
-                             alias_index: Dict[str, str]) -> Tuple[List[Dict[str, object]], List[Dict[str, object]]]:
+def partition_alias_resolved(broken: Sequence[dict[str, object]],
+                             alias_index: dict[str, str]) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """把「目标名其实是某页的 frontmatter 别名」从死链里拆出来。
 
     判据：目标归一化名命中别名索引 ⇒ wiki 应用可解析 ⇒ 不是死链。
     为什么不并进 find_broken_links：那是既有测试的契约面（同 partition_outside_surface
     的理由）——纯函数可直接喂正控/负控，且豁免项带 `alias_of` 留溯源。
     """
-    kept: List[Dict[str, object]] = []
-    resolved: List[Dict[str, object]] = []
+    kept: list[dict[str, object]] = []
+    resolved: list[dict[str, object]] = []
     for item in broken:
         key = normalize(str(item.get("target", "")))
         hit = alias_index.get(key)
@@ -319,7 +319,7 @@ def partition_alias_resolved(broken: Sequence[Dict[str, object]],
     return kept, resolved
 
 
-def find_duplicates(scan_files: Sequence[Path], wiki: Path) -> Tuple[List[Tuple[str, List[str]]], List[Tuple[str, List[str]]]]:
+def find_duplicates(scan_files: Sequence[Path], wiki: Path) -> tuple[list[tuple[str, list[str]]], list[tuple[str, list[str]]]]:
     """返回 (同目录同页重复, 同名跨目录)。
 
     判据收紧（旧版是稳定假阳性）：
@@ -328,9 +328,9 @@ def find_duplicates(scan_files: Sequence[Path], wiki: Path) -> Tuple[List[Tuple[
       * 本判据只把**同一目录下、归一化后同名**视为真重复（这就是「空格 vs 连字符」
         同页变体那一类）；跨目录同名只作**信息级**计数，不计入问题。
     """
-    by_dir: Dict[Tuple[str, str], List[str]] = {}
-    by_dir_sep: Dict[Tuple[str, str], List[str]] = {}
-    by_scope: Dict[Tuple[str, str], List[str]] = {}
+    by_dir: dict[tuple[str, str], list[str]] = {}
+    by_dir_sep: dict[tuple[str, str], list[str]] = {}
+    by_scope: dict[tuple[str, str], list[str]] = {}
     for f in scan_files:
         stem = normalize(f.stem)
         if stem in CONVENTIONAL_STEMS:
@@ -358,7 +358,7 @@ def find_duplicates(scan_files: Sequence[Path], wiki: Path) -> Tuple[List[Tuple[
     return real, cross
 
 
-def find_broken_links(files: Sequence[Path], index: Dict[str, List[str]]) -> Tuple[List[Dict[str, object]], int]:
+def find_broken_links(files: Sequence[Path], index: dict[str, list[str]]) -> tuple[list[dict[str, object]], int]:
     """死链 = [[target]] 的归一化名不在索引里。
 
     返回 (死链列表, 被占位符过滤器跳过的条数)。
@@ -366,7 +366,7 @@ def find_broken_links(files: Sequence[Path], index: Dict[str, List[str]]) -> Tup
           **语法占位符**（PLACEHOLDER_TARGETS，如 [[file#x]] 这种举例形态）。
     别名形式 [[page|显示名]] 取 page；带锚点 [[page#x]] 取 page。
     """
-    broken: List[Dict[str, object]] = []
+    broken: list[dict[str, object]] = []
     skipped = 0
     for f in files:
         try:
@@ -417,7 +417,7 @@ def _has_excluded_component(target: str) -> bool:
     return any(p in EXCLUDED_DIRS for p in parts[:-1])
 
 
-def find_broken_targets(files: Sequence[Path], index: Dict[str, List[str]]) -> Tuple[List[Dict[str, object]], int]:
+def find_broken_targets(files: Sequence[Path], index: dict[str, list[str]]) -> tuple[list[dict[str, object]], int]:
     """裸路径引用死链：扫 frontmatter 的 `relations.target:`（不是 [[...]]）。
 
     为什么必须单独扫：find_broken_links 只认 `[[...]]`，而 relations.target 用的是
@@ -427,7 +427,7 @@ def find_broken_targets(files: Sequence[Path], index: Dict[str, List[str]]) -> T
     返回 (失效列表, 被跳过条数)。跳过：URL、空值、占位形态 [[x]]（归 find_broken_links），
     以及 TARGET_SKIP_PREFIXES 前缀（解析面外目录，合法形态）。
     """
-    bad: List[Dict[str, object]] = []
+    bad: list[dict[str, object]] = []
     skipped = 0
     for f in files:
         try:
@@ -458,7 +458,7 @@ def find_broken_targets(files: Sequence[Path], index: Dict[str, List[str]]) -> T
 STACKED_FM_RE = re.compile(r"(?m)^---$\n^---$")
 
 
-def find_stacked_frontmatter(files: Sequence[Path]) -> List[Dict[str, object]]:
+def find_stacked_frontmatter(files: Sequence[Path]) -> list[dict[str, object]]:
     """叠置 frontmatter = 文件头附近出现**连续两行顶格 `---`**（空壳块 + 真块）。
 
     为何算真问题：`FM_BLOCK_RE` 用非贪婪 `.*?` ⇒ 只吃**第一块**，第二块
@@ -467,7 +467,7 @@ def find_stacked_frontmatter(files: Sequence[Path]) -> List[Dict[str, object]]:
     （2026-10-14 修；10-13 那次「修 7 篇」只补了字段、没并块）。
     判据只认「连续两行」⇒ 正文里作水平线用的 `---` 不误报。
     """
-    out: List[Dict[str, object]] = []
+    out: list[dict[str, object]] = []
     for f in files:
         try:
             head = f.read_text(encoding="utf-8", errors="replace")[:4000]
@@ -477,9 +477,9 @@ def find_stacked_frontmatter(files: Sequence[Path]) -> List[Dict[str, object]]:
         if m:
             out.append({"src": str(f), "line": head[: m.start()].count("\n") + 1})
     return out
-def count_drafts(files: Sequence[Path]) -> List[str]:
+def count_drafts(files: Sequence[Path]) -> list[str]:
     """frontmatter 里 maturity: draft 的页面（信息级，不算 issue）。"""
-    drafts: List[str] = []
+    drafts: list[str] = []
     for f in files:
         try:
             head = f.read_text(encoding="utf-8", errors="replace")[:600]
@@ -508,8 +508,8 @@ def _mimir_home() -> Path:
         return _os_home() / ".mimiraether"
 
 
-def _rel(paths: Sequence[str], wiki: Path, limit: int) -> List[str]:
-    out: List[str] = []
+def _rel(paths: Sequence[str], wiki: Path, limit: int) -> list[str]:
+    out: list[str] = []
     for p in list(paths)[:limit]:
         try:
             out.append(str(Path(p).relative_to(wiki)))
@@ -521,10 +521,10 @@ def _rel(paths: Sequence[str], wiki: Path, limit: int) -> List[str]:
 def render_report(wiki: Path, files: Sequence[Path], resolve_count: int, dups, cross, broken,
                   skipped_ph: int, drafts, present, missing,
                   elapsed_s: float, list_limit: int,
-                  broken_targets: Sequence[Dict[str, object]] = (), skipped_tg: int = 0,
-                  stacked: Sequence[Dict[str, object]] = (),
-                  outside_exempt: Sequence[Dict[str, object]] = (),
-                  alias_resolved: Sequence[Dict[str, object]] = ()) -> Tuple[str, bool]:
+                  broken_targets: Sequence[dict[str, object]] = (), skipped_tg: int = 0,
+                  stacked: Sequence[dict[str, object]] = (),
+                  outside_exempt: Sequence[dict[str, object]] = (),
+                  alias_resolved: Sequence[dict[str, object]] = ()) -> tuple[str, bool]:
     """返回 (报告文本, 是否有 issue)。报告首行是判定行 —— 它会被投递到飞书。"""
     ts = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     issues = bool(dups or broken or broken_targets or stacked)

@@ -131,7 +131,7 @@ def write_result(data, result):
     tipped_lp = sum(1 for p in result["learned_patterns"] if p.get("tip_type"))
     
     print(f"\n{'='*50}")
-    print(f"蒸馏结果:")
+    print("蒸馏结果:")
     print(f"  key_decisions: {old_decisions} → {new_decisions}")
     print(f"    tip_type: {tipped_kd}/{new_decisions}")
     print(f"    cause_chain: {chained_kd}/{new_decisions}")

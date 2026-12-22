@@ -71,7 +71,7 @@ def _normalize_chat_content(content: Any) -> str:
         return ""
 
 
-def _create_error_response(error: str, code: int = 400) -> Dict:
+def _create_error_response(error: str, code: int = 400) -> dict:
     """创建错误响应"""
     return {
         "error": {
@@ -98,58 +98,58 @@ class AgentManager:
 
     _instance: Optional['AgentManager'] = None
     #: 非 None 时，下一次创建的 ``MimirAetherAgent`` 会收到 ``llm_backend=``（通常仅测试使用）
-    _llm_backend_override: Optional[Any] = None
+    _llm_backend_override: Any | None = None
     #: 非 None 时，下一次创建的 ``MimirAetherAgent`` 会收到 ``tool_backend=``（通常仅测试使用）
-    _tool_backend_override: Optional[Any] = None
+    _tool_backend_override: Any | None = None
     #: 非 None 时，下一次创建的 ``MimirAetherAgent`` 会收到 ``session_backend=``（通常仅测试使用）
-    _session_backend_override: Optional[Any] = None
+    _session_backend_override: Any | None = None
     #: 非 None 时，下一次创建的 ``MimirAetherAgent`` 会收到 ``session_db_factory=``（通常仅测试使用）
-    _session_db_factory_override: Optional[Any] = None
-    _checkpoint_backend_override: Optional[Any] = None
+    _session_db_factory_override: Any | None = None
+    _checkpoint_backend_override: Any | None = None
     #: 非 None 时，下一次创建的 ``MimirAetherAgent`` 会按 bundle 注入多后端（通常仅测试使用）
-    _kernel_overrides: Optional[Any] = None
+    _kernel_overrides: Any | None = None
 
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super().__new__(cls)
-            cls._instance._agents: Dict[str, Any] = {}
+            cls._instance._agents: dict[str, Any] = {}
             cls._instance._lock = asyncio.Lock()
         return cls._instance
 
     @classmethod
-    def set_llm_backend_override(cls, backend: Optional[Any]) -> None:
+    def set_llm_backend_override(cls, backend: Any | None) -> None:
         """为后续新创建的 API Agent 设置 ``LlmInvocationPort``；传 ``None`` 清除。"""
         cls._llm_backend_override = backend
 
     @classmethod
-    def set_tool_backend_override(cls, backend: Optional[Any]) -> None:
+    def set_tool_backend_override(cls, backend: Any | None) -> None:
         """为后续新创建的 API Agent 设置 ``ToolInvocationPort``；传 ``None`` 清除。"""
         cls._tool_backend_override = backend
 
     @classmethod
-    def set_session_backend_override(cls, backend: Optional[Any]) -> None:
+    def set_session_backend_override(cls, backend: Any | None) -> None:
         """为后续新创建的 API Agent 设置 ``SessionRestorePort``；传 ``None`` 清除。"""
         cls._session_backend_override = backend
 
     @classmethod
-    def set_session_db_factory_override(cls, factory: Optional[Any]) -> None:
+    def set_session_db_factory_override(cls, factory: Any | None) -> None:
         """为后续新创建的 API Agent 设置 ``SessionDbClientFactory``；传 ``None`` 清除。"""
         cls._session_db_factory_override = factory
 
     @classmethod
-    def set_checkpoint_backend_override(cls, backend: Optional[Any]) -> None:
+    def set_checkpoint_backend_override(cls, backend: Any | None) -> None:
         """为后续新创建的 API Agent 设置 ``CheckpointPersistencePort``；传 ``None`` 清除。"""
         cls._checkpoint_backend_override = backend
 
     @classmethod
-    def set_kernel_overrides(cls, bundle: Optional[Any]) -> None:
+    def set_kernel_overrides(cls, bundle: Any | None) -> None:
         """为后续新创建的 Agent 一次性注入 ``AgentKernelOverrides``；传 ``None`` 清除。
 
         与 ``set_*_override`` 并存时：**先**应用 bundle，**再**被各单字段 override 覆盖。
         """
         cls._kernel_overrides = bundle
 
-    async def get_agent(self, session_id: Optional[str] = None) -> Any:
+    async def get_agent(self, session_id: str | None = None) -> Any:
         """获取Agent实例"""
         if session_id is None:
             session_id = "default"
@@ -260,12 +260,12 @@ async def handle_chat_completions(request: web.Request) -> web.Response:
     except Exception as e:
         logger.error(f"处理聊天请求失败: {e}")
         return web.json_response(
-            _create_error_response(f"Internal error: {str(e)}", 500),
+            _create_error_response(f"Internal error: {e!s}", 500),
             status=500
         )
 
 
-async def _handle_non_stream_response(agent: Any, messages: List[Dict], model: str, max_tokens: int) -> web.Response:
+async def _handle_non_stream_response(agent: Any, messages: list[dict], model: str, max_tokens: int) -> web.Response:
     """处理非流式响应"""
     try:
         # 从消息中提取最后一条用户消息
@@ -315,12 +315,12 @@ async def _handle_non_stream_response(agent: Any, messages: List[Dict], model: s
     except Exception as e:
         logger.error(f"处理非流式响应失败: {e}")
         return web.json_response(
-            _create_error_response(f"Internal error: {str(e)}", 500),
+            _create_error_response(f"Internal error: {e!s}", 500),
             status=500
         )
 
 
-async def _handle_stream_response(agent: Any, messages: List[Dict], model: str, max_tokens: int) -> web.Response:
+async def _handle_stream_response(agent: Any, messages: list[dict], model: str, max_tokens: int) -> web.Response:
     """处理流式响应"""
     
     async def generate():
@@ -602,12 +602,12 @@ def create_app() -> web.Application:
 async def _on_startup(app: web.Application):
     """应用启动"""
     logger.info("MimirAether API服务启动")
-    logger.info(f"端点:")
-    logger.info(f"  POST /v1/chat/completions - 聊天补全")
-    logger.info(f"  GET  /health - 健康检查")
-    logger.info(f"  GET  /v1/models - 模型列表")
-    logger.info(f"  POST /v1/runs - 任务运行")
-    logger.info(f"  WS   /ws - WebSocket")
+    logger.info("端点:")
+    logger.info("  POST /v1/chat/completions - 聊天补全")
+    logger.info("  GET  /health - 健康检查")
+    logger.info("  GET  /v1/models - 模型列表")
+    logger.info("  POST /v1/runs - 任务运行")
+    logger.info("  WS   /ws - WebSocket")
 
 
 async def _on_cleanup(app: web.Application):

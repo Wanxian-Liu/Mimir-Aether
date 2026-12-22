@@ -40,7 +40,7 @@ def test_skips_without_prefetch_pending(
 
     called = {"n": 0}
 
-    def _fake_search(*_a: Any, **_k: Any) -> List[Dict[str, Any]]:
+    def _fake_search(*_a: Any, **_k: Any) -> list[dict[str, Any]]:
         called["n"] += 1
         return []
 
@@ -68,9 +68,9 @@ def test_prefetch_uses_objective_query(
     )
 
     csr.request_cross_session_prefetch("feishu:chat1", reason="/new")
-    captured: Dict[str, Any] = {}
+    captured: dict[str, Any] = {}
 
-    def _fake_search(query: str, **kwargs: Any) -> List[Dict[str, Any]]:
+    def _fake_search(query: str, **kwargs: Any) -> list[dict[str, Any]]:
         captured["query"] = query
         captured["kwargs"] = kwargs
         return [
@@ -113,9 +113,9 @@ def test_query_falls_back_to_next_session(
     )
 
     csr.request_cross_session_prefetch("sk1")
-    captured: Dict[str, str] = {}
+    captured: dict[str, str] = {}
 
-    def _fake_search(query: str, **_k: Any) -> List[Dict[str, Any]]:
+    def _fake_search(query: str, **_k: Any) -> list[dict[str, Any]]:
         captured["query"] = query
         return []
 

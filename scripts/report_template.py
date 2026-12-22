@@ -126,9 +126,9 @@ def render(template: str, *args, **kwargs) -> str:
     return out
 
 
-def scan_placeholders(text: str, *, context: str = "", skip_fenced: bool = True) -> List[str]:
+def scan_placeholders(text: str, *, context: str = "", skip_fenced: bool = True) -> list[str]:
     """整篇终检：返回命中的占位符描述（空列表 = 干净）。"""
-    hits: List[str] = []
+    hits: list[str] = []
     in_fence = False
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
@@ -146,14 +146,14 @@ def scan_placeholders(text: str, *, context: str = "", skip_fenced: bool = True)
 class Report:
     """报告的单一漏斗：所有模板行走 `line()`，落盘走 `write()`。"""
 
-    lines: List[str] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)
 
-    def line(self, template: str = "", *args, **kwargs) -> "Report":
+    def line(self, template: str = "", *args, **kwargs) -> Report:
         """追加一行（走 `render()` ⇒ 未替换占位符当场报错）。"""
         self.lines.append(render(template, *args, **kwargs))
         return self
 
-    def raw(self, text) -> "Report":
+    def raw(self, text) -> Report:
         """显式豁免：外部捕获文本原样入报告（包进围栏，终检跳过）。"""
         self.lines.append("```")
         for ln in (str(text).splitlines() or [""]):
@@ -161,7 +161,7 @@ class Report:
         self.lines.append("```")
         return self
 
-    def extend(self, items: Iterable) -> "Report":
+    def extend(self, items: Iterable) -> Report:
         """批量追加**已渲染**的行（不施加模板语义）。"""
         self.lines.extend(str(i) for i in items)
         return self
@@ -169,7 +169,7 @@ class Report:
     def text(self) -> str:
         return "\n".join(self.lines)
 
-    def check(self) -> "Report":
+    def check(self) -> Report:
         hits = scan_placeholders(self.text())
         if hits:
             raise UnrenderedTemplateError(
@@ -185,7 +185,7 @@ class Report:
         p.write_text(self.text() + "\n", encoding=encoding)
         return p
 
-    def emit(self) -> "Report":
+    def emit(self) -> Report:
         """渲染后打印（探针 stdout 通道），打印前同样终检。"""
         self.check()
         print(self.text(), flush=True)

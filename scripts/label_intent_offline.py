@@ -22,7 +22,7 @@ INTENT_RULES = (
 )
 
 
-def label_event(event: Dict[str, Any]) -> str:
+def label_event(event: dict[str, Any]) -> str:
     kind = str(event.get("event_type") or event.get("kind") or "")
     for needle, label in INTENT_RULES:
         if needle in kind:
@@ -39,10 +39,10 @@ def label_feedback_jsonl(
     path: Path,
     *,
     limit: int = 500,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         if not line:
@@ -76,7 +76,7 @@ def main() -> int:
         "labels": labeled[:20],
         "distribution": {},
     }
-    dist: Dict[str, int] = {}
+    dist: dict[str, int] = {}
     for row in labeled:
         dist[row["intent_label"]] = dist.get(row["intent_label"], 0) + 1
     payload["distribution"] = dist

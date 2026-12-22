@@ -24,19 +24,19 @@ class WorkingProvider:
         self.memory = memory
         logger.info("WorkingProvider initialized")
     
-    def add(self, content: str, metadata: Dict = None) -> MemoryEntry:
+    def add(self, content: str, metadata: dict = None) -> MemoryEntry:
         """添加工的记忆"""
         return self.memory.add(content, metadata)
     
-    def get_all(self) -> List[MemoryEntry]:
+    def get_all(self) -> list[MemoryEntry]:
         """获取所有工作记忆"""
         return self.memory.get_all()
     
-    def get_recent(self, n: int = 10) -> List[MemoryEntry]:
+    def get_recent(self, n: int = 10) -> list[MemoryEntry]:
         """获取最近的n条记忆"""
         return self.memory.entries[-n:] if len(self.memory.entries) > n else self.memory.entries
     
-    def search(self, keyword: str) -> List[MemoryEntry]:
+    def search(self, keyword: str) -> list[MemoryEntry]:
         """搜索包含关键词的记忆"""
         return self.memory.get_by_keyword(keyword)
     

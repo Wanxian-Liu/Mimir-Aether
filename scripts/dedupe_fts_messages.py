@@ -52,7 +52,7 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def snapshot_db(src: Path, dest_dir: Path) -> Dict[str, Any]:
+def snapshot_db(src: Path, dest_dir: Path) -> dict[str, Any]:
     """用 sqlite3 backup API 做**一致快照**（WAL 未落盘的内容也在内）。
 
     直接文件拷贝会漏掉 ``-wal``；本机当前 WAL 恰好为空，但"恰好"不是机制。
@@ -80,12 +80,12 @@ def snapshot_db(src: Path, dest_dir: Path) -> Dict[str, Any]:
     return manifest
 
 
-def plan_dedup(conn: sqlite3.Connection) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+def plan_dedup(conn: sqlite3.Connection) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """算出要删哪些行。返回 (groups, summary)，**不修改**任何东西。
 
     每个重复组保留 ``created_at`` 最大者（同秒并列取 id 最大）——裁决原文。
     """
-    groups: List[Dict[str, Any]] = []
+    groups: list[dict[str, Any]] = []
     rows = conn.execute(
         """SELECT session_id, content_hash, COUNT(*) AS n,
                   MIN(created_at) AS mn, MAX(created_at) AS mx
@@ -131,9 +131,9 @@ def plan_dedup(conn: sqlite3.Connection) -> Tuple[List[Dict[str, Any]], Dict[str
     return groups, summary
 
 
-def apply_dedup(conn: sqlite3.Connection, groups: List[Dict[str, Any]]) -> Dict[str, int]:
+def apply_dedup(conn: sqlite3.Connection, groups: list[dict[str, Any]]) -> dict[str, int]:
     """执行计划：删重复行（含其 FTS 行）+ 重算 sessions.message_count。"""
-    victim_ids: List[int] = [vid for g in groups for vid in g["victims"]]
+    victim_ids: list[int] = [vid for g in groups for vid in g["victims"]]
     deleted = 0
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -154,7 +154,7 @@ def apply_dedup(conn: sqlite3.Connection, groups: List[Dict[str, Any]]) -> Dict[
     return {"deleted_rows": deleted, "touched_groups": len(groups)}
 
 
-def ensure_unique_index(conn: sqlite3.Connection) -> Optional[str]:
+def ensure_unique_index(conn: sqlite3.Connection) -> str | None:
     """去重后建立唯一索引（幂等的机制层）。失败返回原因字符串。"""
     from tools.fts5_search.schema import MESSAGES_UNIQUE_INDEX, UNIQUE_INDEX_STATUS_KEY
 

@@ -12,7 +12,7 @@
 import sys
 import os
 import json
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, UTC
 from pathlib import Path
 
 from mimir_constants import get_skills_dir
@@ -139,7 +139,7 @@ def check_recent_usage(tool_names: list[str], threshold_days: int) -> dict:
         if last_ts:
             try:
                 last_dt = datetime.fromisoformat(last_ts)
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
                 delta = now - last_dt
                 days_since = delta.total_seconds() / 86400.0
                 result["last_used"] = last_ts
@@ -215,7 +215,7 @@ def check_root_cause_debugging() -> dict:
 def take_snapshot() -> dict:
     """生成完整的能力快照"""
     snapshot = {
-        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
         "capabilities": [],
     }
 

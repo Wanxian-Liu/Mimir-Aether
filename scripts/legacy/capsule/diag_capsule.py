@@ -19,7 +19,7 @@ try:
     from mimicore.capsule_generator import CapsuleGenerator, GeneMapper, GeneType, Capsule
     g = CapsuleGenerator()
     public_methods = [m for m in dir(g) if not m.startswith('_')]
-    print(f'✅ 导入成功')
+    print('✅ 导入成功')
     print(f'公开方法: {public_methods}')
     
     has_gen = 'generate_and_evaluate' in public_methods
@@ -42,6 +42,6 @@ print('\n=== 3. 文件尾部 ===')
 with open('mimicore/capsule_generator.py') as f:
     lines = f.readlines()
 print(f'总行数: {len(lines)}')
-print(f'末5行:')
+print('末5行:')
 for l in lines[-5:]:
     print(f'  {l.rstrip()[:120]}')

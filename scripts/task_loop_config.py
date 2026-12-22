@@ -50,8 +50,8 @@ class RoundState:
     delta: float                  # 相比上轮 best_score 的提升
     passed: bool
     duration_s: float
-    commit_hash: Optional[str] = None
-    error: Optional[str] = None
+    commit_hash: str | None = None
+    error: str | None = None
     lines_changed: int = 0        # 本轮改动行数（简洁判据用）
 
 
@@ -63,7 +63,7 @@ class LoopState:
     consecutive_fails: int = 0    # 连续退化计数
     rounds_completed: int = 0
     start_time: float = 0.0
-    stop_reason: Optional[StopReason] = None
+    stop_reason: StopReason | None = None
 
 
 @dataclass

@@ -34,8 +34,8 @@ class Route:
 
     pattern: str  # Regex pattern or command name
     handler: MessageHandler
-    platform: Optional[str] = None  # None = all platforms
-    message_type: Optional[MessageType] = None  # None = all types
+    platform: str | None = None  # None = all platforms
+    message_type: MessageType | None = None  # None = all types
 
 
 class MessageRouter:
@@ -66,9 +66,9 @@ class MessageRouter:
         # Command aliases (command -> canonical command)
         self._command_aliases: dict[str, str] = {}
         # Fallback handler
-        self._fallback_handler: Optional[MessageHandler] = None
+        self._fallback_handler: MessageHandler | None = None
         # Default handler for unhandled commands
-        self._default_handler: Optional[MessageHandler] = None
+        self._default_handler: MessageHandler | None = None
         # Middleware chain
         self._middleware: list[Middleware] = []
         # Platform adapters
@@ -89,7 +89,7 @@ class MessageRouter:
         self,
         pattern: str,
         handler: MessageHandler,
-        platform: Optional[str] = None,
+        platform: str | None = None,
     ) -> Callable[[MessageHandler], MessageHandler]:
         """
         Decorator to register a command handler.
@@ -122,8 +122,8 @@ class MessageRouter:
         self,
         pattern: str,
         handler: MessageHandler,
-        platform: Optional[str] = None,
-        message_type: Optional[MessageType] = None,
+        platform: str | None = None,
+        message_type: MessageType | None = None,
     ) -> Callable[[MessageHandler], MessageHandler]:
         """
         Decorator to register a message pattern handler.

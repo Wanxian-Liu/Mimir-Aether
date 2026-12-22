@@ -39,7 +39,7 @@ class CheckpointState:
     iteration_used: int  # 已使用的迭代次数
     user_message: str  # 用户原始消息
     session_id: str  # 会话ID
-    metadata: Dict[str, Any]  # 附加元数据
+    metadata: dict[str, Any]  # 附加元数据
 
 
 class CheckpointManager:
@@ -73,7 +73,7 @@ class CheckpointManager:
     def save_checkpoint(
         self,
         task_id: str,
-        state: Dict[str, Any],
+        state: dict[str, Any],
         current_step: int = 0,
         next_action: str = "继续执行",
     ) -> bool:
@@ -122,7 +122,7 @@ class CheckpointManager:
             logger.error(f"Failed to save checkpoint {task_id}: {e}")
             return False
     
-    def load_checkpoint(self, task_id: str) -> Optional[CheckpointState]:
+    def load_checkpoint(self, task_id: str) -> CheckpointState | None:
         """
         加载检查点
         
@@ -235,7 +235,7 @@ class CheckpointManager:
 
 
 # 全局单例
-_checkpoint_manager: Optional[CheckpointManager] = None
+_checkpoint_manager: CheckpointManager | None = None
 
 
 def get_checkpoint_manager() -> CheckpointManager:
@@ -247,12 +247,12 @@ def get_checkpoint_manager() -> CheckpointManager:
 
 
 # 便捷函数
-def save_checkpoint(task_id: str, state: Dict[str, Any], current_step: int = 0, next_action: str = "继续执行") -> bool:
+def save_checkpoint(task_id: str, state: dict[str, Any], current_step: int = 0, next_action: str = "继续执行") -> bool:
     """保存检查点"""
     return get_checkpoint_manager().save_checkpoint(task_id, state, current_step, next_action)
 
 
-def load_checkpoint(task_id: str) -> Optional[CheckpointState]:
+def load_checkpoint(task_id: str) -> CheckpointState | None:
     """加载检查点"""
     return get_checkpoint_manager().load_checkpoint(task_id)
 

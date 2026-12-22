@@ -37,7 +37,7 @@ def get_model() -> str:
     return _yaml_default
 
 
-def get_available_models() -> List[Tuple[str, str, str]]:
+def get_available_models() -> list[tuple[str, str, str]]:
     """Curated ids validated by `cli.py models --set`; extend as providers are added."""
     return [
         ("deepseek-chat", "DeepSeek Chat", "DeepSeek 对话"),

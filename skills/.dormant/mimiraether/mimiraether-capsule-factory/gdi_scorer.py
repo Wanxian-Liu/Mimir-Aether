@@ -62,7 +62,7 @@ class GDIResult:
         """判断是否应该发布"""
         return self.total >= self.PUBLISH_THRESHOLD
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "capsule_id": self.capsule_id,
             "intrinsic": round(self.intrinsic, 3),
@@ -87,7 +87,7 @@ class GDIScorer:
     
     def __init__(
         self,
-        weights: Optional[Dict[str, float]] = None,
+        weights: dict[str, float] | None = None,
         publish_threshold: float = 0.7
     ):
         """
@@ -106,7 +106,7 @@ class GDIScorer:
     
     # ============ GDI_intrinsic: 内容质量 (35%) ============
     
-    def _score_intrinsic(self, capsule: Dict[str, Any]) -> float:
+    def _score_intrinsic(self, capsule: dict[str, Any]) -> float:
         """
         计算内容质量分数
         
@@ -182,7 +182,7 @@ class GDIScorer:
     
     # ============ GDI_usage: 使用指标 (30%) ============
     
-    def _score_usage(self, capsule: Dict[str, Any]) -> float:
+    def _score_usage(self, capsule: dict[str, Any]) -> float:
         """
         计算使用指标分数
         
@@ -220,7 +220,7 @@ class GDIScorer:
     
     # ============ GDI_social: 社交信号 (20%) ============
     
-    def _score_social(self, capsule: Dict[str, Any]) -> float:
+    def _score_social(self, capsule: dict[str, Any]) -> float:
         """
         计算社交信号分数
         
@@ -259,7 +259,7 @@ class GDIScorer:
     
     # ============ GDI_freshness: 新鲜度 (15%) ============
     
-    def _score_freshness(self, capsule: Dict[str, Any]) -> float:
+    def _score_freshness(self, capsule: dict[str, Any]) -> float:
         """
         计算新鲜度分数
         
@@ -304,7 +304,7 @@ class GDIScorer:
     
     # ============ 主评分函数 ============
     
-    def score(self, capsule: Dict[str, Any]) -> GDIResult:
+    def score(self, capsule: dict[str, Any]) -> GDIResult:
         """
         对胶囊进行GDI评分
         
@@ -343,7 +343,7 @@ class GDIScorer:
         
         return result
     
-    def _derive_knowledge_type(self, taxonomy_tags: List[str], content: str) -> Dict[str, Any]:
+    def _derive_knowledge_type(self, taxonomy_tags: list[str], content: str) -> dict[str, Any]:
         """
         从taxonomy_tags和content派生knowledge_type
         
@@ -392,15 +392,15 @@ class GDIScorer:
             "source": "derived"
         }
     
-    def score_batch(self, capsules: List[Dict[str, Any]]) -> List[GDIResult]:
+    def score_batch(self, capsules: list[dict[str, Any]]) -> list[GDIResult]:
         """批量评分"""
         return [self.score(c) for c in capsules]
     
     def filter_by_threshold(
         self, 
-        capsules: List[Dict[str, Any]], 
+        capsules: list[dict[str, Any]], 
         threshold: float = None
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         根据阈值过滤胶囊
         
@@ -427,7 +427,7 @@ class GDIScorer:
 
 # ============ 便捷函数 ============
 
-_default_scorer: Optional[GDIScorer] = None
+_default_scorer: GDIScorer | None = None
 
 
 def get_scorer(**kwargs) -> GDIScorer:
@@ -438,16 +438,16 @@ def get_scorer(**kwargs) -> GDIScorer:
     return _default_scorer
 
 
-def score_capsule(capsule: Dict[str, Any]) -> GDIResult:
+def score_capsule(capsule: dict[str, Any]) -> GDIResult:
     """快捷评分函数"""
     return get_scorer().score(capsule)
 
 
-def score_capsules(capsules: List[Dict[str, Any]]) -> List[GDIResult]:
+def score_capsules(capsules: list[dict[str, Any]]) -> list[GDIResult]:
     """快捷批量评分函数"""
     return get_scorer().score_batch(capsules)
 
 
-def filter_publishable(capsules: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def filter_publishable(capsules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """过滤可发布的胶囊"""
     return get_scorer().filter_by_threshold(capsules)

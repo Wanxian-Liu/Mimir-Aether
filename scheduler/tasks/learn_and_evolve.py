@@ -43,7 +43,7 @@ _running = True
 def signal_handler(signum, frame):
     """收到信号时优雅停止"""
     global _running
-    print(f"\n收到停止信号，等待完成当前模块后退出...")
+    print("\n收到停止信号，等待完成当前模块后退出...")
     _running = False
 
 signal.signal(signal.SIGINT, signal_handler)
@@ -121,7 +121,7 @@ def evolve_after_learn(analysis):
         
         if not mimiraether_file.exists():
             log(f"⚠️ MimirAether无对应文件: {analysis['file']}")
-            log(f"   这是新模块，需要创建")
+            log("   这是新模块，需要创建")
             save_evolution(topic_name, "new_module", f"需要从Hermes移植: {analysis['file']}")
             return True
         
@@ -234,7 +234,7 @@ def save_evolution(topic_name, status, details):
         finally:
             fcntl.flock(lk, fcntl.LOCK_UN)
 
-    log(f"💾 进化日志已保存")
+    log("💾 进化日志已保存")
 
 
 def _quarantine_corrupt_log():

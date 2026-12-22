@@ -31,13 +31,13 @@ def _build_capsule_html(
     body_text: str,
     gdi_value: float,
     capsule_type: str,
-    extra_meta: Optional[Dict[str, Any]] = None,
+    extra_meta: dict[str, Any] | None = None,
 ) -> str:
     """最小 HTML 契约页（docs/MIMIR_HTML_MEMORY_CONTRACT.md §3.3）。"""
     created = time.strftime("%Y-%m-%dT%H:%M:%S+08:00")
     safe_title = html.escape(title)
     safe_body = html.escape(body_text or "")
-    meta_rows: List[str] = [
+    meta_rows: list[str] = [
         f'<dt>GDI</dt><dd>{html.escape(str(round(gdi_value, 2)))}</dd>',
         f'<dt>capsule_type</dt><dd>{html.escape(capsule_type)}</dd>',
     ]
@@ -91,12 +91,12 @@ def _generate_capsule_id(title: str, body: str) -> str:
 
 # ── 主流程 ──
 
-def parse_md_file(filepath: Path) -> Optional[Dict[str, Any]]:
+def parse_md_file(filepath: Path) -> dict[str, Any] | None:
     """解析 .md 文件，返回 {capsule_id, title, body, gdi, type, extra} 或 None。"""
     text = filepath.read_text(encoding="utf-8")
 
     # 解析 YAML frontmatter
-    fm: Dict[str, Any] = {}
+    fm: dict[str, Any] = {}
     body = text
     if text.startswith("---"):
         parts = text.split("---", 2)
@@ -115,7 +115,7 @@ def parse_md_file(filepath: Path) -> Optional[Dict[str, Any]]:
     cap_type = fm.get("capsule_type", "unknown")
 
     # extra_meta: 保留 source, tags, category 等非核心字段
-    extra: Dict[str, Any] = {}
+    extra: dict[str, Any] = {}
     for key in ("source", "tags", "category", "status", "created", "imported_at"):
         if key in fm and fm[key] is not None:
             extra[key] = fm[key]

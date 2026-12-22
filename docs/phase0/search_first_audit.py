@@ -6,7 +6,7 @@ Usage: python3 docs/phase0/search_first_audit.py [--sample 10] [--days 7]
 """
 
 import json, os, re, sys, time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 
 SESSIONS_DIR = Path.home() / ".mimiraether" / "data" / "sessions"
@@ -47,9 +47,9 @@ EXCLUDE_RE = re.compile(
 )
 
 def collect_sessions(sessions_dir: Path, days_back: int = 7) -> list[Path]:
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days_back)
+    cutoff = datetime.now(UTC) - timedelta(days=days_back)
     files = sorted(sessions_dir.glob("*.jsonl"), reverse=True)
-    return [f for f in files if datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc) > cutoff]
+    return [f for f in files if datetime.fromtimestamp(f.stat().st_mtime, tz=UTC) > cutoff]
 
 
 def sample_sessions(files: list[Path], sample_size: int = 10) -> list[Path]:

@@ -36,7 +36,7 @@ CapsuleType = GDI_CapsuleTypeAlias
 
 class CapsuleValidationError(Exception):
     """胶囊数据验证失败"""
-    def __init__(self, missing_fields: List[str]):
+    def __init__(self, missing_fields: list[str]):
         self.missing_fields = missing_fields
         super().__init__(f"Missing required fields: {', '.join(missing_fields)}")
 
@@ -59,22 +59,22 @@ class Capsule:
     content: str = ""
     capsule_type: str = "innovate"
     memory_type: str = "long_term"
-    taxonomy_tags: List[str] = field(default_factory=list)
-    knowledge_type: Dict[str, Any] = field(default_factory=dict)
-    related_capsules: List[Dict[str, Any]] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    taxonomy_tags: list[str] = field(default_factory=list)
+    knowledge_type: dict[str, Any] = field(default_factory=dict)
+    related_capsules: list[dict[str, Any]] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     # GDI评分
-    gdi_score: Optional[GDIResult] = None
+    gdi_score: GDIResult | None = None
 
     # 基因信息
     gene_type: str = "innovate"
-    gene_signals: List[str] = field(default_factory=list)
+    gene_signals: list[str] = field(default_factory=list)
 
     # EvoMap兼容性字段
-    evomap_validation: Optional[EvoMapValidationResult] = None
+    evomap_validation: EvoMapValidationResult | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "content": self.content,
@@ -91,7 +91,7 @@ class Capsule:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any], strict: bool = False) -> "Capsule":
+    def from_dict(cls, data: dict[str, Any], strict: bool = False) -> "Capsule":
         if strict:
             missing = [f for f in REQUIRED_FIELDS if not data.get(f)]
             if missing:
@@ -154,7 +154,7 @@ class GeneSignal:
     raw_signal: str           # 原始信号文本
     signal_type: str          # 信号类型
     confidence: float = 0.0   # 信号置信度
-    matched_keywords: List[str] = field(default_factory=list)
+    matched_keywords: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -162,7 +162,7 @@ class GeneMatch:
     """基因匹配结果"""
     gene_type: GeneType
     confidence: float
-    matched_signals: List[GeneSignal]
+    matched_signals: list[GeneSignal]
     reasoning: str
 
 
@@ -208,7 +208,7 @@ class GeneMapper:
         self.min_confidence = min_confidence
         self.default_gene = default_gene
 
-    def extract_signals(self, text: str) -> List[GeneSignal]:
+    def extract_signals(self, text: str) -> list[GeneSignal]:
         """从文本中提取基因信号"""
         signals = []
         text_lower = text.lower()
@@ -227,7 +227,7 @@ class GeneMapper:
 
         return signals
 
-    def _score_signal_category(self, signals: List[GeneSignal], category: str) -> float:
+    def _score_signal_category(self, signals: list[GeneSignal], category: str) -> float:
         """计算某个信号类别的得分"""
         category_signals = [s for s in signals if s.signal_type == category]
 
@@ -282,7 +282,7 @@ class GeneMapper:
             reasoning=reasoning
         )
 
-    def _generate_reasoning(self, gene: GeneType, signals: List[GeneSignal], scores: Dict) -> str:
+    def _generate_reasoning(self, gene: GeneType, signals: list[GeneSignal], scores: dict) -> str:
         """生成推理说明"""
         if gene == GeneType.REPAIR:
             problem_signals = [s for s in signals if "problem" in s.signal_type]
@@ -325,8 +325,8 @@ class CapsuleGenerator:
 
     def __init__(
         self,
-        gene_mapper: Optional[GeneMapper] = None,
-        gdi_scorer: Optional[GDIScorer] = None,
+        gene_mapper: GeneMapper | None = None,
+        gdi_scorer: GDIScorer | None = None,
         taxonomy_classifier = None,
         knowledge_type_classifier = None
     ):
@@ -376,7 +376,7 @@ class CapsuleGenerator:
     # ============ 输入预处理 ============
 
     @staticmethod
-    def _pre_extract_sections(text: str) -> Dict[str, str]:
+    def _pre_extract_sections(text: str) -> dict[str, str]:
         """从输入文本中预提取已存在的 markdown section 内容
 
         识别 ## 或 ### 开头的标题，将其内容按标题名提取为 dict。
@@ -409,7 +409,7 @@ class CapsuleGenerator:
 
         检测相同 section 标题出现两次的情况，保留第一次出现的内容。
         """
-        seen_sections: Set[str] = set()
+        seen_sections: set[str] = set()
         lines = content.split(chr(10))
         result_lines = []
         current_section = None
@@ -696,7 +696,7 @@ class CapsuleGenerator:
     def _generate_repair_capsule(
         self,
         problem: str,
-        context: Dict[str, Any]
+        context: dict[str, Any]
     ) -> str:
         """生成修复胶囊 - 修复版
 

@@ -107,7 +107,7 @@ def _parse_ts(raw: str) -> _dt.datetime | None:
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=_dt.timezone.utc)
+        parsed = parsed.replace(tzinfo=_dt.UTC)
     return parsed
 
 
@@ -227,7 +227,7 @@ def run(args: argparse.Namespace) -> int:
     )
     db_path = Path(args.source_db) if args.source_db else _mimir_home() / "data" / "sessions_search.db"
 
-    now = _parse_ts(args.now) if args.now else _dt.datetime.now(_dt.timezone.utc)
+    now = _parse_ts(args.now) if args.now else _dt.datetime.now(_dt.UTC)
     assert now is not None
 
     health = None

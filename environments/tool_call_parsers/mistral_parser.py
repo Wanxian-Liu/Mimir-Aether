@@ -54,7 +54,7 @@ class MistralToolCallParser(ToolCallParser):
             first_raw = raw_tool_calls[0].strip() if raw_tool_calls else ""
             is_pre_v11 = first_raw.startswith("[") or first_raw.startswith("{")
 
-            tool_calls: List[ChatCompletionMessageToolCall] = []
+            tool_calls: list[ChatCompletionMessageToolCall] = []
 
             if not is_pre_v11:
                 # v11+ format: [TOOL_CALLS]tool_name{args}[TOOL_CALLS]tool_name2{args2}

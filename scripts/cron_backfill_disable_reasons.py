@@ -26,7 +26,7 @@ import argparse
 import json
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -38,7 +38,7 @@ EXIT_FAIL = 1
 # disable_reason = 已停用的理由；local_deliver_reason = 启用中但刻意为 local 的豁免说明。
 # 来源：2026-09-19 自查卡 §2（B2 逐 job 影响评估）+ §1.1（B1 分母澄清）。
 # ---------------------------------------------------------------------------
-REASONS: Dict[str, Tuple[str, str]] = {
+REASONS: dict[str, tuple[str, str]] = {
     "2a6a7d276c7f": (
         "disable_reason",
         "内容型（非监控）：纯增量信息采集，跑起来也不拦任何异常；wiki/log.md 09-13 起仍有人工入库通道 "
@@ -94,7 +94,7 @@ REASONS: Dict[str, Tuple[str, str]] = {
 }
 
 
-def _load(path: Path) -> List[Dict[str, Any]]:
+def _load(path: Path) -> list[dict[str, Any]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     jobs = data.get("jobs", data) if isinstance(data, dict) else data
     if not isinstance(jobs, list):
@@ -102,9 +102,9 @@ def _load(path: Path) -> List[Dict[str, Any]]:
     return jobs
 
 
-def plan(jobs: List[Dict[str, Any]], force: bool = False) -> List[Tuple[str, str, str]]:
+def plan(jobs: list[dict[str, Any]], force: bool = False) -> list[tuple[str, str, str]]:
     """返回 [(job_id12, key, action)]；action 属于 {set, skip_has_reason, skip_unknown_id}。"""
-    out: List[Tuple[str, str, str]] = []
+    out: list[tuple[str, str, str]] = []
     for job in jobs:
         key12 = str(job.get("id") or "")[:12]
         if key12 not in REASONS:
@@ -119,8 +119,8 @@ def plan(jobs: List[Dict[str, Any]], force: bool = False) -> List[Tuple[str, str
     return out
 
 
-def apply_plan(jobs: List[Dict[str, Any]], force: bool = False) -> List[Tuple[str, str]]:
-    changed: List[Tuple[str, str]] = []
+def apply_plan(jobs: list[dict[str, Any]], force: bool = False) -> list[tuple[str, str]]:
+    changed: list[tuple[str, str]] = []
     for job in jobs:
         key12 = str(job.get("id") or "")[:12]
         if key12 not in REASONS:
@@ -133,7 +133,7 @@ def apply_plan(jobs: List[Dict[str, Any]], force: bool = False) -> List[Tuple[st
     return changed
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="B1 记账回填（默认 dry-run）")
     ap.add_argument("--jobs-file", default=str(Path.home() / ".mimiraether" / "cron" / "jobs.json"))
     ap.add_argument("--apply", action="store_true", help="真正写盘（默认只打印）")
@@ -157,11 +157,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("[backfill] DRY-RUN（未写盘；加 --apply 生效）")
         return EXIT_OK
 
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    ts = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     backup = path.with_name(path.name + f".bak-{ts}-b1backfill")
     shutil.copy2(path, backup)
     changed = apply_plan(jobs, force=args.force)
-    payload = {"jobs": jobs, "updated_at": datetime.now(timezone.utc).isoformat()}
+    payload = {"jobs": jobs, "updated_at": datetime.now(UTC).isoformat()}
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)

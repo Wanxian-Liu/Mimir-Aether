@@ -114,7 +114,7 @@ def upload_to_pastebin(content: str, expiry_days: int = 7) -> str:
 # Log file reading
 # ---------------------------------------------------------------------------
 
-def _resolve_log_path(log_name: str) -> Optional[Path]:
+def _resolve_log_path(log_name: str) -> Path | None:
     """Find the log file for *log_name*, falling back to the .1 rotation.
 
     Returns the path if found, or None.
@@ -153,7 +153,7 @@ def _read_log_tail(log_name: str, num_lines: int) -> str:
         return f"(error reading: {exc})"
 
 
-def _read_full_log(log_name: str, max_bytes: int = _MAX_LOG_BYTES) -> Optional[str]:
+def _read_full_log(log_name: str, max_bytes: int = _MAX_LOG_BYTES) -> str | None:
     """Read a log file for standalone upload.
 
     Returns the file content (last *max_bytes* if truncated), or None if the
@@ -310,14 +310,14 @@ def run_debug_share(args):
 
     # Print results
     label_width = max(len(k) for k in urls)
-    print(f"\nDebug report uploaded:")
+    print("\nDebug report uploaded:")
     for label, url in urls.items():
         print(f"  {label:<{label_width}}  {url}")
 
     if failures:
         print(f"\n  (failed to upload: {', '.join(failures)})")
 
-    print(f"\nShare these links with the Hermes team for support.")
+    print("\nShare these links with the Hermes team for support.")
 
 
 def run_debug(args):

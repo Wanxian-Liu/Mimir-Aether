@@ -9,7 +9,7 @@
 """
 import sys
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 
 HEARTBEAT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_FILE = os.path.join(HEARTBEAT_DIR, "logs", "soft_beat.log")
@@ -17,7 +17,7 @@ LOG_FILE = os.path.join(HEARTBEAT_DIR, "logs", "soft_beat.log")
 
 def record(tool_name: str, duration_ms: float, status: str, detail: str = ""):
     """记录一次工具调用"""
-    ts = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    ts = datetime.now(UTC).isoformat(timespec="milliseconds")
     line = f"{ts} | {tool_name} | {duration_ms:.0f}ms | {status}"
     if detail:
         line += f" | {detail}"

@@ -85,7 +85,7 @@ class TaskFeature:
 
     # Context-pressure indicators (optional, improves routing accuracy)
     context_pressure: float = 0.0   # 0..1, how full the context window is
-    tokens_remaining: Optional[int] = None
+    tokens_remaining: int | None = None
     error_context: bool = False      # True if we are recovering from an error
 
     def to_dict(self) -> dict:
@@ -249,7 +249,7 @@ def route_strategy(context: TaskFeature) -> tuple[str, ValidationResult]:
     """
     best_name = "thorough"  # safe default
     best_score = -1.0
-    best_validation: Optional[ValidationResult] = None
+    best_validation: ValidationResult | None = None
 
     for name in _VALIDATORS:
         vr = pre_validate(name, context)

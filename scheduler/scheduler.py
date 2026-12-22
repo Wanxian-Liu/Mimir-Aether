@@ -72,7 +72,7 @@ class Scheduler:
                 try:
                     fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     return lock_fd
-                except (IOError, BlockingIOError):
+                except (OSError, BlockingIOError):
                     # 锁被占用
                     lock_fd.close()
                     return None

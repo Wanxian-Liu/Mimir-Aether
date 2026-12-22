@@ -206,7 +206,7 @@ def migrate() -> int:
         "backups",
     )
     os.makedirs(bak_dir, exist_ok=True)
-    stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = _dt.datetime.now(_dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     bak = os.path.join(bak_dir, f"self_contradiction_report.{stamp}.json")
     shutil.copy2(path, bak)
     print(f"backup: {bak} ({os.path.getsize(bak)} B)")

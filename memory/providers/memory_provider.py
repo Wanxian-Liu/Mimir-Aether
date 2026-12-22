@@ -28,7 +28,7 @@ class ProviderCapability(Enum):
 class ProviderInfo:
     name: str
     description: str
-    capabilities: List[ProviderCapability]
+    capabilities: list[ProviderCapability]
     is_builtin: bool = False
     is_active: bool = False
     priority: int = 0
@@ -45,7 +45,7 @@ class MemoryProviderBase(ABC):
         return ""
     
     @property
-    def capabilities(self) -> List[ProviderCapability]:
+    def capabilities(self) -> list[ProviderCapability]:
         return [ProviderCapability.READ, ProviderCapability.WRITE]
     
     @property
@@ -74,10 +74,10 @@ class MemoryProviderBase(ABC):
         pass
     
     @abstractmethod
-    def get_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_tool_schemas(self) -> list[dict[str, Any]]:
         pass
     
-    def handle_tool_call(self, tool_name: str, args: Dict[str, Any], **kwargs) -> str:
+    def handle_tool_call(self, tool_name: str, args: dict[str, Any], **kwargs) -> str:
         raise NotImplementedError(f"Provider {self.name} does not handle tool {tool_name}")
     
     def shutdown(self) -> None:
@@ -86,10 +86,10 @@ class MemoryProviderBase(ABC):
     def on_turn_start(self, turn_number: int, message: str, **kwargs) -> None:
         pass
     
-    def on_session_end(self, messages: List[Dict[str, Any]]) -> None:
+    def on_session_end(self, messages: list[dict[str, Any]]) -> None:
         pass
     
-    def on_pre_compress(self, messages: List[Dict[str, Any]]) -> str:
+    def on_pre_compress(self, messages: list[dict[str, Any]]) -> str:
         return ""
     
     def on_memory_write(self, action: str, target: str, content: str) -> None:
@@ -113,7 +113,7 @@ class BuiltinMemoryProvider(MemoryProviderBase):
         self._session_id: str = ""
         self._initialized = False
         self._turn_count = 0
-        self._memory_entries: List[Dict] = []
+        self._memory_entries: list[dict] = []
     
     @property
     def name(self) -> str:
@@ -124,7 +124,7 @@ class BuiltinMemoryProvider(MemoryProviderBase):
         return "内置记忆（MEMORY.md/USER.md）"
     
     @property
-    def capabilities(self) -> List[ProviderCapability]:
+    def capabilities(self) -> list[ProviderCapability]:
         return [ProviderCapability.READ, ProviderCapability.WRITE, ProviderCapability.SEARCH, ProviderCapability.CONTEXT]
     
     @property
@@ -179,7 +179,7 @@ class BuiltinMemoryProvider(MemoryProviderBase):
     def sync_turn(self, user_content: str, assistant_content: str, session_id: str = "") -> None:
         self._turn_count += 1
     
-    def get_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_tool_schemas(self) -> list[dict[str, Any]]:
         return []
     
     def on_turn_start(self, turn_number: int, message: str, **kwargs) -> None:
@@ -196,7 +196,7 @@ class BuiltinMemoryProvider(MemoryProviderBase):
     def get_turn_count(self) -> int:
         return self._turn_count
     
-    def set_memories(self, memories: List[Dict]) -> None:
+    def set_memories(self, memories: list[dict]) -> None:
         self._memory_entries = memories
 
 
@@ -208,7 +208,7 @@ class ExternalMemoryProvider(MemoryProviderBase):
         self._description = description
         self._session_id: str = ""
         self._turn_count = 0
-        self._recalls: List[str] = []
+        self._recalls: list[str] = []
     
     @property
     def name(self) -> str:
@@ -219,7 +219,7 @@ class ExternalMemoryProvider(MemoryProviderBase):
         return self._description
     
     @property
-    def capabilities(self) -> List[ProviderCapability]:
+    def capabilities(self) -> list[ProviderCapability]:
         return [ProviderCapability.READ, ProviderCapability.CONTEXT]
     
     def is_available(self) -> bool:
@@ -245,7 +245,7 @@ class ExternalMemoryProvider(MemoryProviderBase):
     def sync_turn(self, user_content: str, assistant_content: str, session_id: str = "") -> None:
         self._turn_count += 1
     
-    def get_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_tool_schemas(self) -> list[dict[str, Any]]:
         return [
             {
                 "name": f"{self.name}_search",
@@ -260,7 +260,7 @@ class ExternalMemoryProvider(MemoryProviderBase):
             }
         ]
     
-    def handle_tool_call(self, tool_name: str, args: Dict[str, Any], **kwargs) -> str:
+    def handle_tool_call(self, tool_name: str, args: dict[str, Any], **kwargs) -> str:
         if tool_name == f"{self.name}_search":
             query = args.get("query", "")
             return f'{{"results": ["{query}相关的记忆1", "{query}相关的记忆2"]}}'
@@ -269,9 +269,9 @@ class ExternalMemoryProvider(MemoryProviderBase):
 
 class MemoryProviderRegistry:
     def __init__(self):
-        self._providers: Dict[str, MemoryProviderBase] = {}
-        self._active_provider: Optional[MemoryProviderBase] = None
-        self._builtin: Optional[BuiltinMemoryProvider] = None
+        self._providers: dict[str, MemoryProviderBase] = {}
+        self._active_provider: MemoryProviderBase | None = None
+        self._builtin: BuiltinMemoryProvider | None = None
         self._session_id: str = ""
     
     def register(self, provider: MemoryProviderBase, activate: bool = False) -> None:
@@ -324,7 +324,7 @@ class MemoryProviderRegistry:
         if self._active_provider:
             self._active_provider.initialize(session_id, **kwargs)
     
-    def end_session(self, messages: List[Dict[str, Any]] = None) -> None:
+    def end_session(self, messages: list[dict[str, Any]] = None) -> None:
         if self._builtin:
             if messages:
                 self._builtin.on_session_end(messages)
@@ -335,16 +335,16 @@ class MemoryProviderRegistry:
                 self._active_provider.on_session_end(messages)
             self._active_provider.shutdown()
     
-    def get_provider(self, name: str) -> Optional[MemoryProviderBase]:
+    def get_provider(self, name: str) -> MemoryProviderBase | None:
         return self._providers.get(name)
     
-    def get_active(self) -> Optional[MemoryProviderBase]:
+    def get_active(self) -> MemoryProviderBase | None:
         return self._active_provider
     
-    def get_builtin(self) -> Optional[BuiltinMemoryProvider]:
+    def get_builtin(self) -> BuiltinMemoryProvider | None:
         return self._builtin
     
-    def list_providers(self) -> List[ProviderInfo]:
+    def list_providers(self) -> list[ProviderInfo]:
         infos = []
         
         if self._builtin:
@@ -390,7 +390,7 @@ class MemoryProviderRegistry:
         
         return "\n\n".join(results)
     
-    def get_all_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_all_tool_schemas(self) -> list[dict[str, Any]]:
         schemas = []
         
         if self._builtin:
@@ -436,7 +436,7 @@ if __name__ == "__main__":
     # 注册外部provider
     honcho = ExternalMemoryProvider("honcho", "Honcho记忆服务")
     registry.register(honcho, activate=True)
-    print(f"\n✅ 外部Provider注册完成")
+    print("\n✅ 外部Provider注册完成")
     
     # 测试预取
     print("\n[测试预取]")

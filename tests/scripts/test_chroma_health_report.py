@@ -31,7 +31,7 @@ report = importlib.util.module_from_spec(_spec)
 assert _spec and _spec.loader
 _spec.loader.exec_module(report)
 
-NOW = dt.datetime(2026, 9, 26, 6, 0, tzinfo=dt.timezone.utc)
+NOW = dt.datetime(2026, 9, 26, 6, 0, tzinfo=dt.UTC)
 
 
 def _health(**overrides):

@@ -24,23 +24,23 @@ class PersistentProvider:
         self.memory = memory
         logger.info("PersistentProvider initialized")
     
-    def add(self, content: str, metadata: Dict = None) -> MemoryEntry:
+    def add(self, content: str, metadata: dict = None) -> MemoryEntry:
         """添加持久记忆"""
         return self.memory.add(content, metadata)
     
-    def get_all(self) -> List[MemoryEntry]:
+    def get_all(self) -> list[MemoryEntry]:
         """获取所有持久记忆"""
         return self.memory.get_all()
     
-    def get_recent(self, n: int = 20) -> List[MemoryEntry]:
+    def get_recent(self, n: int = 20) -> list[MemoryEntry]:
         """获取最近的n条记忆"""
         return self.memory.get_recent(n)
     
-    def get_by_type(self, memory_type: str) -> List[MemoryEntry]:
+    def get_by_type(self, memory_type: str) -> list[MemoryEntry]:
         """按类型获取记忆"""
         return self.memory.get_by_type(memory_type)
     
-    def search(self, keyword: str) -> List[MemoryEntry]:
+    def search(self, keyword: str) -> list[MemoryEntry]:
         """搜索包含关键词的记忆"""
         return self.memory.get_by_keyword(keyword)
     

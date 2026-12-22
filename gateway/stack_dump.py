@@ -28,7 +28,7 @@ import signal
 import sys
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 DEFAULT_SIGNAL_NAME = "SIGUSR2"
@@ -50,7 +50,7 @@ _state: dict = {
     "last_dump": None,
 }
 _armed_fh = None          # 信号通道持有：faulthandler 要求 file 对象常驻
-_watchdog: "StallWatchdog | None" = None
+_watchdog: StallWatchdog | None = None
 
 
 def resolve_dump_dir(hermes_home: object = None) -> Path:
@@ -83,7 +83,7 @@ def write_dump(tag: str = "manual", hermes_home: object = None, extra: str = "")
     """
     d = resolve_dump_dir(hermes_home)
     d.mkdir(parents=True, exist_ok=True)
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
     path = d / f"stack-{ts}-{tag}-{os.getpid()}.txt"
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(f"# stack dump · tag={tag} · pid={os.getpid()}\n")
@@ -111,7 +111,7 @@ def arm_signal_channel(hermes_home: object = None, signum: int | None = None) ->
     path = d / f"stack-signal-{os.getpid()}.log"
     fh = open(path, "a", encoding="utf-8", buffering=1)
     fh.write(
-        f"\n# === armed signal channel at {datetime.now(timezone.utc).isoformat()} "
+        f"\n# === armed signal channel at {datetime.now(UTC).isoformat()} "
         f"pid={os.getpid()} signum={signum} ===\n"
     )
     # ⚠ chain 必须为 False：实测（2026-09-16，pytest exit=140=128+SIGUSR2）——

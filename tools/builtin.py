@@ -221,7 +221,7 @@ def _handle_execute_code(code: str, language: str = "python") -> str:
     except subprocess.TimeoutExpired:
         return tool_error("Execution timed out (60s limit)")
     except Exception as e:
-        return tool_error(f"{type(e).__name__}: {str(e)}")
+        return tool_error(f"{type(e).__name__}: {e!s}")
 
 
 def _handle_get_env(key: str, default: str = "") -> str:
@@ -392,11 +392,11 @@ TOOL_SCHEMAS = {
 }
 
 
-def get_all_tools() -> Dict[str, Dict]:
+def get_all_tools() -> dict[str, dict]:
     """获取所有工具及其 schema（向后兼容）"""
     return TOOL_SCHEMAS
 
 
-def get_tool_functions() -> Dict[str, callable]:
+def get_tool_functions() -> dict[str, callable]:
     """获取所有工具函数（向后兼容）"""
     return TOOL_FUNCTIONS

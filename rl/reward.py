@@ -49,11 +49,11 @@ class RewardConfig:
     max_reward_cap: float = 2.0
     min_reward_cap: float = -1.0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict_safe(self)
 
 
-def asdict_safe(obj) -> Dict:
+def asdict_safe(obj) -> dict:
     """安全转换为dict，处理 dataclass"""
     if hasattr(obj, "__dataclass_fields__"):
         return {k: asdict_safe(v) for k, v in obj.__dict__.items()}
@@ -94,8 +94,8 @@ class RewardCalculator:
 
     def __init__(
         self,
-        config: Optional[RewardConfig] = None,
-        reward_fn: Optional[Callable[[Trajectory, TrajectoryStep], float]] = None,
+        config: RewardConfig | None = None,
+        reward_fn: Callable[[Trajectory, TrajectoryStep], float] | None = None,
         normalize: bool = True,
     ):
         """
@@ -107,7 +107,7 @@ class RewardCalculator:
         self.config = config or RewardConfig()
         self.reward_fn = reward_fn
         self.normalize = normalize
-        self._reward_history: List[float] = []
+        self._reward_history: list[float] = []
 
         logger.info(f"RewardCalculator initialized, normalize={normalize}")
 
@@ -229,14 +229,14 @@ class RewardCalculator:
                     min(self.config.max_reward_cap, normalized)
                 )
 
-    def batch_calculate(self, trajectories: List[Trajectory]) -> List[Trajectory]:
+    def batch_calculate(self, trajectories: list[Trajectory]) -> list[Trajectory]:
         """批量计算轨迹奖励"""
         results = []
         for t in trajectories:
             results.append(self.calculate(t))
         return results
 
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """获取奖励统计"""
         if not self._reward_history:
             return {"count": 0}

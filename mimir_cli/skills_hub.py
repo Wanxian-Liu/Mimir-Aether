@@ -89,7 +89,7 @@ def _emit_deprecated(sub: str, console=None) -> int:
     return EXIT_UNSUPPORTED
 
 
-def do_list(source_filter: str = "all", console: Optional[Console] = None) -> None:
+def do_list(source_filter: str = "all", console: Console | None = None) -> None:
     """List installed skills, distinguishing hub, builtin, and local skills."""
     from skills.skills_loader import SKILLS_DIR, _scan_dir_for_skills, skills_list
     from tools.skills_hub import HubLockFile, ensure_hub_dirs
@@ -182,7 +182,7 @@ def skills_command(args) -> int:
 # Slash command entry point (/skills in chat)
 # ---------------------------------------------------------------------------
 
-def handle_skills_slash(cmd: str, console: Optional[Console] = None) -> None:
+def handle_skills_slash(cmd: str, console: Console | None = None) -> None:
     """Parse and dispatch `/skills <subcommand> [args]` from the chat interface.
 
     Only `list` is functional in MimirAether - the hub subsystem was never ported.

@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 class CoreRouteMixin:
     """Router core route mixin mixin for GatewayRunner."""
 
-    async def _handle_message(self, event: MessageEvent) -> Optional[str]:
+    async def _handle_message(self, event: MessageEvent) -> str | None:
         """
         Handle an incoming message from any platform.
         
@@ -387,7 +387,7 @@ class CoreRouteMixin:
                             stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
                             output = (stdout or stderr).decode().strip()
                             return output if output else "Command returned no output."
-                        except asyncio.TimeoutError:
+                        except TimeoutError:
                             return "Quick command timed out (30s)."
                         except Exception as e:
                             return f"Quick command error: {e}"

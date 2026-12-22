@@ -40,8 +40,8 @@ class InboundPrepMixin:
         *,
         event: MessageEvent,
         source: SessionSource,
-        history: List[Dict[str, Any]],
-    ) -> Optional[str]:
+        history: list[dict[str, Any]],
+    ) -> str | None:
         """Prepare inbound event text for the agent.
 
         Keep the normal inbound path and the queued follow-up path on the same

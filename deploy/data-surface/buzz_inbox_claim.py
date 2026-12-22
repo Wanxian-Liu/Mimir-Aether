@@ -30,6 +30,7 @@ import os
 import socket
 import sys
 import time
+from datetime import UTC
 
 # 2026-10-08 修（同类风险全量扫 · 入仓前清理）：默认值不再写死家目录，改 $HOME 相对。
 # 本地恒等（开发机家目录不变）；CI 上家目录不同 ⇒ 不再指向不存在的路径。
@@ -189,7 +190,7 @@ STATE_VALUES = ("processed", "pending", "failed", "blocked", "unknown")  # E9 �
 def _iso_now():
     from datetime import datetime, timezone
 
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def write_line_states(start, end, state, reason=None, owner="", only_missing=False):

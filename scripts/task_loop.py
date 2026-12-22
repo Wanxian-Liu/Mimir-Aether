@@ -130,7 +130,7 @@ class StopChecker:
     @classmethod
     def check(cls, config: TaskLoopConfig, rounds: list[RoundState],
               best_score: float, elapsed: float,
-              consecutive_fails: int) -> tuple[bool, Optional[StopReason]]:
+              consecutive_fails: int) -> tuple[bool, StopReason | None]:
 
         # 目标达成
         if best_score >= config.target_score:
@@ -172,7 +172,7 @@ def append_result(path: str, round_state: RoundState):
 # ============================================================
 
 def git_commit(message: str, workdir: str = ".", 
-               skip_files: list = None) -> Optional[str]:
+               skip_files: list = None) -> str | None:
     """提交并返回 hash，失败返回 None。
     
     #3: results.tsv 永不 commit — Karpathy 原版明确不提交结果日志。
@@ -460,7 +460,7 @@ def run(config: TaskLoopConfig, strategy_fn=None) -> TaskLoopResult:
 # 演示模式
 # ============================================================
 
-def _demo_strategy(round_num: int) -> tuple[str, dict, Optional[str]]:
+def _demo_strategy(round_num: int) -> tuple[str, dict, str | None]:
     """演示策略生成器 — 随机探索模型参数"""
     import random
     params = [

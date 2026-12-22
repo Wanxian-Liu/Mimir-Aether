@@ -10,7 +10,7 @@ import re
 import sqlite3
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 MIMIR_HOME = Path(os.environ.get("MIMIR_AETHER_HOME", "~/.mimiraether")).expanduser()
@@ -217,7 +217,7 @@ def get_skill_view_7d() -> dict:
 def snapshot(out_path: Path = OPS_DIR / "brain-metrics-latest.json") -> dict:
     result = {
         "generated_at": time.time(),
-        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "timestamp_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "persistent": get_persistent_metrics(),
         "evolution": get_evolution_metrics(),
         "evolution_log": get_log_evolution_count(),
@@ -246,55 +246,55 @@ if __name__ == "__main__":
     ctx = data["context"]
 
     print(f"{'='*55}")
-    print(f"  Brain Metrics Snapshot")
+    print("  Brain Metrics Snapshot")
     print(f"  {data['timestamp_utc']}")
     print(f"{'='*55}")
-    print(f"\n📊 Persistent")
+    print("\n📊 Persistent")
     print(f"  Session count:          {p['session_count']}")
     print(f"  Skill usage tracked:    {p['skill_usage_count']}")
     print(f"  Memory entries:         {p['memory_entries']}")
     print(f"  Key decisions:          {p['key_decisions_count']}")
     print(f"  Completed milestones:   {p['completed_milestones_count']}")
 
-    print(f"\n🧠 Evolution")
+    print("\n🧠 Evolution")
     print(f"  ok% (7d, test excl):    {e['ok_pct_7d']}%")
     print(f"  ok lines / total:       {e['ok_lines_7d']}/{e['total_lines_7d']}")
     print(f"  Unique sessions:        {e['unique_sessions_7d']}")
 
-    print(f"\n📝 Evolution Log (all time)")
+    print("\n📝 Evolution Log (all time)")
     print(f"  ok / fail / total:      {el['ok_count']}/{el['fail_count']}/{el['evolution_lines_total']}")
     print(f"  ok% (log):              {el['ok_pct']}%")
 
     ss = data.get("session_search_7d", {})
-    print(f"\n🔍 Session Search (7d)")
+    print("\n🔍 Session Search (7d)")
     print(f"  Sessions scanned:       {ss.get('sessions_7d', '?')}")
     print(f"  session_search calls:   {ss.get('total_calls', '?')}")
     print(f"  Sessions w/ calls:      {ss.get('sessions_with_calls', '?')}")
 
     nm = data.get("nudge", {})
-    print(f"\n🔔 Nudge Count (7d)")
+    print("\n🔔 Nudge Count (7d)")
     print(f"  Sessions scanned:       {nm.get('sessions_7d', '?')}")
     print(f"  Memory nudges:          {nm.get('memory_nudges', {}).get('total_hits', '?')}")
     print(f"  Skill nudges:           {nm.get('skill_nudges', {}).get('total_hits', '?')}")
 
     im = data.get("intent", {})
-    print(f"\n🎯 Intent Predictor (7d)")
+    print("\n🎯 Intent Predictor (7d)")
     print(f"  Sessions scanned:       {im.get('sessions_7d', '?')}")
     print(f"  <intent-context> hits:  {im.get('total_hits', '?')}")
 
     sv = data.get("skill_view_7d", {})
-    print(f"\n📖 Skill View (7d)")
+    print("\n📖 Skill View (7d)")
     print(f"  Sessions scanned:       {sv.get('sessions_7d', '?')}")
     print(f"  skill_view calls:       {sv.get('total_calls', '?')}")
     print(f"  Sessions w/ calls:      {sv.get('sessions_with_calls', '?')}")
 
-    print(f"\n💻 Context (last known)")
+    print("\n💻 Context (last known)")
     print(f"  Prompt tokens:          {ctx['prompt_tokens']}")
     print(f"  Total tokens:           {ctx['total_tokens']}")
     print(f"  Messages:               {ctx['message_count']}")
     print(f"  Model:                  {ctx['model']}")
 
-    print(f"\n🔧 Tool Quality (top 5 by calls)")
+    print("\n🔧 Tool Quality (top 5 by calls)")
     tq = data.get("tool_quality", {})
     if "error" in tq:
         print(f"  Error: {tq['error']}")

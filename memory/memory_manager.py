@@ -26,9 +26,9 @@ class MemoryEntry:
     content: str
     timestamp: str
     memory_type: str  # session, working, persistent, skill
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "content": self.content,
@@ -42,10 +42,10 @@ class SessionMemory:
     """会话记忆 - 仅存在于当前会话"""
     
     def __init__(self):
-        self.entries: List[MemoryEntry] = []
+        self.entries: list[MemoryEntry] = []
         self._counter = 0
     
-    def add(self, content: str, metadata: Dict = None) -> MemoryEntry:
+    def add(self, content: str, metadata: dict = None) -> MemoryEntry:
         self._counter += 1
         entry = MemoryEntry(
             id=f"session_{self._counter}",
@@ -57,10 +57,10 @@ class SessionMemory:
         self.entries.append(entry)
         return entry
     
-    def get_all(self) -> List[MemoryEntry]:
+    def get_all(self) -> list[MemoryEntry]:
         return self.entries
     
-    def get_recent(self, n: int = 10) -> List[MemoryEntry]:
+    def get_recent(self, n: int = 10) -> list[MemoryEntry]:
         return self.entries[-n:] if len(self.entries) > n else self.entries
     
     def clear(self):
@@ -73,10 +73,10 @@ class WorkingMemory:
     
     def __init__(self, max_size: int = 50):
         self.max_size = max_size
-        self.entries: List[MemoryEntry] = []
+        self.entries: list[MemoryEntry] = []
         self._counter = 0
     
-    def add(self, content: str, metadata: Dict = None) -> MemoryEntry:
+    def add(self, content: str, metadata: dict = None) -> MemoryEntry:
         self._counter += 1
         entry = MemoryEntry(
             id=f"working_{self._counter}",
@@ -93,10 +93,10 @@ class WorkingMemory:
         
         return entry
     
-    def get_all(self) -> List[MemoryEntry]:
+    def get_all(self) -> list[MemoryEntry]:
         return self.entries
     
-    def get_by_keyword(self, keyword: str) -> List[MemoryEntry]:
+    def get_by_keyword(self, keyword: str) -> list[MemoryEntry]:
         return [e for e in self.entries if keyword.lower() in e.content.lower()]
     
     def clear(self):
@@ -114,7 +114,7 @@ class PersistentMemory:
                 "memory", "persistent.json"
             )
         self.storage_path = storage_path
-        self.entries: List[MemoryEntry] = []
+        self.entries: list[MemoryEntry] = []
         self._counter = 0
         self._load()
     
@@ -148,7 +148,7 @@ class PersistentMemory:
         except Exception as e:
             logger.error(f"Failed to save persistent memory: {e}")
     
-    def add(self, content: str, metadata: Dict = None) -> MemoryEntry:
+    def add(self, content: str, metadata: dict = None) -> MemoryEntry:
         self._counter += 1
         entry = MemoryEntry(
             id=f"persistent_{self._counter}",
@@ -161,16 +161,16 @@ class PersistentMemory:
         self._save()
         return entry
     
-    def get_all(self) -> List[MemoryEntry]:
+    def get_all(self) -> list[MemoryEntry]:
         return self.entries
     
-    def get_recent(self, n: int = 20) -> List[MemoryEntry]:
+    def get_recent(self, n: int = 20) -> list[MemoryEntry]:
         return self.entries[-n:] if len(self.entries) > n else self.entries
     
-    def get_by_type(self, memory_type: str) -> List[MemoryEntry]:
+    def get_by_type(self, memory_type: str) -> list[MemoryEntry]:
         return [e for e in self.entries if e.memory_type == memory_type]
     
-    def get_by_keyword(self, keyword: str) -> List[MemoryEntry]:
+    def get_by_keyword(self, keyword: str) -> list[MemoryEntry]:
         return [e for e in self.entries if keyword.lower() in e.content.lower()]
     
     def clear(self):
@@ -189,7 +189,7 @@ class SkillMemory:
                 "memory", "skills.json"
             )
         self.storage_path = storage_path
-        self.skills: Dict[str, Dict] = {}
+        self.skills: dict[str, dict] = {}
         self._load()
     
     def _load(self):
@@ -215,7 +215,7 @@ class SkillMemory:
         except Exception as e:
             logger.error(f"Failed to save skills: {e}")
     
-    def add_skill(self, name: str, skill_data: Dict) -> bool:
+    def add_skill(self, name: str, skill_data: dict) -> bool:
         """添加技能"""
         self.skills[name] = {
             "name": name,
@@ -226,10 +226,10 @@ class SkillMemory:
         self._save()
         return True
     
-    def get_skill(self, name: str) -> Optional[Dict]:
+    def get_skill(self, name: str) -> dict | None:
         return self.skills.get(name)
     
-    def list_skills(self) -> List[str]:
+    def list_skills(self) -> list[str]:
         return list(self.skills.keys())
     
     def remove_skill(self, name: str) -> bool:
@@ -267,7 +267,7 @@ class MemoryManager:
         logger.info("MemoryManager initialized")
     
     def add_memory(self, content: str, memory_type: str = "session", 
-                   metadata: Dict = None) -> Optional[MemoryEntry]:
+                   metadata: dict = None) -> MemoryEntry | None:
         """
         添加记忆
         
@@ -289,7 +289,7 @@ class MemoryManager:
             logger.warning(f"Unknown memory type: {memory_type}")
             return None
     
-    def get_all_context(self) -> List[Dict[str, Any]]:
+    def get_all_context(self) -> list[dict[str, Any]]:
         """
         获取所有层级的上下文记忆
         
@@ -355,7 +355,7 @@ class MemoryManager:
         
         return context
     
-    def search(self, keyword: str) -> List[Dict[str, Any]]:
+    def search(self, keyword: str) -> list[dict[str, Any]]:
         """
         搜索所有记忆中的关键词
         
@@ -393,7 +393,7 @@ class MemoryManager:
         self.persistent._save()
         logger.info("All memory cleared")
     
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """获取记忆统计信息"""
         return {
             "session_count": len(self.session.entries),

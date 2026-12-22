@@ -83,7 +83,7 @@ if os.path.exists(test_py):
             score += 5
             details.append("✅ 测试全部通过")
         else:
-            details.append(f"❌ 测试失败")
+            details.append("❌ 测试失败")
             evidence["test_output"] = r.stdout[-500:] + "\n" + r.stderr[-500:]
     except Exception as e:
         details.append(f"❌ 测试执行失败: {e}")

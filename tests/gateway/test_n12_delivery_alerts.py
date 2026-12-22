@@ -17,7 +17,7 @@ import asyncio
 import json
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from types import SimpleNamespace
 from typing import Any, Optional
 
@@ -37,8 +37,8 @@ class SendResultLike:
     """Mirror of the real adapters: they RETURN, they do not raise."""
 
     success: bool
-    message_id: Optional[str] = None
-    error: Optional[str] = None
+    message_id: str | None = None
+    error: str | None = None
 
 
 class SelectiveAdapter:
@@ -70,7 +70,7 @@ def test_should_alert_on_first_failure(tmp_path):
 def test_cooldown_suppresses_then_expires(tmp_path):
     """Rule 3: a job failing every minute must not storm notifications."""
     ledger = tmp_path / "alerts.jsonl"
-    t0 = datetime(2026, 9, 18, 12, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 18, 12, 0, tzinfo=UTC)
     da.record_alert("job-1", "j", {"feishu:bad": "x"}, True, now=t0, path=ledger)
     assert da.should_alert("job-1", now=t0 + timedelta(seconds=60), cooldown_s=1800, path=ledger) is False
     assert da.should_alert("job-1", now=t0 + timedelta(seconds=1801), cooldown_s=1800, path=ledger) is True

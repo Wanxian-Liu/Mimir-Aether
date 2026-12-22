@@ -44,7 +44,7 @@ def test_feishu_prefetch_via_mimir_session_key_env(
 
     csr.request_cross_session_prefetch(FEISHU_SESSION_KEY, reason="/new")
 
-    def _fake_search(query: str, **_k: Any) -> List[Dict[str, Any]]:
+    def _fake_search(query: str, **_k: Any) -> list[dict[str, Any]]:
         return [
             {
                 "session_id": "prior-feishu",
@@ -85,7 +85,7 @@ def test_feishu_prefetch_via_approval_contextvar(
     token = set_current_session_key(FEISHU_SESSION_KEY)
     try:
 
-        def _fake_search(query: str, **_k: Any) -> List[Dict[str, Any]]:
+        def _fake_search(query: str, **_k: Any) -> list[dict[str, Any]]:
             return [
                 {
                     "session_id": "prior-feishu",

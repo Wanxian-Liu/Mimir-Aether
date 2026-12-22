@@ -134,21 +134,21 @@ def report(verbose: bool = True) -> dict:
 
     if verbose:
         print(f"{'='*60}")
-        print(f"  Skill Usage Audit Report")
+        print("  Skill Usage Audit Report")
         print(f"{'='*60}")
-        print(f"\n📊 概览")
+        print("\n📊 概览")
         print(f"  技能目录中（有 SKILL.md）：{total_registered}")
         print(f"  含运行时追踪记录（含未注册的）：{total_skills}")
         print(f"  自动加载（auto_load=true）：   {len(auto_loaded)}")
         print(f"  被调用过（log + persistent）： {len(all_viewed)}")
         print(f"  从未加载：                     {len(never_viewed)}")
-        print(f"\n🔝 Top 10 被调用技能（log 统计）")
+        print("\n🔝 Top 10 被调用技能（log 统计）")
         if top_viewed:
             for name, count in top_viewed:
                 marker = " ⚡auto" if name in auto_load_names else ""
                 print(f"  {count:3d}x  {name}{marker}")
         else:
-            print(f"  （暂无 log 记录）")
+            print("  （暂无 log 记录）")
         print(f"\n💤 未加载技能（{len(never_viewed)} 个）")
         if never_viewed:
             for s in sorted(never_viewed):

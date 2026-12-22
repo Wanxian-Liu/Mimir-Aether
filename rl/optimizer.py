@@ -60,7 +60,7 @@ class PPOConfig:
     model_dim: int = 4096
     value_loss_clip: float = 0.5
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items()}
 
 
@@ -72,18 +72,18 @@ class RolloutBuffer:
     """
 
     def __init__(self):
-        self.states: List[List[Dict]] = []
-        self.actions: List[str] = []
-        self.log_probs_old: List[float] = []
-        self.rewards: List[float] = []
-        self.advantages: List[float] = []
-        self.returns: List[float] = []
-        self.values_old: List[float] = []
-        self.dones: List[bool] = []
+        self.states: list[list[dict]] = []
+        self.actions: list[str] = []
+        self.log_probs_old: list[float] = []
+        self.rewards: list[float] = []
+        self.advantages: list[float] = []
+        self.returns: list[float] = []
+        self.values_old: list[float] = []
+        self.dones: list[bool] = []
 
     def add(
         self,
-        state: List[Dict],
+        state: list[dict],
         action: str,
         log_prob: float,
         reward: float,
@@ -99,7 +99,7 @@ class RolloutBuffer:
 
     def get_batches(
         self, batch_size: int
-    ) -> List[Tuple[List, List, List, List, List, List]]:
+    ) -> list[tuple[list, list, list, list, list, list]]:
         """生成mini-batch迭代器"""
         n = len(self.states)
         indices = list(range(n))
@@ -155,7 +155,7 @@ class PPOOptimizer:
         step_count: 累计更新步数
     """
 
-    def __init__(self, config: Optional[PPOConfig] = None):
+    def __init__(self, config: PPOConfig | None = None):
         """
         Args:
             config: PPO配置
@@ -163,7 +163,7 @@ class PPOOptimizer:
         self.config = config or PPOConfig()
         self.buffer = RolloutBuffer()
         self.step_count = 0
-        self._training_stats: Dict[str, List[float]] = {
+        self._training_stats: dict[str, list[float]] = {
             "policy_loss": [],
             "value_loss": [],
             "entropy": [],
@@ -172,7 +172,7 @@ class PPOOptimizer:
 
         logger.info(f"PPOOptimizer initialized with config: {self.config.to_dict()}")
 
-    def compute_advantages(self, rewards: List[float], values: List[float], dones: List[bool]) -> List[float]:
+    def compute_advantages(self, rewards: list[float], values: list[float], dones: list[bool]) -> list[float]:
         """
         计算GAE (Generalized Advantage Estimation)
 
@@ -207,7 +207,7 @@ class PPOOptimizer:
 
         return advantages
 
-    def compute_returns(self, rewards: List[float], dones: List[bool]) -> List[float]:
+    def compute_returns(self, rewards: list[float], dones: list[bool]) -> list[float]:
         """
         计算折扣回报
 
@@ -233,14 +233,14 @@ class PPOOptimizer:
 
     def ppo_loss(
         self,
-        log_probs_new: List[float],
-        log_probs_old: List[float],
-        advantages: List[float],
-        values_new: List[float],
-        values_old: List[float],
-        returns: List[float],
-        entropies: List[float],
-    ) -> Tuple[float, float, float, float]:
+        log_probs_new: list[float],
+        log_probs_old: list[float],
+        advantages: list[float],
+        values_new: list[float],
+        values_old: list[float],
+        returns: list[float],
+        entropies: list[float],
+    ) -> tuple[float, float, float, float]:
         """
         计算PPO损失
 
@@ -298,10 +298,10 @@ class PPOOptimizer:
 
     def update(
         self,
-        trajectories: List[Trajectory],
-        old_log_probs: Optional[List[List[float]]] = None,
-        advantages: Optional[List[List[float]]] = None,
-    ) -> Dict[str, float]:
+        trajectories: list[Trajectory],
+        old_log_probs: list[list[float]] | None = None,
+        advantages: list[list[float]] | None = None,
+    ) -> dict[str, float]:
         """
         执行PPO更新
 
@@ -404,7 +404,7 @@ class PPOOptimizer:
         logger.info(f"PPO update step {self.step_count}: loss={avg_loss:.4f}, policy={avg_pol:.4f}")
         return stats
 
-    def _fill_buffer(self, trajectories: List[Trajectory]):
+    def _fill_buffer(self, trajectories: list[Trajectory]):
         """将轨迹数据填充到buffer"""
         for traj in trajectories:
             for step in traj.steps:
@@ -418,7 +418,7 @@ class PPOOptimizer:
 
                 self.buffer.add(state, action, log_prob_old, reward, value_old, done)
 
-    def get_training_history(self) -> Dict[str, List[float]]:
+    def get_training_history(self) -> dict[str, list[float]]:
         """获取训练历史"""
         return dict(self._training_stats)
 

@@ -229,7 +229,7 @@ _DEFAULT_MAX_PARAM_SIZE: int = 1_048_576
 _SIZE_CHECK_SKIP_PARAMS: set[str] = {"path", "file_path", "capsule_id", "session_id"}
 
 
-def _check_param_size(tool_name: str, args: dict) -> Optional[str]:
+def _check_param_size(tool_name: str, args: dict) -> str | None:
     """Check tool arguments for oversized values.
 
     Returns an error string if any argument exceeds its limit, or None if all pass.
@@ -274,7 +274,7 @@ _ALWAYS_ALLOWED_PREFIXES: tuple[str, ...] = (
 )
 
 
-def _check_path_safety(tool_name: str, args: dict) -> Optional[str]:
+def _check_path_safety(tool_name: str, args: dict) -> str | None:
     """Check file-path arguments for traversal / injection patterns.
 
     Returns an error string if a path looks malicious, or None if all pass.
@@ -447,7 +447,7 @@ def get_disabled_tools() -> set[str]:
 # ---------------------------------------------------------------------------
 
 
-def _capability_check(tool_name: str) -> Optional[str]:
+def _capability_check(tool_name: str) -> str | None:
     """Check whether the tool can be executed given current state.
 
     Returns an error string if the tool is gated, or None if it passes.
@@ -473,7 +473,7 @@ def _capability_check(tool_name: str) -> Optional[str]:
 # ---------------------------------------------------------------------------
 
 
-def route_tool_call(tool_name: str, args: dict) -> tuple[str, dict, Optional[str]]:
+def route_tool_call(tool_name: str, args: dict) -> tuple[str, dict, str | None]:
     """Apply tool routing before dispatch.
 
     Returns ``(canonical_name, args, error_or_none)``.

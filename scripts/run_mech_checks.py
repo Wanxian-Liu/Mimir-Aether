@@ -36,7 +36,7 @@ import socket
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 def _resolve_home_default() -> Path:
@@ -64,7 +64,7 @@ STATUSES = ("PASS", "FAIL", "ERROR", "SKIPPED")
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    return datetime.now(UTC).astimezone().isoformat(timespec="seconds")
 
 
 def _load_json(path: Path) -> dict:

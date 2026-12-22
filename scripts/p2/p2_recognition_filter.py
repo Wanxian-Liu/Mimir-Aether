@@ -86,7 +86,7 @@ SYSTEM_PROMPT = """你是 Recognition Memory 过滤器。给定一个检索问�
 其中 index 必须与输入序号一一对应, confidence 为 0~1 浮点数。"""
 
 
-def _extract_json_array(text: str) -> Optional[List[Dict[str, Any]]]:
+def _extract_json_array(text: str) -> list[dict[str, Any]] | None:
     """从 LLM 输出中稳健提取 JSON 数组(容忍 ```json 围栏与前后杂文)。"""
     if not text:
         return None
@@ -125,7 +125,7 @@ def _truncate(text: str, limit: int = 600) -> str:
     return text[:limit] + f"...[截断, 原长{len(text)}]"
 
 
-def _candidate_text(cand: Dict[str, Any]) -> str:
+def _candidate_text(cand: dict[str, Any]) -> str:
     """从候选 dict 中取可判定的文本字段。"""
     for key in ("text", "content", "snippet", "summary", "message"):
         val = cand.get(key)
@@ -144,9 +144,9 @@ class RecognitionLLM:
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        base_url: Optional[str] = None,
-        model: Optional[str] = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        model: str | None = None,
         timeout: int = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
     ) -> None:
@@ -156,7 +156,7 @@ class RecognitionLLM:
         self.timeout = timeout
         self.max_retries = max_retries
 
-    def chat(self, user_prompt: str, system_prompt: str = SYSTEM_PROMPT) -> Optional[str]:
+    def chat(self, user_prompt: str, system_prompt: str = SYSTEM_PROMPT) -> str | None:
         """调用 chat completions, 返回 assistant content; 失败返回 None。"""
         if not self.api_key:
             return None
@@ -197,7 +197,7 @@ class RecognitionLLM:
 # 核心过滤逻辑
 # ---------------------------------------------------------------------------
 
-def _build_batch_prompt(query: str, batch: List[Dict[str, Any]]) -> str:
+def _build_batch_prompt(query: str, batch: list[dict[str, Any]]) -> str:
     lines = [f"检索问题: {query}", "", "候选结果:"]
     for i, cand in enumerate(batch):
         lines.append(f"[{i}] {_truncate(_candidate_text(cand))}")
@@ -208,13 +208,13 @@ def _build_batch_prompt(query: str, batch: List[Dict[str, Any]]) -> str:
 
 def filter_candidates(
     query: str,
-    candidates: List[Dict[str, Any]],
+    candidates: list[dict[str, Any]],
     threshold: float = DEFAULT_THRESHOLD,
     batch_size: int = DEFAULT_BATCH_SIZE,
     max_candidates: int = DEFAULT_MAX_CANDIDATES,
-    llm: Optional[RecognitionLLM] = None,
+    llm: RecognitionLLM | None = None,
     dry_run: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     核心入口: 对候选列表做 LLM 相关性再认过滤。
 
@@ -238,7 +238,7 @@ def filter_candidates(
     started = time.monotonic()
 
     # 预置 recognition 字段结构
-    def _decorate(cand: Dict[str, Any], verdict: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def _decorate(cand: dict[str, Any], verdict: dict[str, Any] | None) -> dict[str, Any]:
         item = dict(cand)
         item["recognition"] = verdict or {
             "relevant": True,
@@ -259,9 +259,9 @@ def filter_candidates(
         }
 
     llm = llm or RecognitionLLM()
-    verdicts: List[Dict[str, Any]] = []
+    verdicts: list[dict[str, Any]] = []
     llm_ok = True
-    fallback_reason: Optional[str] = None
+    fallback_reason: str | None = None
 
     for start in range(0, total, batch_size):
         batch = candidates[start : start + batch_size]
@@ -317,7 +317,7 @@ def filter_candidates(
 # CLI
 # ---------------------------------------------------------------------------
 
-def _parse_args(argv: List[str]) -> argparse.Namespace:
+def _parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description="P2 Recognition Memory — 检索结果 LLM 相关性过滤 (方案 7d73fa5)"
     )
@@ -331,7 +331,7 @@ def _parse_args(argv: List[str]) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv if argv is not None else sys.argv[1:])
     threshold = args.threshold if args.threshold is not None else float(
         os.environ.get("P2_RECOGNITION_THRESHOLD", DEFAULT_THRESHOLD)

@@ -29,7 +29,7 @@ from openai.types.chat.chat_completion_message_tool_call import (
 logger = logging.getLogger(__name__)
 
 # Type alias for parser return value
-ParseResult = Tuple[Optional[str], Optional[List[ChatCompletionMessageToolCall]]]
+ParseResult = tuple[str | None, list[ChatCompletionMessageToolCall] | None]
 
 
 class ToolCallParser(ABC):
@@ -59,7 +59,7 @@ class ToolCallParser(ABC):
 
 
 # Global parser registry: name -> parser class
-PARSER_REGISTRY: Dict[str, Type[ToolCallParser]] = {}
+PARSER_REGISTRY: dict[str, type[ToolCallParser]] = {}
 
 
 def register_parser(name: str):
@@ -72,7 +72,7 @@ def register_parser(name: str):
             ...
     """
 
-    def decorator(cls: Type[ToolCallParser]) -> Type[ToolCallParser]:
+    def decorator(cls: type[ToolCallParser]) -> type[ToolCallParser]:
         PARSER_REGISTRY[name] = cls
         return cls
 
@@ -100,7 +100,7 @@ def get_parser(name: str) -> ToolCallParser:
     return PARSER_REGISTRY[name]()
 
 
-def list_parsers() -> List[str]:
+def list_parsers() -> list[str]:
     """Return sorted list of registered parser names."""
     return sorted(PARSER_REGISTRY.keys())
 

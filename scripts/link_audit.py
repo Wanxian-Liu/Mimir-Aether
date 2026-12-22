@@ -86,8 +86,8 @@ def main():
     if not write:
         print("\n（未落盘；加 --write 生成报告）")
         return
-    lines = [f"# 知识库链接审计（悬空双链三类）\n",
-             f"> 由 `~/src/MimirAether/scripts/link_audit.py --write` 派生，禁手工维护。\n",
+    lines = ["# 知识库链接审计（悬空双链三类）\n",
+             "> 由 `~/src/MimirAether/scripts/link_audit.py --write` 派生，禁手工维护。\n",
              f"> 扫描 md {len(mds)} 个 · 总引用 {total} · 代码块内引用 {sum(infence.values())}\n"]
     for k in ("真断链", "路径式", "示例(占位词)"):
         lines.append(f"\n## {k}（唯一 {len(buckets[k])} · 引用 {sum(buckets[k].values())}）\n")

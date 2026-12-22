@@ -36,7 +36,7 @@ DEFAULT_THRESHOLD = 10
 DEFAULT_WEEKS = 4
 
 # ── 上游归因映射（人工维护；level 取 AGENTS §5.1 错误升级阶梯） ──────────
-UPSTREAM: Dict[str, Dict[str, str]] = {
+UPSTREAM: dict[str, dict[str, str]] = {
     "no_attestation": {
         "level": "2-流程",
         "target": "agent/probe_attest.py::evaluate_turn",
@@ -90,7 +90,7 @@ UPSTREAM: Dict[str, Dict[str, str]] = {
 }
 
 # *_probe_dead(...) 同族，用前缀匹配
-UPSTREAM_PREFIX: List[tuple] = [
+UPSTREAM_PREFIX: list[tuple] = [
     ("positive_probe_dead", {
         "level": "2-流程",
         "target": "探针命令本身（rc=2/128=用法或读文件错）",
@@ -109,7 +109,7 @@ UPSTREAM_PREFIX: List[tuple] = [
 ]
 
 
-def _upstream_for(reason: str) -> Dict[str, str]:
+def _upstream_for(reason: str) -> dict[str, str]:
     if reason in UPSTREAM:
         return dict(UPSTREAM[reason])
     for prefix, meta in UPSTREAM_PREFIX:
@@ -122,7 +122,7 @@ def _upstream_for(reason: str) -> Dict[str, str]:
     }
 
 
-def _week_key(ts: str) -> Optional[str]:
+def _week_key(ts: str) -> str | None:
     """ISO 周键，如 2026-W44。ts 解析失败返回 None（不猜）。"""
     try:
         d = _dt.date.fromisoformat(ts[:10])
@@ -132,7 +132,7 @@ def _week_key(ts: str) -> Optional[str]:
     return f"{y}-W{w:02d}"
 
 
-def load_ledger(path: Path) -> Dict[str, Any]:
+def load_ledger(path: Path) -> dict[str, Any]:
     """读账本 → {status,n_a,reason,records,health}。空/缺 ⇒ no_data（不充 0）。"""
     if not path.exists():
         return {
@@ -140,7 +140,7 @@ def load_ledger(path: Path) -> Dict[str, Any]:
             "reason": f"账本不存在：{path}（无数据 ≠ 无未达标）",
             "records": [], "health": {"lines": 0, "parsed": 0, "skipped": 0},
         }
-    records: List[Dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
     lines = skipped = 0
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if not raw.strip():
@@ -166,7 +166,7 @@ def load_ledger(path: Path) -> Dict[str, Any]:
             "records": records, "health": health}
 
 
-def _window_start(records: Iterable[Dict[str, Any]], weeks: int) -> Optional[str]:
+def _window_start(records: Iterable[dict[str, Any]], weeks: int) -> str | None:
     """以账本最新记录为锚回退 weeks 周（不按墙钟——账本可能停更）。"""
     stamps = sorted(r.get("ts", "") for r in records if r.get("ts"))
     if not stamps:
@@ -178,12 +178,12 @@ def _window_start(records: Iterable[Dict[str, Any]], weeks: int) -> Optional[str
     return (d - _dt.timedelta(weeks=weeks)).isoformat()
 
 
-def cluster(records: List[Dict[str, Any]], *, weeks: int = DEFAULT_WEEKS,
+def cluster(records: list[dict[str, Any]], *, weeks: int = DEFAULT_WEEKS,
             threshold: int = DEFAULT_THRESHOLD,
-            verdict: str = "UNVERIFIED") -> Dict[str, Any]:
+            verdict: str = "UNVERIFIED") -> dict[str, Any]:
     """按 reason 同质聚类 + 周分桶 + 阈判定。纯函数（便于受控差分）。"""
     since = _window_start(records, weeks)
-    in_window: List[Dict[str, Any]] = []
+    in_window: list[dict[str, Any]] = []
     no_ts = 0
     for r in records:
         ts = r.get("ts") or ""
@@ -200,9 +200,9 @@ def cluster(records: List[Dict[str, Any]], *, weeks: int = DEFAULT_WEEKS,
     else:
         targets = list(in_window)
 
-    by_reason: "collections.Counter[str]" = collections.Counter()
-    weekly: Dict[str, "collections.Counter[str]"] = collections.defaultdict(collections.Counter)
-    by_source: "collections.Counter[str]" = collections.Counter()
+    by_reason: collections.Counter[str] = collections.Counter()
+    weekly: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    by_source: collections.Counter[str] = collections.Counter()
     for r in targets:
         reason = r.get("reason") or "unknown"
         by_reason[reason] += 1
@@ -212,7 +212,7 @@ def cluster(records: List[Dict[str, Any]], *, weeks: int = DEFAULT_WEEKS,
         by_source[r.get("source") or "unknown"] += 1
 
     total = len(targets)
-    clusters: List[Dict[str, Any]] = []
+    clusters: list[dict[str, Any]] = []
     for reason, count in by_reason.most_common():
         clusters.append({
             "reason": reason,
@@ -239,9 +239,9 @@ def cluster(records: List[Dict[str, Any]], *, weeks: int = DEFAULT_WEEKS,
 
 def analyze(path: Path, *, weeks: int = DEFAULT_WEEKS,
             threshold: int = DEFAULT_THRESHOLD,
-            verdict: str = "UNVERIFIED") -> Dict[str, Any]:
+            verdict: str = "UNVERIFIED") -> dict[str, Any]:
     led = load_ledger(path)
-    out: Dict[str, Any] = {
+    out: dict[str, Any] = {
         "status": led["status"],
         "n_a": led["n_a"],
         "reason": led["reason"],
@@ -268,11 +268,11 @@ def _default_ledger() -> Path:
         return Path.home() / ".mimiraether" / "data" / "ops" / "probe_attest.jsonl"
 
 
-def _render(res: Dict[str, Any]) -> str:
+def _render(res: dict[str, Any]) -> str:
     if res["status"] != "ok":
         return (f"status: no_data\nreason: {res['reason']}\n"
                 f"semantics: {res['semantics']}\n")
-    lines: List[str] = []
+    lines: list[str] = []
     w, h = res["window"], res["health"]
     lines.append(f"账本: {res['ledger_path']}")
     lines.append(f"健康: lines={h['lines']} parsed={h['parsed']} skipped={h['skipped']}"
@@ -306,8 +306,8 @@ def _render(res: Dict[str, Any]) -> str:
 
 
 # ── 受控自检（正控 + 负控；两向，缺一不及格） ──────────────────────────
-def _mk(ts: str, reason: Optional[str], verdict: str = "UNVERIFIED",
-        source: str = "probe_attest") -> Dict[str, Any]:
+def _mk(ts: str, reason: str | None, verdict: str = "UNVERIFIED",
+        source: str = "probe_attest") -> dict[str, Any]:
     return {"ts": ts, "reason": reason, "verdict": verdict, "source": source}
 
 
@@ -321,7 +321,7 @@ def _selftest() -> int:
         print(f"[{'PASS' if good else 'FAIL'}] {name}: got={got!r} want={want!r}")
 
     # 正控 A：已知分布的合成账本，阈值 10 ⇒ actionable 恰为前两类，计数精确
-    recs: List[Dict[str, Any]] = []
+    recs: list[dict[str, Any]] = []
     for i in range(12):
         recs.append(_mk(f"2026-10-2{7 + i % 2}T00:00:0{i % 10}", "no_attestation"))
     for i in range(10):
@@ -392,7 +392,7 @@ def _selftest() -> int:
     return 0 if ok else 2
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="自证账本周维度同质聚类（只读）")
     ap.add_argument("--ledger", type=Path, default=None, help="账本路径（默认 probe_attest 口径）")
     ap.add_argument("--weeks", type=int, default=DEFAULT_WEEKS, help="回看周数（锚=账本最新记录）")

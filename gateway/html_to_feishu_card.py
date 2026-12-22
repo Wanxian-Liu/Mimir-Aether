@@ -38,7 +38,7 @@ def _extract_body(html: str) -> str:
     return html
 
 
-def _extract_first(html: str, tag: str) -> Optional[str]:
+def _extract_first(html: str, tag: str) -> str | None:
     """提取第一个指定标签的文本内容"""
     match = re.search(fr'<{tag}[^>]*>(.*?)</{tag}>', html, re.DOTALL)
     if match:
@@ -65,7 +65,7 @@ def _extract_sections(html: str) -> list[dict]:
     return sections
 
 
-def _html_table_to_card(html: str) -> Optional[dict]:
+def _html_table_to_card(html: str) -> dict | None:
     """将 HTML <table> 转换为飞书卡片表格元素"""
     table_match = re.search(r'<table[^>]*>(.*?)</table>', html, re.DOTALL)
     if not table_match:
@@ -140,7 +140,7 @@ def _extract_notes(html: str) -> list[dict]:
     return notes
 
 
-def _extract_columns(html: str) -> Optional[list[str]]:
+def _extract_columns(html: str) -> list[str] | None:
     """提取 <div class="mimir-columns"> 为多列布局"""
     import re as _re
     # 手动找 mimir-columns 的开闭标签（处理嵌套 div）

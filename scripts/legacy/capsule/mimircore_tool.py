@@ -31,7 +31,7 @@ from typing import Any, Dict, List, Optional
 
 from tools.registry import registry, tool_error, tool_result
 
-_MIMICORE_IMPORT_DIR: Optional[Path] = None
+_MIMICORE_IMPORT_DIR: Path | None = None
 
 
 def _resolve_repo_root() -> Path:
@@ -126,13 +126,13 @@ def _build_capsule_html(
     body_text: str,
     gdi_value: float,
     capsule_type: str,
-    extra_meta: Optional[Dict[str, Any]] = None,
+    extra_meta: dict[str, Any] | None = None,
 ) -> str:
     """最小 HTML 契约页（docs/MIMIR_HTML_MEMORY_CONTRACT.md §3.3）。"""
     created = time.strftime("%Y-%m-%dT%H:%M:%S+08:00")
     safe_title = html.escape(title)
     safe_body = html.escape(body_text or "")
-    meta_rows: List[str] = [
+    meta_rows: list[str] = [
         f'<dt>GDI</dt><dd>{html.escape(str(round(gdi_value, 2)))}</dd>',
         f'<dt>capsule_type</dt><dd>{html.escape(capsule_type)}</dd>',
     ]
@@ -187,7 +187,7 @@ def _publish_capsule_html(
     filename = _capsule_publish_filename(capsule_id, title_slug)
     filepath = publish_dir / filename
 
-    extra: Dict[str, Any] = {"source": "MimirAether"}
+    extra: dict[str, Any] = {"source": "MimirAether"}
     if hasattr(capsule, "taxonomy_tags") and capsule.taxonomy_tags:
         extra["tags"] = capsule.taxonomy_tags
     if hasattr(capsule, "knowledge_type") and capsule.knowledge_type:
@@ -212,7 +212,7 @@ def _publish_capsule_html(
     return f"published: {filename}"
 
 
-def _meta_mimir_id_from_html(text: str) -> Optional[str]:
+def _meta_mimir_id_from_html(text: str) -> str | None:
     m = re.search(
         r'<meta\s+name=["\']mimir-id["\']\s+content=["\']([^"\']+)["\']',
         text,
@@ -304,7 +304,7 @@ def _handle_produce_capsule(
     except ImportError as e:
         return tool_error(f"Cannot import Mimir-Core module: {e}")
     except Exception as e:
-        return tool_error(f"{type(e).__name__}: {str(e)}")
+        return tool_error(f"{type(e).__name__}: {e!s}")
 
 
 def _dynamic_produce_handler(args, **kwargs):
@@ -344,7 +344,7 @@ def _handle_get_capsule_by_id(capsule_id: str) -> str:
         return tool_error(f"Capsule not found: {capsule_id}")
 
     except Exception as e:
-        return tool_error(f"{type(e).__name__}: {str(e)}")
+        return tool_error(f"{type(e).__name__}: {e!s}")
 
 
 def _handle_list_capsules(tag_filter: str = None, limit: int = 20) -> str:
@@ -381,7 +381,7 @@ def _handle_list_capsules(tag_filter: str = None, limit: int = 20) -> str:
         return tool_result(total=total, shown=len(items), capsules=items)
 
     except Exception as e:
-        return tool_error(f"{type(e).__name__}: {str(e)}")
+        return tool_error(f"{type(e).__name__}: {e!s}")
 
 
 def _handle_improve_capsule(capsule_id: str, improvement_hint: str) -> str:
@@ -393,7 +393,7 @@ def _handle_improve_capsule(capsule_id: str, improvement_hint: str) -> str:
         )
 
     except Exception as e:
-        return tool_error(f"{type(e).__name__}: {str(e)}")
+        return tool_error(f"{type(e).__name__}: {e!s}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -534,6 +534,6 @@ TOOL_SCHEMAS = {
 }
 
 
-def get_tool_functions() -> Dict[str, callable]:
+def get_tool_functions() -> dict[str, callable]:
     """获取所有工具函数（向后兼容）"""
     return TOOL_FUNCTIONS

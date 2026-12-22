@@ -65,7 +65,7 @@ def rss_hwm_mb() -> int:
     return -1
 
 
-def save_json_atomic(path: Path, payload: Dict[str, Any]) -> None:
+def save_json_atomic(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -88,7 +88,7 @@ def fault(msg: str) -> None:
     print(f"[FAULT] {msg}", flush=True)
 
 
-def load_ckpt() -> Dict[str, Any]:
+def load_ckpt() -> dict[str, Any]:
     if CKPT.is_file():
         try:
             return json.loads(CKPT.read_text(encoding="utf-8"))
@@ -98,7 +98,7 @@ def load_ckpt() -> Dict[str, Any]:
             "done_sessions": [], "failures": []}
 
 
-def source_sessions(db: Path) -> List[str]:
+def source_sessions(db: Path) -> list[str]:
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         rows = conn.execute(
@@ -111,7 +111,7 @@ def source_sessions(db: Path) -> List[str]:
     return [r[0] for r in rows]
 
 
-def session_rows(db: Path, session_id: str) -> List[IndexedMessage]:
+def session_rows(db: Path, session_id: str) -> list[IndexedMessage]:
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         rows = conn.execute(
@@ -123,7 +123,7 @@ def session_rows(db: Path, session_id: str) -> List[IndexedMessage]:
         ).fetchall()
     finally:
         conn.close()
-    out: List[IndexedMessage] = []
+    out: list[IndexedMessage] = []
     for mid, role, content, tool_name, ts, source in rows:
         if is_garbage_content(content):
             continue
@@ -150,7 +150,7 @@ def chroma_ids_for(col: Any, session_id: str) -> set:
     return have
 
 
-def verify(col: Any, db: Path, sessions: List[str], verify_all: bool) -> int:
+def verify(col: Any, db: Path, sessions: list[str], verify_all: bool) -> int:
     total_want = total_have = 0
     bad = []
     for sid in sessions:
@@ -217,12 +217,12 @@ def main() -> int:
         return verify(col, db, sessions, args.verify_all_sessions)
 
     done = list(ckpt.get("done_sessions") or [])
-    failures: List[Dict[str, Any]] = list(ckpt.get("failures") or [])
+    failures: list[dict[str, Any]] = list(ckpt.get("failures") or [])
     failures_before = len(failures)
     built = 0
     batch_index = 0
     batch_start = time.time()
-    per_session: Dict[str, Dict[str, Any]] = {}
+    per_session: dict[str, dict[str, Any]] = {}
 
     for idx, sid in enumerate(sessions, 1):
         if not args.only_session and not args.rebuild and sid in done:
@@ -238,7 +238,7 @@ def main() -> int:
                     and int(ckpt.get("last_rowid") or 0) > 0):
                 start_rowid = int(ckpt["last_rowid"])
             pending = [m for m in rows if m.message_id > start_rowid]
-            buf: List[IndexedMessage] = []
+            buf: list[IndexedMessage] = []
             upserted = 0
             for msg in pending:
                 buf.append(msg)

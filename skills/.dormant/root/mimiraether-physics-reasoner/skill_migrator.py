@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 import json
 import os
+from datetime import UTC
 
 
 @dataclass
@@ -79,13 +80,13 @@ class SkillMigrator:
                 formula_used=formula_used,
                 steps=steps,
                 migration_count=self.counter[key],
-                last_used=datetime.now(timezone.utc).isoformat(),
+                last_used=datetime.now(UTC).isoformat(),
             )
             self._save()
             return True
         return False
 
-    def lookup(self, domain: str, target: str, given: dict) -> Optional[CannedSolution]:
+    def lookup(self, domain: str, target: str, given: dict) -> CannedSolution | None:
         """System 1 查表：是否已有缓存解？"""
         key = self._problem_key(domain, target, given)
         return self.fast_path.get(key)

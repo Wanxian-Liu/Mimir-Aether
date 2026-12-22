@@ -36,7 +36,7 @@ logger = logging.getLogger("run_evolution")
 #  辅助：安全微改
 # ══════════════════════════════════════════════════════════════
 
-def _add_simple_docstring(file_path: str) -> Optional[str]:
+def _add_simple_docstring(file_path: str) -> str | None:
     """
     尝试给文件中的第一个无 docstring 的类或函数补一个最小 docstring。
     返回修改后的文件内容，若无可改则返回 None。
@@ -187,7 +187,7 @@ def main(candidate_dir: str, dry_run: bool = False):
     # 1. 收集候选文件
     base = Path(_REPO) / candidate_dir
     exclude_dirs = {"__pycache__", ".git", "self_evolution", "tests", "mimicore"}
-    candidate_files: List[str] = []
+    candidate_files: list[str] = []
     for pyfile in sorted(base.rglob("*.py")):
         if not any(excl in pyfile.parts for excl in exclude_dirs):
             candidate_files.append(str(pyfile))
@@ -207,7 +207,7 @@ def main(candidate_dir: str, dry_run: bool = False):
     engine = SelfEvolutionEngine()
 
     # 3. 分析
-    print(f"\n🔍 分析阶段...")
+    print("\n🔍 分析阶段...")
     analysis = engine.analyze(candidate_files)
     safe = analysis["plan"]["safe_files"]
     violations = analysis["plan"]["ic_violations"]
@@ -222,7 +222,7 @@ def main(candidate_dir: str, dry_run: bool = False):
         return
 
     # 4. 执行进化
-    print(f"\n🚀 执行进化...")
+    print("\n🚀 执行进化...")
     report = engine.run_cycle(
         candidate_files=candidate_files,
         execute_callback=write_safe_change,
@@ -232,7 +232,7 @@ def main(candidate_dir: str, dry_run: bool = False):
     # 5. 输出结果
     elapsed = time.time() - t0
     print(f"\n{'='*60}")
-    print(f"📊 进化报告")
+    print("📊 进化报告")
     print(f"{'='*60}")
     print(f"   状态:      {report.status}")
     print(f"   耗时:      {elapsed:.1f}s")
@@ -274,7 +274,7 @@ if __name__ == "__main__":
         engine = SelfEvolutionEngine(agent_dir=args.candidate_dir)
         stats = engine.get_stats()
         ledger = stats.get("ledger", {})
-        print(f"进化账本报告")
+        print("进化账本报告")
         print(f"  总条目: {ledger.get('total_entries', 0)}")
         print(f"  ok 计数: {ledger.get('ok_count', 0)}")
         print(f"  回滚计数: {ledger.get('rolled_back_count', 0)}")

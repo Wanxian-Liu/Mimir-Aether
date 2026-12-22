@@ -204,7 +204,7 @@ def main() -> int:
     ap.add_argument(
         "--root",
         default=None,
-        help=f"默认 = 本仓根（全仓扫）；旧行为传 --root <仓>/scripts",
+        help="默认 = 本仓根（全仓扫）；旧行为传 --root <仓>/scripts",
     )
     ap.add_argument(
         "--archived-domains",

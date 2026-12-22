@@ -32,9 +32,9 @@ _EXECUTOR_ENV_KEYS = (
 _ENV_KEYS = _INSTRUMENT_ENV_KEYS + _EXECUTOR_ENV_KEYS  # 向后兼容（旧口径 = 全组）
 
 
-def _parse_env(home: Path) -> Dict[str, str]:
+def _parse_env(home: Path) -> dict[str, str]:
     env_path = home / ".env"
-    out: Dict[str, str] = {}
+    out: dict[str, str] = {}
     if not env_path.is_file():
         return out
     for line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -53,7 +53,7 @@ def scan_agent_log(
     *,
     days: float = 7.0,
     exclude_test_sessions: bool = True,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     if not log_path.is_file():
         return {
             "ok": False,
@@ -61,13 +61,13 @@ def scan_agent_log(
             "lines": 0,
         }
     cutoff = time.time() - days * 86400.0
-    lines_all: List[Dict[str, Any]] = []
+    lines_all: list[dict[str, Any]] = []
     for raw in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
         m = _EVOLUTION_RE.search(raw)
         if not m:
             continue
         session_id, applied_s, ok_s = m.group(1), int(m.group(2)), int(m.group(3))
-        ts: Optional[float] = None
+        ts: float | None = None
         try:
             from datetime import datetime
 
@@ -91,7 +91,7 @@ def scan_agent_log(
     total = len(lines_all)
     ok_lines = sum(1 for row in lines_all if row["success"])
     ok_pct = round(100.0 * ok_lines / total, 1) if total else None
-    by_session: Dict[str, List[int]] = {}
+    by_session: dict[str, list[int]] = {}
     for row in lines_all:
         by_session.setdefault(row["session_id"], []).append(1 if row["success"] else 0)
     return {
@@ -108,14 +108,14 @@ def scan_agent_log(
 
 def build_baseline(
     *,
-    home: Optional[Path] = None,
+    home: Path | None = None,
     days: float = 7.0,
-    write_path: Optional[Path] = None,
-) -> Dict[str, Any]:
+    write_path: Path | None = None,
+) -> dict[str, Any]:
     home = home or get_mimir_home()
     log_path = home / "logs" / "agent.log"
     _env = _parse_env(home)
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "ok": True,
         "generated_at": time.time(),
         "mimir_aether_home": str(home),

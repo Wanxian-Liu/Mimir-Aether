@@ -119,16 +119,16 @@ async def demo():
     
     # 第一轮
     response1 = await gateway.handle_message("你好，我是负责人", session_id="user_1")
-    print(f"User: 你好，我是负责人")
+    print("User: 你好，我是负责人")
     print(f"Agent: {response1}\n")
     
     # 第二轮（带历史）
     response2 = await gateway.handle_message("还记得我叫什么吗？", session_id="user_1")
-    print(f"User: 还记得我叫什么吗？")
+    print("User: 还记得我叫什么吗？")
     print(f"Agent: {response2}\n")
     
     # 检查历史
-    print(f"=== Session History ===")
+    print("=== Session History ===")
     history = gateway.sessions["user_1"]["history"]
     for i, msg in enumerate(history):
         print(f"{i+1}. [{msg['role']}]: {msg['content'][:50]}...")

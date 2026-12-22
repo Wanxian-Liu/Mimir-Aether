@@ -40,7 +40,7 @@ class SkillMetadata:
     version: str
     category: str
     author: str = "unknown"
-    tags: List[str] = field(default_factory=list)
+    tags: list[str] = field(default_factory=list)
     created_at: str = ""
     updated_at: str = ""
     usage_count: int = 0
@@ -51,7 +51,7 @@ class SkillMetadata:
         if not self.created_at:
             self.created_at = datetime.now().isoformat()
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "description": self.description,
@@ -72,11 +72,11 @@ class Skill:
     """Skill定义"""
     metadata: SkillMetadata
     handler: Callable
-    schema: Dict[str, Any]
+    schema: dict[str, Any]
     enabled: bool = True
     status: SkillStatus = SkillStatus.INACTIVE
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "metadata": self.metadata.to_dict(),
             "schema": self.schema,
@@ -99,8 +99,8 @@ class SkillManager:
                 "skills", "data"
             )
         self.storage_dir = storage_dir
-        self.skills: Dict[str, Skill] = {}
-        self._skill_handlers: Dict[str, Any] = {}
+        self.skills: dict[str, Skill] = {}
+        self._skill_handlers: dict[str, Any] = {}
         
         os.makedirs(self.storage_dir, exist_ok=True)
         self._load_skills_metadata()
@@ -149,9 +149,9 @@ class SkillManager:
         name: str,
         description: str,
         handler: Callable,
-        schema: Dict[str, Any],
+        schema: dict[str, Any],
         category: str = "general",
-        tags: List[str] = None,
+        tags: list[str] = None,
         version: str = "1.0.0",
         author: str = "unknown"
     ) -> bool:
@@ -241,7 +241,7 @@ class SkillManager:
         finally:
             self._save_skills_metadata()
     
-    def get_skill(self, name: str) -> Optional[Skill]:
+    def get_skill(self, name: str) -> Skill | None:
         """获取Skill"""
         return self.skills.get(name)
     
@@ -249,7 +249,7 @@ class SkillManager:
         self,
         category: str = None,
         enabled_only: bool = True
-    ) -> List[Skill]:
+    ) -> list[Skill]:
         """
         列出Skills
         
@@ -296,7 +296,7 @@ class SkillManager:
         self._save_skills_metadata()
         return True
     
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """获取统计信息"""
         total = len(self.skills)
         enabled = sum(1 for s in self.skills.values() if s.enabled)

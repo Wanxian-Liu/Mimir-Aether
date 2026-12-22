@@ -84,4 +84,4 @@ for size, path in candidates:
     tot_win += est_tokens(w)
 avg_pct = (1 - tot_win / tot_full) * 100 if tot_full else 0
 print(f"  全量总 token 估算: {tot_full:,} → 窗口化: {tot_win:,} (平均降 {avg_pct:.1f}%)")
-print(f"  结论: 每轮喂模型的 token 从全量级降至 ~50条窗口级")
+print("  结论: 每轮喂模型的 token 从全量级降至 ~50条窗口级")

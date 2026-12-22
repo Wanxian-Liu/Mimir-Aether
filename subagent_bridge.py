@@ -49,7 +49,7 @@ class SubagentResult:
     stderr: str = ""
     exit_code: int = -1
     model: str = ""
-    error: Optional[str] = None
+    error: str | None = None
 
 
 def _load_env() -> dict[str, str]:
@@ -70,8 +70,8 @@ def _load_env() -> dict[str, str]:
 def spawn_subagent(
     type: str,
     prompt: str,
-    tools_list: Optional[list[str]] = None,
-    model: Optional[str] = None,
+    tools_list: list[str] | None = None,
+    model: str | None = None,
     max_turns: int = 30,
     timeout: int = 300,
 ) -> SubagentResult:
@@ -137,7 +137,7 @@ def spawn_subagent(
             success=False,
             type=type,
             prompt=prompt,
-            error=f"pi binary not found. Install: bun add -g @earendil-works/pi-coding-agent",
+            error="pi binary not found. Install: bun add -g @earendil-works/pi-coding-agent",
             model=model,
         )
     except Exception as e:
@@ -153,8 +153,8 @@ def spawn_subagent(
 async def _spawn_async(
     type: str,
     prompt: str,
-    tools_list: Optional[list[str]] = None,
-    model: Optional[str] = None,
+    tools_list: list[str] | None = None,
+    model: str | None = None,
     max_turns: int = 30,
     timeout: int = 300,
 ) -> SubagentResult:
@@ -194,7 +194,7 @@ async def _spawn_async(
             exit_code=proc.returncode or -1,
             model=model,
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return SubagentResult(
             success=False,
             type=type,

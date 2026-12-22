@@ -88,7 +88,7 @@ class AgentRouteMixin:
         self,
         gateway_runtime: dict,
         model: str,
-        session_key: Optional[str] = None,
+        session_key: str | None = None,
     ) -> dict:
         """RS16 (a2): 复用 agent 层已解析的 runtime，消灭第二条凭据通路。
 

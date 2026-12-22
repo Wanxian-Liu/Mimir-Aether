@@ -44,13 +44,13 @@ class RalphError:
     包含错误类型、消息、traceback和建议修复。
     """
     round_num: int                      # 轮次
-    block_index: Optional[int]          # 代码块索引（None表示轮次级别）
+    block_index: int | None          # 代码块索引（None表示轮次级别）
     category: str                       # 错误类别: syntax, execution, boundary, timeout, stability
     error_type: str                     # Python错误类型: SyntaxError, RuntimeError等
     error_msg: str                      # 错误消息
     fix_suggestion: str                 # 修复建议
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "round_num": self.round_num,
             "block_index": self.block_index,
@@ -73,12 +73,12 @@ class RalphResult:
     rounds_completed: int              # 完成的轮次总数
     consecutive_passed: int            # 连续通过的轮次数
     required_consecutive: int          # 要求的连续通过数
-    errors: List[RalphError]           # 所有错误列表
+    errors: list[RalphError]           # 所有错误列表
     total_execution_time_ms: float     # 总执行时间（毫秒）
     skill_path: str                    # Skill路径
     timestamp: str                     # 完成时间戳
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "success": self.success,
             "rounds_completed": self.rounds_completed,
@@ -99,12 +99,12 @@ class RalphRound:
     学习自Hermes：添加errors列表存储RalphError。
     """
     round_num: int
-    problems: List[str] = field(default_factory=list)
-    fixes: List[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+    fixes: list[str] = field(default_factory=list)
     verification_result: str = ""
     passed: bool = False
-    error_details: Optional[str] = None
-    errors: List[RalphError] = field(default_factory=list)  # 学习自Hermes tool_errors
+    error_details: str | None = None
+    errors: list[RalphError] = field(default_factory=list)  # 学习自Hermes tool_errors
 
 
 @dataclass
@@ -126,8 +126,8 @@ class RalphEngine:
         self.config = config
         self.round_num = 0
         self.consecutive_passed = 0
-        self.rounds: List[RalphRound] = []
-        self.all_errors: List[RalphError] = []  # 学习自Hermes: 收集所有错误
+        self.rounds: list[RalphRound] = []
+        self.all_errors: list[RalphError] = []  # 学习自Hermes: 收集所有错误
         self._start_time = 0.0  # 总执行开始时间
         
     def run(self) -> RalphResult:
@@ -176,7 +176,7 @@ class RalphEngine:
                     return result
             else:
                 self.consecutive_passed = 0
-                print(f"\n❌ 本轮失败，重置连续计数")
+                print("\n❌ 本轮失败，重置连续计数")
                 
                 if round_result.problems:
                     self._auto_fix(round_result)
@@ -246,7 +246,7 @@ class RalphEngine:
             ))
             round_result.verification_result = f"FAIL: 语法错误 - {syntax_error}"
             return round_result
-        print(f"  ✅ 语法检查通过")
+        print("  ✅ 语法检查通过")
         
         # 3. 执行测试（沙盒中）
         exec_result = self._execute_in_sandbox(skill_content)
@@ -283,7 +283,7 @@ class RalphEngine:
         # 4. 输出稳定性检查
         output = exec_result.get("output", "")
         if self._check_output_stability(output):
-            print(f"  ✅ 输出稳定性检查通过")
+            print("  ✅ 输出稳定性检查通过")
         else:
             round_result.problems.append("输出不稳定或为空")
             round_result.errors.append(RalphError(
@@ -313,13 +313,13 @@ class RalphEngine:
             round_result.verification_result = f"FAIL: 边界问题 - {boundary_result.get('issues', [])}"
             return round_result
         
-        print(f"  ✅ 边界情况测试通过")
+        print("  ✅ 边界情况测试通过")
         
         round_result.passed = True
         round_result.verification_result = "PASS: 所有检查通过"
         return round_result
     
-    def _read_skill(self) -> Optional[str]:
+    def _read_skill(self) -> str | None:
         """读取Skill文件"""
         try:
             skill_path = Path(self.config.skill_path)
@@ -330,7 +330,7 @@ class RalphEngine:
             print(f"  ❌ 读取失败: {e}")
             return None
     
-    def _check_syntax(self, content: str) -> tuple[bool, Optional[str]]:
+    def _check_syntax(self, content: str) -> tuple[bool, str | None]:
         """检查Python语法"""
         try:
             import ast
@@ -351,7 +351,7 @@ class RalphEngine:
         except Exception as e:
             return False, str(e)
     
-    def _execute_in_sandbox(self, skill_content: str) -> Dict[str, Any]:
+    def _execute_in_sandbox(self, skill_content: str) -> dict[str, Any]:
         """在沙盒中执行Skill"""
         result = {"success": False, "output": "", "errors": [], "traceback": ""}
         
@@ -432,7 +432,7 @@ print("\\n".join(errors))
         except subprocess.TimeoutExpired:
             result["errors"] = ["执行超时"]
         except Exception as e:
-            result["errors"] = [f"沙盒异常: {str(e)}"]
+            result["errors"] = [f"沙盒异常: {e!s}"]
             result["traceback"] = traceback.format_exc()
         
         return result
@@ -449,7 +449,7 @@ print("\\n".join(errors))
         
         return True
     
-    def _test_boundary_cases(self, skill_content: str) -> Dict[str, Any]:
+    def _test_boundary_cases(self, skill_content: str) -> dict[str, Any]:
         """测试边界情况"""
         result = {"has_issues": False, "issues": []}
         issues = []
@@ -613,7 +613,7 @@ def main():
     
     # 打印结果摘要
     print(f"\n{'='*70}")
-    print(f"📊 RalphResult 摘要")
+    print("📊 RalphResult 摘要")
     print(f"{'='*70}")
     print(f"成功: {result.success}")
     print(f"完成轮次: {result.rounds_completed}")
