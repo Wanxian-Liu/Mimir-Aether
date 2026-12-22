@@ -272,6 +272,28 @@ check_r10() {
   fi
 }
 
+# --- R12: 性能回归闸（B5 · 把尺变成闸） ---
+# 为什么进巡检面：B1 立的尺只能手跑 ⇒ 改坏了没人知道（2026-12-22 建）。
+# 判据：p50 退化 >20% ⇒ FAIL。基线在 benchmarks/perf/baseline.json。
+check_r12() {
+  local gate="$REPO_ROOT/benchmarks/perf/perf_regression_gate.py"
+  if [ ! -f "$gate" ]; then
+    log_result "R12" "WARN" "perf_regression_gate.py not found — skip"
+    return
+  fi
+  local py="$REPO_ROOT/.venv/bin/python3"
+  [ -x "$py" ] || py="python3"
+  local out rc
+  out=$(cd "$REPO_ROOT" && "$py" "$gate" --iters 5 2>&1) && rc=0 || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    log_result "R12" "PASS" "性能回归闸: 无退化 ($(echo "$out" | tail -1))"
+  elif [ "$rc" -eq 1 ]; then
+    log_result "R12" "FAIL" "性能回归: $(echo "$out" | grep REGRESS | tr '\n' ' ' | cut -c1-140)"
+  else
+    log_result "R12" "WARN" "性能回归闸 rc=$rc — $(echo "$out" | tail -1 | cut -c1-100)"
+  fi
+}
+
 # ========================
 # 主流程
 # ========================
@@ -329,6 +351,7 @@ else
   check_r9
   check_r10
   check_r11
+  check_r12
 fi
 
 # --- 汇总 ---
