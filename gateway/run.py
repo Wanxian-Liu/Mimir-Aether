@@ -17,11 +17,8 @@ import asyncio
 import json
 import logging
 import os
-import re
-import shlex
 import sys
 import signal
-import tempfile
 import threading
 import time
 from collections import OrderedDict

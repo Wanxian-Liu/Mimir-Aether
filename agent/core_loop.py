@@ -17,8 +17,6 @@ MimirAether Agent Core Loop
 """
 
 import asyncio
-import copy
-import functools
 import json
 import logging
 import os
@@ -537,7 +535,6 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         if not hasattr(self, '_cross_memory') or self._cross_memory is None:
             return
         try:
-            import json
             pending = getattr(self, '_pending_tasks', [])
             decisions = getattr(self, '_key_decisions', [])
             self._cross_memory.save_context({
