@@ -132,14 +132,14 @@ class _ManagedFalSyncClient:
     def submit(
         self,
         application: str,
-        arguments: Dict[str, Any],
+        arguments: dict[str, Any],
         *,
         path: str = "",
-        hint: Optional[str] = None,
-        webhook_url: Optional[str] = None,
+        hint: str | None = None,
+        webhook_url: str | None = None,
         priority: Any = None,
-        headers: Optional[Dict[str, str]] = None,
-        start_timeout: Optional[Union[int, float]] = None,
+        headers: dict[str, str] | None = None,
+        start_timeout: Union[int, float] | None = None,
     ):
         url = self._queue_url_format + application
         if path:
@@ -199,7 +199,7 @@ def _get_managed_fal_client(managed_gateway):
         return _managed_fal_client
 
 
-def _submit_fal_request(model: str, arguments: Dict[str, Any]):
+def _submit_fal_request(model: str, arguments: dict[str, Any]):
     """Submit a FAL request using direct credentials or the managed queue gateway."""
     request_headers = {"x-idempotency-key": str(uuid.uuid4())}
     managed_gateway = _resolve_managed_fal_gateway()
@@ -215,13 +215,13 @@ def _submit_fal_request(model: str, arguments: Dict[str, Any]):
 
 
 def _validate_parameters(
-    image_size: Union[str, Dict[str, int]], 
+    image_size: Union[str, dict[str, int]], 
     num_inference_steps: int,
     guidance_scale: float,
     num_images: int,
     output_format: str,
     acceleration: str = "none"
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Validate and normalize image generation parameters for FLUX 2 Pro model.
     
@@ -287,7 +287,7 @@ def _validate_parameters(
     return validated
 
 
-def _upscale_image(image_url: str, original_prompt: str) -> Dict[str, Any]:
+def _upscale_image(image_url: str, original_prompt: str) -> dict[str, Any]:
     """
     Upscale an image using FAL.ai's Clarity Upscaler.
     
@@ -355,7 +355,7 @@ def image_generate_tool(
     guidance_scale: float = DEFAULT_GUIDANCE_SCALE,
     num_images: int = DEFAULT_NUM_IMAGES,
     output_format: str = DEFAULT_OUTPUT_FORMAT,
-    seed: Optional[int] = None
+    seed: int | None = None
 ) -> str:
     """
     Generate images from text prompts using FAL.ai's FLUX 2 Pro model with automatic upscaling.
@@ -514,7 +514,7 @@ def image_generate_tool(
         
     except Exception as e:
         generation_time = (datetime.datetime.now() - start_time).total_seconds()
-        error_msg = f"Error generating image: {str(e)}"
+        error_msg = f"Error generating image: {e!s}"
         logger.error("%s", error_msg, exc_info=True)
         
         # Include error details so callers can diagnose failures

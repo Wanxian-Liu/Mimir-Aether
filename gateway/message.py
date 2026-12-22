@@ -51,9 +51,9 @@ class MessageContext:
     chat_type: ChatType
     sender_id: str
     sender_name: str
-    sender_username: Optional[str] = None
-    thread_id: Optional[str] = None
-    reply_to_message_id: Optional[str] = None
+    sender_username: str | None = None
+    thread_id: str | None = None
+    reply_to_message_id: str | None = None
     is_bot: bool = False
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -73,24 +73,24 @@ class Message:
     text: str = ""
 
     # Metadata
-    context: Optional[MessageContext] = None
+    context: MessageContext | None = None
     created_at: datetime = field(default_factory=datetime.utcnow)
 
     # Content fields
-    media_url: Optional[str] = None
-    media_caption: Optional[str] = None
-    media_file_id: Optional[str] = None
+    media_url: str | None = None
+    media_caption: str | None = None
+    media_file_id: str | None = None
 
     # Command fields
-    command: Optional[str] = None
+    command: str | None = None
     command_args: list[str] = field(default_factory=list)
 
     # Callback fields
-    callback_data: Optional[str] = None
-    callback_message_id: Optional[str] = None
+    callback_data: str | None = None
+    callback_message_id: str | None = None
 
     # Session linkage
-    session_id: Optional[str] = None
+    session_id: str | None = None
 
     # Metadata
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -338,7 +338,7 @@ class Message:
         )
 
     @staticmethod
-    def _extract_telegram_media(message: dict[str, Any]) -> Optional[str]:
+    def _extract_telegram_media(message: dict[str, Any]) -> str | None:
         """Extract media URL from Telegram message."""
         if message.get("photo"):
             # Get largest photo

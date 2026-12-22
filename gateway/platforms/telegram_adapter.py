@@ -51,8 +51,8 @@ class TelegramAdapter(PlatformAdapter):
         """
         super().__init__("telegram", config, message_handler)
         self.telegram_config = config
-        self._session: Optional[aiohttp.ClientSession] = None
-        self._polling_task: Optional[asyncio.Task] = None
+        self._session: aiohttp.ClientSession | None = None
+        self._polling_task: asyncio.Task | None = None
         self._offset = 0
 
     @property
@@ -155,7 +155,7 @@ class TelegramAdapter(PlatformAdapter):
 
         self.logger.info(f"Webhook set to {webhook_url}")
 
-    async def handle_webhook(self, payload: dict[str, Any], secret: Optional[str] = None) -> None:
+    async def handle_webhook(self, payload: dict[str, Any], secret: str | None = None) -> None:
         """
         Handle incoming webhook request.
 
@@ -174,9 +174,9 @@ class TelegramAdapter(PlatformAdapter):
         self,
         chat_id: str,
         text: str,
-        thread_id: Optional[str] = None,
-        reply_to: Optional[str] = None,
-        media_url: Optional[str] = None,
+        thread_id: str | None = None,
+        reply_to: str | None = None,
+        media_url: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
@@ -234,7 +234,7 @@ class TelegramAdapter(PlatformAdapter):
                 "chat_id": chat_id,
             }
 
-    async def _process_raw_message(self, raw: dict[str, Any]) -> Optional[Message]:
+    async def _process_raw_message(self, raw: dict[str, Any]) -> Message | None:
         """
         Process raw Telegram update to unified Message format.
 
@@ -298,7 +298,7 @@ class TelegramConfig(AdapterConfig):
     bot_token: str = ""
     use_webhook: bool = False
     webhook_url: str = ""
-    certificate: Optional[dict] = None
+    certificate: dict | None = None
     poll_timeout: int = 55
     allowed_updates: list[str] = field(
         default_factory=lambda: ["message", "edited_message", "callback_query"],

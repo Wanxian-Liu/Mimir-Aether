@@ -12,7 +12,7 @@ MARKER = "[MIMIR_SKILL_ROUTE_NUDGE]"
 SKILL_VIEW_TOOL = "skill_view"
 
 # (pattern, skills, label) — first match wins per label; union all matching labels
-_SCENARIOS: List[Tuple[re.Pattern[str], List[str], str]] = [
+_SCENARIOS: list[tuple[re.Pattern[str], list[str], str]] = [
     (
         re.compile(r"进步|变强|怎么样了|变好|净化|状态怎么样", re.IGNORECASE),
         ["mimiraether-self-audit"],
@@ -139,12 +139,12 @@ def skill_route_nudge_enabled() -> bool:
     )
 
 
-def recommend_skills(user_text: str) -> List[str]:
+def recommend_skills(user_text: str) -> list[str]:
     """Return deduplicated skill names suggested for this user message."""
     if not (user_text or "").strip():
         return []
     seen: set[str] = set()
-    out: List[str] = []
+    out: list[str] = []
     matched_labels: set[str] = set()
     for pattern, skills, label in _SCENARIOS:
         if label in matched_labels:
@@ -174,8 +174,8 @@ def build_skill_route_nudge(skill_names: Sequence[str]) -> str:
     )
 
 
-def _normalize_messages(messages: Sequence[Any]) -> List[dict]:
-    out: List[dict] = []
+def _normalize_messages(messages: Sequence[Any]) -> list[dict]:
+    out: list[dict] = []
     for m in messages:
         if isinstance(m, dict):
             out.append(m)
@@ -237,7 +237,7 @@ def skill_route_satisfied_since_last_user(
 
 def should_inject_skill_route_nudge(
     messages: Sequence[Any],
-) -> Tuple[bool, List[str]]:
+) -> tuple[bool, list[str]]:
     if not skill_route_nudge_enabled():
         return False, []
     user_text = last_user_text(messages)

@@ -42,7 +42,7 @@ _DEFAULT_STALE_SECONDS = 7 * 86400.0
 _warned: set = set()
 
 
-def _feedback_path(home: Optional[Path] = None) -> Path:
+def _feedback_path(home: Path | None = None) -> Path:
     root = Path(home) if home is not None else Path(get_mimir_home())
     return root / "data" / "feedback_events.jsonl"
 
@@ -78,9 +78,9 @@ def reset_instrument_warnings() -> None:
 
 def instrument_status(
     *,
-    path: Optional[Path] = None,
-    now: Optional[float] = None,
-) -> Dict[str, Any]:
+    path: Path | None = None,
+    now: float | None = None,
+) -> dict[str, Any]:
     """判定量具存活：live / absent / stale（+ 读数元数据）。
 
     判据是**内容级**的（末条事件的 ts），不是「目录存在」——
@@ -89,7 +89,7 @@ def instrument_status(
     now = time.time() if now is None else float(now)
     stale_after = stale_threshold_seconds()
     p = Path(path) if path is not None else _feedback_path()
-    info: Dict[str, Any] = {
+    info: dict[str, Any] = {
         "instrument": "feedback_events",
         "path": str(p),
         "stale_after_s": stale_after,
@@ -116,8 +116,8 @@ def instrument_status(
         _warn_once(INSTRUMENT_ABSENT, "feedback_events.jsonl 不可读 => 该维 N/A")
         return info
 
-    last_ts: Optional[float] = None
-    last_type: Optional[str] = None
+    last_ts: float | None = None
+    last_type: str | None = None
     lines = 0
     for raw in text.splitlines():
         raw = raw.strip()
@@ -161,7 +161,7 @@ def instrument_status(
     return info
 
 
-def _read_tail(path: Path, max_lines: int) -> List[str]:
+def _read_tail(path: Path, max_lines: int) -> list[str]:
     try:
         lines = path.read_text(encoding="utf-8").strip().splitlines()
     except OSError:
@@ -169,7 +169,7 @@ def _read_tail(path: Path, max_lines: int) -> List[str]:
     return lines[-max(1, max_lines) :]
 
 
-def summarize_recent_experience(*, max_lines: int = 200) -> Dict[str, Any]:
+def summarize_recent_experience(*, max_lines: int = 200) -> dict[str, Any]:
     """Read tail of feedback_events.jsonl, **with** instrument liveness.
 
     返回键（向后兼容旧 5 键 + 新增 3 键）：
@@ -182,7 +182,7 @@ def summarize_recent_experience(*, max_lines: int = 200) -> Dict[str, Any]:
     """
     p = _feedback_path()
     info = instrument_status(path=p)
-    counts: Dict[str, Any] = {
+    counts: dict[str, Any] = {
         "event_count": 0,
         "tool_failure_count": 0,
         "pipeline_close_count": 0,
@@ -221,7 +221,7 @@ def summarize_recent_experience(*, max_lines: int = 200) -> Dict[str, Any]:
     return _with_instrument(counts, info)
 
 
-def _with_instrument(counts: Dict[str, Any], info: Dict[str, Any]) -> Dict[str, Any]:
+def _with_instrument(counts: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
     out = dict(counts)
     out["instrument"] = info
     out["instrument_status"] = info.get("status", INSTRUMENT_ABSENT)

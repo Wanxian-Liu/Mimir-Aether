@@ -81,15 +81,15 @@ class ClassifiedError:
     """结构化API错误分类，包含恢复建议"""
     
     reason: FailoverReason
-    status_code: Optional[int] = None
-    provider: Optional[str] = None
-    model: Optional[str] = None
+    status_code: int | None = None
+    provider: str | None = None
+    model: str | None = None
     message: str = ""
     # P0-1（2026-11-25 双边裁决）：盘上可查的原始证据。
     # 分工：分类器**只挂证据、不打日志**；唯一日志出口 = core_loop.py `_model_call_adapter` 的 `_decision` 处。
     error_type: str = ""            # type(error).__name__ —— 如 ProxyError / SSLError / UnsupportedProtocol
     error_message: str = ""         # str(error) 前 _ERROR_MESSAGE_MAX_CHARS 字（截断，防日志爆量）
-    error_context: Dict[str, Any] = field(default_factory=dict)
+    error_context: dict[str, Any] = field(default_factory=dict)
     
     # 恢复动作提示
     retryable: bool = True              # 是否可重试
@@ -443,7 +443,7 @@ def _classify_by_status(
     context_length: int,
     num_messages: int,
     result_fn,
-) -> Optional[ClassifiedError]:
+) -> ClassifiedError | None:
     """基于HTTP状态码分类，带消息精化"""
     
     if status_code == 401:
@@ -632,7 +632,7 @@ def _classify_by_error_code(
     error_code: str,
     error_msg: str,
     result_fn,
-) -> Optional[ClassifiedError]:
+) -> ClassifiedError | None:
     """基于响应体中的结构化错误码分类"""
     code_lower = error_code.lower()
     
@@ -679,7 +679,7 @@ def _classify_by_message(
     approx_tokens: int,
     context_length: int,
     result_fn,
-) -> Optional[ClassifiedError]:
+) -> ClassifiedError | None:
     """当没有状态码时，基于错误消息模式分类"""
     
     # 载荷过大
@@ -758,7 +758,7 @@ def _classify_by_message(
 # 辅助函数
 # ============================================================================
 
-def _extract_status_code(error: Exception) -> Optional[int]:
+def _extract_status_code(error: Exception) -> int | None:
     """遍历错误及原因链找到HTTP状态码"""
     current = error
     for _ in range(5):

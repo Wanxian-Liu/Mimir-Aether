@@ -28,13 +28,13 @@ from typing import Any, Deque, Dict, List, Optional, Tuple
 from mimir_constants import get_mimir_home
 
 _lock = threading.Lock()
-_recent: Deque[Dict[str, Any]] = deque(maxlen=200)
+_recent: deque[dict[str, Any]] = deque(maxlen=200)
 
 # ── 开关语义组 · 单一真源（IQ 批2 · 2026-09-20）─────────────────────────
 # 量具组（只读采集，常开）与执行器组（可写，维持 0）**互斥**：
 # 批量改键时必须按组分开，禁止跨组一把改（见模块 docstring 实证）。
-INSTRUMENT_ENV_KEYS: Tuple[str, ...] = ("MIMIR_FEEDBACK_COLLECTOR",)
-EXECUTOR_ENV_KEYS: Tuple[str, ...] = (
+INSTRUMENT_ENV_KEYS: tuple[str, ...] = ("MIMIR_FEEDBACK_COLLECTOR",)
+EXECUTOR_ENV_KEYS: tuple[str, ...] = (
     "MIMIR_AUTO_ANALYSIS",
     "MIMIR_AUTO_EVOLVE",
     "MIMIR_AUTO_TUNER",
@@ -42,7 +42,7 @@ EXECUTOR_ENV_KEYS: Tuple[str, ...] = (
 )
 
 
-def switch_semantics() -> Dict[str, Any]:
+def switch_semantics() -> dict[str, Any]:
     """两组开关的机器可读字典（运维 / 告警 / 评分共用）。"""
     return {
         "instrument": {
@@ -77,7 +77,7 @@ def _events_path() -> Path:
 
 def record_feedback_event(
     event_type: str,
-    payload: Dict[str, Any],
+    payload: dict[str, Any],
     *,
     session_id: str = "",
 ) -> None:
@@ -122,7 +122,7 @@ def record_tool_outcome_feedback(
 
 
 def record_pipeline_close_feedback(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     session_id: str = "",
     task_name: str = "",
@@ -148,7 +148,7 @@ def record_analysis_artifact_feedback(
     *,
     session_id: str = "",
     task_name: str = "",
-    degraded_tools: Optional[List[Any]] = None,
+    degraded_tools: list[Any] | None = None,
 ) -> None:
     if not artifact_path:
         return
@@ -163,7 +163,7 @@ def record_analysis_artifact_feedback(
     )
 
 
-def recent_feedback_events(limit: int = 20) -> List[Dict[str, Any]]:
+def recent_feedback_events(limit: int = 20) -> list[dict[str, Any]]:
     with _lock:
         return list(_recent)[-max(1, limit) :]
 

@@ -38,13 +38,13 @@ class Turn:
     """
     id: str
     user_message: str
-    assistant_message: Optional[str] = None
+    assistant_message: str | None = None
     status: TurnStatus = TurnStatus.IDLE
     iterations: int = 0
-    tool_calls: List[Dict] = field(default_factory=list)
-    error: Optional[str] = None
+    tool_calls: list[dict] = field(default_factory=list)
+    error: str | None = None
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """转换为字典"""
         return {
             "id": self.id,
@@ -69,8 +69,8 @@ class TurnManager:
     
     def __init__(self, agent: MimirAetherAgent):
         self.agent = agent
-        self.turns: List[Turn] = []
-        self.current_turn: Optional[Turn] = None
+        self.turns: list[Turn] = []
+        self.current_turn: Turn | None = None
         self._turn_counter = 0
         
         logger.info("TurnManager initialized")
@@ -129,17 +129,17 @@ class TurnManager:
             turn.error = str(e)
             raise
     
-    def get_turn_history(self) -> List[Dict[str, Any]]:
+    def get_turn_history(self) -> list[dict[str, Any]]:
         """获取Turn历史"""
         return [turn.to_dict() for turn in self.turns]
     
-    def get_last_turn(self) -> Optional[Turn]:
+    def get_last_turn(self) -> Turn | None:
         """获取最后一个Turn"""
         if self.turns:
             return self.turns[-1]
         return None
     
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """获取统计信息"""
         total = len(self.turns)
         completed = sum(1 for t in self.turns if t.status == TurnStatus.COMPLETED)

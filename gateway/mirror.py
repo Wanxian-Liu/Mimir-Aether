@@ -20,8 +20,8 @@ class MirrorMessage:
         self,
         content: str,
         source_channel: str,
-        source_message_id: Optional[str] = None,
-        metadata: Optional[dict] = None,
+        source_message_id: str | None = None,
+        metadata: dict | None = None,
     ):
         self.content = content
         self.source_channel = source_channel
@@ -41,7 +41,7 @@ class ChannelMirror:
     async def mirror_message(
         self,
         message: MirrorMessage,
-        target_channels: Optional[List[str]] = None,
+        target_channels: list[str] | None = None,
     ) -> dict[str, bool]:
         """Mirror a message to target channels.
 
@@ -77,10 +77,10 @@ class ChannelMirror:
     async def mirror_media(
         self,
         media_path: str,
-        caption: Optional[str] = None,
-        source_channel: Optional[str] = None,
-        target_channels: Optional[List[str]] = None,
-        metadata: Optional[dict] = None,
+        caption: str | None = None,
+        source_channel: str | None = None,
+        target_channels: list[str] | None = None,
+        metadata: dict | None = None,
     ) -> dict[str, bool]:
         """Mirror a media file to target channels.
 

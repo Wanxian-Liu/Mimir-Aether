@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     from .post_analysis import EvolutionSuggestion
 
 _session_lock = Lock()
-_sessions: Dict[str, "_PipelineSession"] = {}
-_current_session_id: ContextVar[Optional[str]] = ContextVar(
+_sessions: dict[str, _PipelineSession] = {}
+_current_session_id: ContextVar[str | None] = ContextVar(
     "execution_pipeline_session_id",
     default=None,
 )
@@ -30,12 +30,12 @@ _current_session_id: ContextVar[Optional[str]] = ContextVar(
 @dataclass
 class _PipelineSession:
     recorder: ExecutionRecorder
-    quality_mgr: Optional[ToolQualityManager]
+    quality_mgr: ToolQualityManager | None
     task_name: str
-    pending_suggestions: List["EvolutionSuggestion"] = field(default_factory=list)
+    pending_suggestions: list[EvolutionSuggestion] = field(default_factory=list)
 
 
-def _resolve_session_id(session_id: str = "", task_name: str = "") -> Optional[str]:
+def _resolve_session_id(session_id: str = "", task_name: str = "") -> str | None:
     if session_id:
         return session_id
     ctx = _current_session_id.get()
@@ -82,7 +82,7 @@ def start_execution_pipeline(
     return recorder
 
 
-def get_recorder(session_id: str = "") -> Optional[ExecutionRecorder]:
+def get_recorder(session_id: str = "") -> ExecutionRecorder | None:
     sid = _resolve_session_id(session_id=session_id)
     if not sid:
         return None
@@ -91,7 +91,7 @@ def get_recorder(session_id: str = "") -> Optional[ExecutionRecorder]:
     return sess.recorder if sess else None
 
 
-def get_quality_manager(session_id: str = "") -> Optional[ToolQualityManager]:
+def get_quality_manager(session_id: str = "") -> ToolQualityManager | None:
     sid = _resolve_session_id(session_id=session_id)
     if not sid:
         return None
@@ -100,7 +100,7 @@ def get_quality_manager(session_id: str = "") -> Optional[ToolQualityManager]:
     return sess.quality_mgr if sess else None
 
 
-def get_pipeline_session(session_id: str = "", task_name: str = "") -> Optional[_PipelineSession]:
+def get_pipeline_session(session_id: str = "", task_name: str = "") -> _PipelineSession | None:
     sid = _resolve_session_id(session_id=session_id, task_name=task_name)
     if not sid:
         return None
@@ -111,7 +111,7 @@ def get_pipeline_session(session_id: str = "", task_name: str = "") -> Optional[
 def close_execution_pipeline(
     task_name: str = "",
     session_id: str = "",
-) -> Optional[_PipelineSession]:
+) -> _PipelineSession | None:
     sid = _resolve_session_id(session_id=session_id, task_name=task_name)
     if not sid:
         return None

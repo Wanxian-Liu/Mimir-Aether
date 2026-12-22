@@ -62,8 +62,8 @@ def _coerce_int(value: Any, default: int) -> int:
 
 def choose_cheap_model_route(
     user_message: str,
-    routing_config: Optional[Dict[str, Any]] = None
-) -> Optional[Dict[str, Any]]:
+    routing_config: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
     """
     判断是否使用便宜模型路由
     
@@ -154,9 +154,9 @@ def choose_cheap_model_route(
 
 def resolve_turn_route(
     user_message: str,
-    routing_config: Optional[Dict[str, Any]] = None,
-    primary: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    routing_config: dict[str, Any] | None = None,
+    primary: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """
     解析本轮使用的模型路由
     

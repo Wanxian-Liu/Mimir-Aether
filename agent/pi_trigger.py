@@ -78,7 +78,7 @@ def _is_injected(content: str) -> bool:
     return _inj(content)
 
 
-def _extract_user_task(messages: List[Dict]) -> str:
+def _extract_user_task(messages: list[dict]) -> str:
     """取最后一条真实用户消息文本（注入块不计——见 _is_injected）。"""
     for msg in reversed(messages):
         if not msg:
@@ -159,7 +159,7 @@ def _estimate_turns(task_text: str) -> int:
     return int(round(score))
 
 
-def _elig_obs_fields(task_text: str) -> Dict:
+def _elig_obs_fields(task_text: str) -> dict:
     """观测字段（2026-10-26 三条反馈 · 刘哥 2026-11-02 批示：先只加日志，零行为变更）。
 
     只读 `parallel_eligibility.explain_parallel_elig()` 的返回值，**不参与**任何判定；
@@ -185,7 +185,7 @@ def _elig_obs_fields(task_text: str) -> Dict:
         return {}
 
 
-def maybe_pi_delegate_nudge(messages: List[Dict]) -> Optional[str]:
+def maybe_pi_delegate_nudge(messages: list[dict]) -> str | None:
     """nudge→force v3（2026-08-20 段5 · B-Loki-Audit-1 修复）：条件满足 → 注入**强制指令**；不满足 → 静默。
 
     段 1 触发公式（四方卡 L3496-3504）条件骨架：
@@ -266,7 +266,7 @@ def maybe_pi_delegate_nudge(messages: List[Dict]) -> Optional[str]:
 
 
 
-def extract_subtasks(task_spec: str) -> List[str]:
+def extract_subtasks(task_spec: str) -> list[str]:
     """从任务书拆出可并行子任务（段 6 · S3）。
 
     规则：
@@ -276,7 +276,7 @@ def extract_subtasks(task_spec: str) -> List[str]:
     """
     if not task_spec:
         return []
-    subtasks: List[str] = []
+    subtasks: list[str] = []
     for line in task_spec.splitlines():
         line = line.strip()
         m = re.match(r"^[-*]\s*\[[ xX]?\]\s*(.+)$", line)
@@ -288,7 +288,7 @@ def extract_subtasks(task_spec: str) -> List[str]:
     return subtasks
 
 
-def maybe_pi_delegate_execute(messages: List[Dict]) -> Dict:
+def maybe_pi_delegate_execute(messages: list[dict]) -> dict:
     """段 6 · S3 自动委派执行：条件满足 → 实际并行委派（非仅注入指令）。
 
     流程：

@@ -11,15 +11,15 @@ from agent.llm_port import LlmInvocationPort
 
 class _StubA:
     async def call_model_with_tokens(
-        self, messages: List[Dict[str, Any]], session_id: str
-    ) -> tuple[Dict[str, Any], float]:
+        self, messages: list[dict[str, Any]], session_id: str
+    ) -> tuple[dict[str, Any], float]:
         return {"role": "assistant", "content": "A"}, 1.0
 
 
 class _StubB:
     async def call_model_with_tokens(
-        self, messages: List[Dict[str, Any]], session_id: str
-    ) -> tuple[Dict[str, Any], float]:
+        self, messages: list[dict[str, Any]], session_id: str
+    ) -> tuple[dict[str, Any], float]:
         return {"role": "assistant", "content": "B"}, 2.0
 
 
@@ -49,8 +49,8 @@ def test_agent_uses_injected_llm_backend() -> None:
 
     class Echo:
         async def call_model_with_tokens(
-            self, messages: List[Dict[str, Any]], session_id: str
-        ) -> tuple[Dict[str, Any], float]:
+            self, messages: list[dict[str, Any]], session_id: str
+        ) -> tuple[dict[str, Any], float]:
             return (
                 {"content": "injected", "tool_calls": None, "reasoning_content": None},
                 3.0,

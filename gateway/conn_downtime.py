@@ -31,7 +31,7 @@ def _state_path() -> Path:
     return Path(os.path.expanduser("~/.mimiraether/state/conn_downtime.json"))
 
 
-def _load() -> Dict[str, Any]:
+def _load() -> dict[str, Any]:
     try:
         p = _state_path()
         if not p.exists():
@@ -41,7 +41,7 @@ def _load() -> Dict[str, Any]:
         return {}
 
 
-def _save(data: Dict[str, Any]) -> bool:
+def _save(data: dict[str, Any]) -> bool:
     try:
         p = _state_path()
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -54,7 +54,7 @@ def _save(data: Dict[str, Any]) -> bool:
         return False
 
 
-def note_down(platform: str, reason: str = "", now: Optional[float] = None) -> Optional[Dict[str, Any]]:
+def note_down(platform: str, reason: str = "", now: float | None = None) -> dict[str, Any] | None:
     """记一次断连起点。幂等：已有未恢复的 since 时只更新 reason。"""
     ts = time.time() if now is None else now
     data = _load()
@@ -71,7 +71,7 @@ def note_down(platform: str, reason: str = "", now: Optional[float] = None) -> O
     return dict(cur)
 
 
-def note_up(platform: str, now: Optional[float] = None) -> Optional[Dict[str, Any]]:
+def note_up(platform: str, now: float | None = None) -> dict[str, Any] | None:
     """记一次恢复。若该段断连尚未上报 ⇒ 返回停摆记录（含 seconds），否则 None。"""
     ts = time.time() if now is None else now
     data = _load()
@@ -98,7 +98,7 @@ def note_up(platform: str, now: Optional[float] = None) -> Optional[Dict[str, An
     return rec
 
 
-def mark_reported(platform: str, record: Dict[str, Any]) -> bool:
+def mark_reported(platform: str, record: dict[str, Any]) -> bool:
     """补报成功后落 reported_at（防重复补报；跨进程只读可查）。"""
     data = _load()
     cur = data.setdefault(platform, {})
@@ -107,7 +107,7 @@ def mark_reported(platform: str, record: Dict[str, Any]) -> bool:
     return _save(data)
 
 
-def pending() -> List[Dict[str, Any]]:
+def pending() -> list[dict[str, Any]]:
     """只读：当前仍处于断连状态（since 存在）的平台清单。"""
     out = []
     for plat, cur in (_load() or {}).items():
@@ -116,7 +116,7 @@ def pending() -> List[Dict[str, Any]]:
     return out
 
 
-def report_line(rec: Dict[str, Any]) -> str:
+def report_line(rec: dict[str, Any]) -> str:
     """补报文案（裁决问 2 原样口径：时间＋现象，不带建议）。"""
     return f"我断连了 {rec.get('since_h', '?')}–{rec.get('until_h', '?')}（{rec.get('platform', '?')}）"
 

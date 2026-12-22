@@ -35,7 +35,7 @@ class AdapterConfig:
     polling_interval: float = 1.0
     max_retries: int = 3
     retry_delay: float = 5.0
-    webhook_secret: Optional[str] = None
+    webhook_secret: str | None = None
     webhook_path: str = "/webhook"
     rate_limit_messages: int = 30
     rate_limit_period: float = 60.0
@@ -46,10 +46,10 @@ class AdapterStatus:
     """Runtime status of a platform adapter."""
 
     state: AdapterState = AdapterState.STOPPED
-    last_start_at: Optional[datetime] = None
-    last_stop_at: Optional[datetime] = None
-    last_error: Optional[str] = None
-    last_message_at: Optional[datetime] = None
+    last_start_at: datetime | None = None
+    last_stop_at: datetime | None = None
+    last_error: str | None = None
+    last_message_at: datetime | None = None
     messages_processed: int = 0
     errors_count: int = 0
 
@@ -86,7 +86,7 @@ class PlatformAdapter(ABC):
         self.status = AdapterStatus()
 
         self._state = AdapterState.STOPPED
-        self._abort_event: Optional[asyncio.Event] = None
+        self._abort_event: asyncio.Event | None = None
         self._lock = asyncio.Lock()
 
     @property
@@ -123,9 +123,9 @@ class PlatformAdapter(ABC):
         self,
         chat_id: str,
         text: str,
-        thread_id: Optional[str] = None,
-        reply_to: Optional[str] = None,
-        media_url: Optional[str] = None,
+        thread_id: str | None = None,
+        reply_to: str | None = None,
+        media_url: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
@@ -147,7 +147,7 @@ class PlatformAdapter(ABC):
         pass
 
     @abstractmethod
-    async def _process_raw_message(self, raw: dict[str, Any]) -> Optional[Message]:
+    async def _process_raw_message(self, raw: dict[str, Any]) -> Message | None:
         """
         Convert platform-specific raw message to unified Message format.
 

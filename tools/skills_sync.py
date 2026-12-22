@@ -76,12 +76,12 @@ class SkillSync:
     - 同步到用户目录
     """
     
-    def __init__(self, source_dir: Optional[Path] = None, target_dir: Optional[Path] = None):
+    def __init__(self, source_dir: Path | None = None, target_dir: Path | None = None):
         self.source_dir = source_dir or get_skills_source_dir()
         self.target_dir = target_dir or get_skills_target_dir()
         self.cache_path = get_sync_cache_path()
     
-    def list_skills(self) -> List[str]:
+    def list_skills(self) -> list[str]:
         """列出内置Skills"""
         if not self.source_dir.exists():
             return []
@@ -92,7 +92,7 @@ class SkillSync:
                 skills.append(item.name)
         return sorted(skills)
     
-    def get_skill_info(self, skill_name: str) -> Dict:
+    def get_skill_info(self, skill_name: str) -> dict:
         """获取Skill信息"""
         skill_dir = self.source_dir / skill_name
         if not skill_dir.exists():
@@ -138,7 +138,7 @@ class SkillSync:
         """漂移备份根目录（与同步缓存同域，便于一起清理 / 审计）。"""
         return self.cache_path.parent / "drift-backup"
 
-    def _detect_target_drift(self, skill_name: str) -> Optional[Path]:
+    def _detect_target_drift(self, skill_name: str) -> Path | None:
         """覆盖前漂移闸：部署侧当前内容 vs **上次同步缓存里的摘要**。
 
         判据（Q9 治本）：缓存里除源侧摘要外，另记「上次同步后的部署侧摘要」。
@@ -190,7 +190,7 @@ class SkillSync:
         
         return True
 
-    def sync_all(self, only: Optional[List[str]] = None) -> Dict[str, bool]:
+    def sync_all(self, only: list[str] | None = None) -> dict[str, bool]:
         """同步Skills。
 
         ``only`` 给定时只同步这些（= ``get_sync_status()["pending_skills"]``）——
@@ -203,7 +203,7 @@ class SkillSync:
             results[skill_name] = self.sync_skill(skill_name)
         return results
     
-    def _cached_digests(self) -> Dict[str, str]:
+    def _cached_digests(self) -> dict[str, str]:
         """读缓存中的「skill -> 源侧内容摘要」表。
 
         向后兼容：旧形态是 ``{"synced": [name, ...]}``（只记名字、无摘要）。
@@ -220,7 +220,7 @@ class SkillSync:
         raw = data.get("synced", {})
         return dict(raw) if isinstance(raw, dict) else {}
 
-    def _cached_target_digests(self) -> Dict[str, str]:
+    def _cached_target_digests(self) -> dict[str, str]:
         """读缓存中的「skill -> 上次同步后的部署侧内容摘要」表（Q9 漂移基线）。
 
         与 ``_cached_digests``（源侧摘要）分开存：两者语义不同 ——
@@ -255,7 +255,7 @@ class SkillSync:
             h.update(b"\x00")
         return h.hexdigest()
 
-    def _needs_sync(self, skill_name: str, cached: Dict[str, str]) -> bool:
+    def _needs_sync(self, skill_name: str, cached: dict[str, str]) -> bool:
         """单个 skill 是否需要同步（三条充分条件，任一成立即待同步）"""
         digest = cached.get(skill_name)
         if digest is None:
@@ -264,7 +264,7 @@ class SkillSync:
             return True                      # 目标缺失（被删 / 从未拷贝）
         return self._skill_digest(skill_name) != digest   # 源侧内容真变了
 
-    def get_sync_status(self) -> Dict:
+    def get_sync_status(self) -> dict:
         """获取同步状态。
 
         口径（2026-10-07 修）：``pending`` = 待同步 skill 数 =
@@ -326,7 +326,7 @@ class SkillSync:
 # 闸门判决落痕（可观测性）
 # =============================================================================
 
-def _record_sync_decision(cache_path: Path, status: Dict) -> None:
+def _record_sync_decision(cache_path: Path, status: dict) -> None:
     """把本次闸门判决写入缓存文件（``last_decision``）。
 
     目的：本闸 2026-10-07 前**恒不生效且零痕迹** —— 事故只能靠外部复算
@@ -374,7 +374,7 @@ def sync_skills(quiet: bool = False) -> bool:
     status = sync.get_sync_status()
     
     if not quiet:
-        print(f"Skills同步状态:")
+        print("Skills同步状态:")
         print(f"  总数: {status['total']}")
         print(f"  已同步: {status['synced']}")
         print(f"  待同步: {status['pending']}")

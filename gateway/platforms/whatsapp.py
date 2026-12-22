@@ -93,7 +93,7 @@ class WhatsAppConfig(AdapterConfig):
     bridge_script: str = ""
     bridge_port: int = 3000
     session_path: str = ""
-    reply_prefix: Optional[str] = None
+    reply_prefix: str | None = None
     require_mention: bool = False
     free_response_chats: list[str] = field(default_factory=list)
     mention_patterns: list[str] = field(default_factory=list)
@@ -122,13 +122,13 @@ class WhatsAppAdapter(PlatformAdapter):
     ):
         super().__init__("whatsapp", config, message_handler)
         self.whatsapp_config = config
-        self._bridge_process: Optional[subprocess.Popen] = None
+        self._bridge_process: subprocess.Popen | None = None
         self._bridge_port = config.bridge_port
         self._session_path = Path(config.session_path) if config.session_path else self._DEFAULT_BRIDGE_DIR.parent / "whatsapp_session"
         self._bridge_log_fh = None
-        self._bridge_log: Optional[Path] = None
-        self._poll_task: Optional[asyncio.Task] = None
-        self._http_session: Optional[aiohttp.ClientSession] = None
+        self._bridge_log: Path | None = None
+        self._poll_task: asyncio.Task | None = None
+        self._http_session: aiohttp.ClientSession | None = None
         self._mention_patterns = self._compile_mention_patterns()
 
     def _compile_mention_patterns(self):
@@ -147,7 +147,7 @@ class WhatsAppAdapter(PlatformAdapter):
         return compiled
 
     @staticmethod
-    def _normalize_whatsapp_id(value: Optional[str]) -> str:
+    def _normalize_whatsapp_id(value: str | None) -> str:
         """Normalize WhatsApp ID format."""
         if not value:
             return ""
@@ -290,7 +290,7 @@ class WhatsAppAdapter(PlatformAdapter):
                 logger.warning("[%s] Bridge script not found at %s or %s", self.name, bridge_path, alt_path)
                 logger.warning("[%s] Please ensure whatsapp-bridge is installed in scripts directory", self.name)
                 self.status.state = AdapterState.ERROR
-                self.status.last_error = f"Bridge script not found"
+                self.status.last_error = "Bridge script not found"
                 return
 
         logger.info("[%s] Bridge found at %s", self.name, bridge_path)
@@ -453,9 +453,9 @@ class WhatsAppAdapter(PlatformAdapter):
         self,
         chat_id: str,
         text: str,
-        thread_id: Optional[str] = None,
-        reply_to: Optional[str] = None,
-        media_url: Optional[str] = None,
+        thread_id: str | None = None,
+        reply_to: str | None = None,
+        media_url: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a message via WhatsApp bridge."""
@@ -506,7 +506,7 @@ class WhatsAppAdapter(PlatformAdapter):
         chat_id: str,
         file_path: str,
         media_type: str,
-        caption: Optional[str] = None,
+        caption: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send media file via bridge."""
@@ -567,7 +567,7 @@ class WhatsAppAdapter(PlatformAdapter):
 
             await asyncio.sleep(1)
 
-    async def _build_message_event(self, data: dict[str, Any]) -> Optional[Message]:
+    async def _build_message_event(self, data: dict[str, Any]) -> Message | None:
         """Build a Message from bridge message data."""
         try:
             if not self._should_process_message(data):
@@ -626,7 +626,7 @@ class WhatsAppAdapter(PlatformAdapter):
                 cleaned = re.sub(rf"@{re.escape(bare_id)}\b[,:\-]*\s*", "", cleaned)
         return cleaned.strip() or text
 
-    async def _process_raw_message(self, raw: dict[str, Any]) -> Optional[Message]:
+    async def _process_raw_message(self, raw: dict[str, Any]) -> Message | None:
         """Process raw WhatsApp webhook payload."""
         return await self._build_message_event(raw)
 

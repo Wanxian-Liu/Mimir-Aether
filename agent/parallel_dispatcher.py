@@ -23,7 +23,7 @@ def parallel_tools_enabled() -> bool:
 
 
 # Read-only tools (parallel-safe, no side effects)
-_READ_ONLY_TOOLS: Set[str] = {
+_READ_ONLY_TOOLS: set[str] = {
     "search_files",
     "read_file",
     "web_search",
@@ -46,11 +46,11 @@ def is_read_only(tool_name: str) -> bool:
 
 
 async def dispatch_all(
-    tool_calls: List[Dict[str, Any]],
+    tool_calls: list[dict[str, Any]],
     executor: "concurrent.futures.ThreadPoolExecutor",
     tool_dispatcher: Callable[[str, dict, str], str],
     task_id: str = "",
-) -> List[Any]:
+) -> list[Any]:
     """Dispatch tool calls, running read-only tools in parallel.
 
 
@@ -66,8 +66,8 @@ async def dispatch_all(
         in the same order as tool_calls.
     """
     # Classify
-    ro_indices: List[int] = []
-    serial_indices: List[int] = []
+    ro_indices: list[int] = []
+    serial_indices: list[int] = []
     for i, tc in enumerate(tool_calls):
         name = tc.get("function", {}).get("name", "")
         if is_read_only(name):
@@ -81,7 +81,7 @@ async def dispatch_all(
         len(tool_calls),
     )
 
-    results: List[Any] = [None] * len(tool_calls)
+    results: list[Any] = [None] * len(tool_calls)
 
     # --- Execute read-only tools in parallel ---
     if ro_indices:
@@ -118,7 +118,7 @@ async def dispatch_all(
                             task_id[:8] if task_id else "", name, attempt, type(last_err).__name__,
                         )
                     return (name, tid, raw_args, result)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     last_err = TimeoutError(f"{name} timed out after {timeout_s}s")
                     logger.warning(
                         "[%s] parallel tool %s timeout (%.0fs) attempt %d/%d",

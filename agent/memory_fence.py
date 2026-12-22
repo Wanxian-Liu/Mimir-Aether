@@ -40,9 +40,9 @@ class MemoryAudit:
     file_path: str
     level: MemoryLevel
     passed: bool
-    sensitive_matches: List[SensitiveMatch]
-    warnings: List[str]
-    suggestions: List[str]
+    sensitive_matches: list[SensitiveMatch]
+    warnings: list[str]
+    suggestions: list[str]
 
 
 class MemoryFence:
@@ -168,7 +168,7 @@ class MemoryFence:
         r'\.crt$',
     ]
     
-    def __init__(self, memory_dir: Optional[str] = None):
+    def __init__(self, memory_dir: str | None = None):
         if memory_dir is None:
             from mimir_constants import get_mimir_home
 
@@ -257,7 +257,7 @@ class MemoryFence:
             suggestions=suggestions
         )
     
-    def scan_directory(self, subdirs: Optional[List[str]] = None) -> List[MemoryAudit]:
+    def scan_directory(self, subdirs: list[str] | None = None) -> list[MemoryAudit]:
         """扫描目录
         
         Args:
@@ -288,7 +288,7 @@ class MemoryFence:
         
         return results
     
-    def audit_all(self) -> Dict[str, List[MemoryAudit]]:
+    def audit_all(self) -> dict[str, list[MemoryAudit]]:
         """审计所有记忆文件
         
         Returns:
@@ -314,7 +314,7 @@ class MemoryFence:
         
         return classified
     
-    def _get_max_severity(self, matches: List[SensitiveMatch]) -> str:
+    def _get_max_severity(self, matches: list[SensitiveMatch]) -> str:
         """获取最高严重级别"""
         severity_order = {"critical": 4, "high": 3, "medium": 2, "low": 1}
         
@@ -394,7 +394,7 @@ class MemoryFence:
         passed_count = len(classified["passed"])
         
         lines.extend([
-            f"【审计统计】",
+            "【审计统计】",
             f"  总文件数: {total}",
             f"  通过检查: {passed_count}",
             f"  发现问题: {total - passed_count}",

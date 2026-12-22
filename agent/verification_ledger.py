@@ -36,7 +36,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Optional
 
@@ -104,14 +104,14 @@ def _warn_once(target: Path, reason: str) -> None:
 def record_verification_result(
     *,
     passed: bool,
-    failure_type: Optional[str] = None,
+    failure_type: str | None = None,
     tool: str = "",
     message: str = "",
     claim: str = "",
     user: str = "",
     source: str = "verify_before_report_guard",
-    extra: Optional[dict[str, Any]] = None,
-) -> Optional[dict[str, Any]]:
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
     """追加一条验证判定记录。
 
     契约：**纯加法** —— 任何异常只打 WARNING，绝不抛出（守卫语义不变量：
@@ -121,7 +121,7 @@ def record_verification_result(
         return None
 
     entry: dict[str, Any] = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "passed": bool(passed),
         "failure_type": failure_type,
         "tool": _clip(tool, 60),
@@ -148,7 +148,7 @@ def record_verification_result(
 # 读侧（显式 N/A —— 无数据 ≠ 无失败）
 # ===========================================================================
 
-def read_records(path: Optional[Path] = None) -> tuple[list[dict[str, Any]], int]:
+def read_records(path: Path | None = None) -> tuple[list[dict[str, Any]], int]:
     """读全部记录；返回 (有效记录, 损坏行数)。坏行被计数，不静默丢弃。"""
     target = Path(path) if path is not None else ledger_path()
     records: list[dict[str, Any]] = []
@@ -170,7 +170,7 @@ def read_records(path: Optional[Path] = None) -> tuple[list[dict[str, Any]], int
     return records, corrupt
 
 
-def read_ledger_status(path: Optional[Path] = None) -> dict[str, Any]:
+def read_ledger_status(path: Path | None = None) -> dict[str, Any]:
     """量具存活状态 —— 「无数据 ≠ 无失败」的唯一判据来源。"""
     target = Path(path) if path is not None else ledger_path()
     base: dict[str, Any] = {
@@ -223,7 +223,7 @@ def read_ledger_status(path: Optional[Path] = None) -> dict[str, Any]:
 # ── 既有三个读端（dormant mimiraether-self_evolution 散文版）的 R2 版实现 ──
 # 差别只有一处：**无数据 ⇒ N/A（None），不是 0**。
 
-def verification_failure_stats(path: Optional[Path] = None) -> dict[str, Any]:
+def verification_failure_stats(path: Path | None = None) -> dict[str, Any]:
     """验证失败统计。
 
     有数据：`{"status": "ok", "n_a": False, "total": int, "by_type": {...}}`
@@ -256,7 +256,7 @@ def verification_failure_stats(path: Optional[Path] = None) -> dict[str, Any]:
     return out
 
 
-def repeat_tool_calls(path: Optional[Path] = None) -> dict[str, Any]:
+def repeat_tool_calls(path: Path | None = None) -> dict[str, Any]:
     """同一工具在「声明判定记录」中出现的最大次数（旧 `_count_repeat_tool_calls` 的 R2 版）。
 
     口径缺口（如实登记）：旧读端口径就是「按 tool 字段计数取 max」，本版保持一致；
@@ -285,7 +285,7 @@ def repeat_tool_calls(path: Optional[Path] = None) -> dict[str, Any]:
     return out
 
 
-def verification_reliability(path: Optional[Path] = None) -> dict[str, Any]:
+def verification_reliability(path: Path | None = None) -> dict[str, Any]:
     """验证可靠性估计（旧 `_estimate_verification_reliability` 的 R2 版）。
 
     无数据 ⇒ `reliability_score = None` + `sample_quality = "n/a"`。
@@ -323,7 +323,7 @@ def verification_reliability(path: Optional[Path] = None) -> dict[str, Any]:
     return out
 
 
-def collect_verification_metrics(path: Optional[Path] = None) -> dict[str, Any]:
+def collect_verification_metrics(path: Path | None = None) -> dict[str, Any]:
     """四读端一次性汇总（自评 `collect_metrics` 的 R2 接入点）。"""
     return {
         "ledger": read_ledger_status(path),
@@ -337,7 +337,7 @@ def collect_verification_metrics(path: Optional[Path] = None) -> dict[str, Any]:
 # CLI —— 真实读数（自评/复算）
 # ===========================================================================
 
-def _main(argv: Optional[list[str]] = None) -> int:
+def _main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(

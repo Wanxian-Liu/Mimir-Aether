@@ -83,16 +83,16 @@ class HomeAssistantAdapter(PlatformAdapter):
     ):
         super().__init__("homeassistant", config, message_handler)
         self.ha_config = config
-        self._session: Optional[aiohttp.ClientSession] = None
-        self._ws: Optional[aiohttp.ClientWebSocketResponse] = None
-        self._rest_session: Optional[aiohttp.ClientSession] = None
-        self._listen_task: Optional[asyncio.Task] = None
+        self._session: aiohttp.ClientSession | None = None
+        self._ws: aiohttp.ClientWebSocketResponse | None = None
+        self._rest_session: aiohttp.ClientSession | None = None
+        self._listen_task: asyncio.Task | None = None
         self._msg_id: int = 0
 
         # Event filtering
-        self._watch_domains: Set[str] = set(config.watch_domains)
-        self._watch_entities: Set[str] = set(config.watch_entities)
-        self._ignore_entities: Set[str] = set(config.ignore_entities)
+        self._watch_domains: set[str] = set(config.watch_domains)
+        self._watch_entities: set[str] = set(config.watch_entities)
+        self._ignore_entities: set[str] = set(config.ignore_entities)
         self._watch_all: bool = config.watch_all
         self._cooldown_seconds: int = config.cooldown_seconds
 
@@ -344,7 +344,7 @@ class HomeAssistantAdapter(PlatformAdapter):
         entity_id: str,
         old_state: dict[str, Any],
         new_state: dict[str, Any],
-    ) -> Optional[str]:
+    ) -> str | None:
         """Convert a state_changed event into a human-readable description."""
         if not new_state:
             return None
@@ -405,9 +405,9 @@ class HomeAssistantAdapter(PlatformAdapter):
         self,
         chat_id: str,
         text: str,
-        thread_id: Optional[str] = None,
-        reply_to: Optional[str] = None,
-        media_url: Optional[str] = None,
+        thread_id: str | None = None,
+        reply_to: str | None = None,
+        media_url: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a notification via HA REST API (persistent_notification.create)."""
@@ -457,13 +457,13 @@ class HomeAssistantAdapter(PlatformAdapter):
                             body = await resp.text()
                             raise RuntimeError(f"HTTP {resp.status}: {body}")
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             raise RuntimeError("Timeout sending notification to HA")
         except Exception as e:
             logger.error("[%s] Send error: %s", self.name, e)
             raise
 
-    async def _process_raw_message(self, raw: dict[str, Any]) -> Optional[Message]:
+    async def _process_raw_message(self, raw: dict[str, Any]) -> Message | None:
         """Process raw Home Assistant event."""
         try:
             event_type = raw.get("type", "")

@@ -19,7 +19,7 @@ from collections import deque
 class EvolutionRecord:
     """一次演化记录"""
     timestamp: float
-    changes: List[str]              # 改动的文件列表
+    changes: list[str]              # 改动的文件列表
     ic_cost: float
     tc_cost: float
     total_cost: float
@@ -63,10 +63,10 @@ class EvolutionMemory:
     - should_retry(): 判断是否值得重试
     """
 
-    def __init__(self, capacity: int = 1000, persistence_path: Optional[str] = None):
+    def __init__(self, capacity: int = 1000, persistence_path: str | None = None):
         self.capacity = capacity
         self._records: deque[EvolutionRecord] = deque(maxlen=capacity)
-        self._by_file: Dict[str, List[EvolutionRecord]] = {}  # file → records touching it
+        self._by_file: dict[str, list[EvolutionRecord]] = {}  # file → records touching it
         self._success_count: int = 0
         self._failure_count: int = 0
 
@@ -92,12 +92,12 @@ class EvolutionMemory:
         if self.persistence_path:
             self._save()
 
-    def query_by_file(self, file_path: str, limit: int = 10) -> List[EvolutionRecord]:
+    def query_by_file(self, file_path: str, limit: int = 10) -> list[EvolutionRecord]:
         """查询：改动过某文件的历次演化"""
         records = self._by_file.get(file_path, [])
         return sorted(records, key=lambda r: r.timestamp, reverse=True)[:limit]
 
-    def query_recent(self, limit: int = 20) -> List[EvolutionRecord]:
+    def query_recent(self, limit: int = 20) -> list[EvolutionRecord]:
         """查询最近 N 条记录"""
         records = list(self._records)
         return sorted(records, key=lambda r: r.timestamp, reverse=True)[:limit]
@@ -127,7 +127,7 @@ class EvolutionMemory:
         total = self._success_count + self._failure_count
         return self._success_count / total if total > 0 else 1.0
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取记忆统计"""
         return {
             "total_records": len(self._records),

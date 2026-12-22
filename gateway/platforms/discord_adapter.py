@@ -50,14 +50,14 @@ class DiscordAdapter(PlatformAdapter):
         """
         super().__init__("discord", config, message_handler)
         self.discord_config = config
-        self._session: Optional[aiohttp.ClientSession] = None
-        self._websocket: Optional[Any] = None
-        self._heartbeat_task: Optional[asyncio.Task] = None
-        self._gateway_task: Optional[asyncio.Task] = None
+        self._session: aiohttp.ClientSession | None = None
+        self._websocket: Any | None = None
+        self._heartbeat_task: asyncio.Task | None = None
+        self._gateway_task: asyncio.Task | None = None
 
         # Gateway state
-        self._sequence: Optional[int] = None
-        self._session_id: Optional[str] = None
+        self._sequence: int | None = None
+        self._session_id: str | None = None
         self._heartbeat_interval: float = 0
         self._gateway_url: str = ""
 
@@ -253,9 +253,9 @@ class DiscordAdapter(PlatformAdapter):
         self,
         chat_id: str,
         text: str,
-        thread_id: Optional[str] = None,
-        reply_to: Optional[str] = None,
-        media_url: Optional[str] = None,
+        thread_id: str | None = None,
+        reply_to: str | None = None,
+        media_url: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
@@ -297,7 +297,7 @@ class DiscordAdapter(PlatformAdapter):
                 "chat_id": chat_id,
             }
 
-    async def _process_raw_message(self, raw: dict[str, Any]) -> Optional[Message]:
+    async def _process_raw_message(self, raw: dict[str, Any]) -> Message | None:
         """
         Process raw Discord message to unified format.
 

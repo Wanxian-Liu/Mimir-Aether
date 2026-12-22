@@ -31,11 +31,11 @@ class Task:
     id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
     description: str = ""
     status: TaskStatus = TaskStatus.PENDING
-    assigned_agent: Optional[str] = None
-    result: Optional[Any] = None
-    error: Optional[str] = None
+    assigned_agent: str | None = None
+    result: Any | None = None
+    error: str | None = None
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
-    completed_at: Optional[str] = None
+    completed_at: str | None = None
     
     def to_dict(self) -> dict:
         return {
@@ -61,7 +61,7 @@ class SubagentManager:
     - Persisting task state
     """
     
-    def __init__(self, workspace_dir: Optional[Path] = None):
+    def __init__(self, workspace_dir: Path | None = None):
         if workspace_dir is None:
             from mimir_constants import get_mimir_home
 
@@ -103,11 +103,11 @@ class SubagentManager:
         self._save_state()
         return task
     
-    def get_task(self, task_id: str) -> Optional[Task]:
+    def get_task(self, task_id: str) -> Task | None:
         """Get a task by ID."""
         return self.tasks.get(task_id)
     
-    def list_tasks(self, status: Optional[TaskStatus] = None) -> list[Task]:
+    def list_tasks(self, status: TaskStatus | None = None) -> list[Task]:
         """List all tasks, optionally filtered by status."""
         tasks = list(self.tasks.values())
         if status:
@@ -118,7 +118,7 @@ class SubagentManager:
         self,
         task_id: str,
         agent_type: str = "claude-code",
-        agent_config: Optional[dict] = None
+        agent_config: dict | None = None
     ) -> bool:
         """
         Delegate a task to a sub-agent.
@@ -200,7 +200,7 @@ class SubagentManager:
         except FileNotFoundError:
             raise Exception(f"Agent '{agent_cmd}' not found in PATH")
     
-    def _find_command(self, candidates: list[str]) -> Optional[str]:
+    def _find_command(self, candidates: list[str]) -> str | None:
         """Find the first available command."""
         for cmd in candidates:
             try:
@@ -210,7 +210,7 @@ class SubagentManager:
                 continue
         return None
     
-    def collect_results(self, task_ids: Optional[list[str]] = None) -> dict:
+    def collect_results(self, task_ids: list[str] | None = None) -> dict:
         """
         Collect results from completed tasks.
         
@@ -234,7 +234,7 @@ class SubagentManager:
             for task in tasks
         }
     
-    def aggregate_results(self, task_ids: Optional[list[str]] = None) -> str:
+    def aggregate_results(self, task_ids: list[str] | None = None) -> str:
         """
         Aggregate results into a summary string.
         """

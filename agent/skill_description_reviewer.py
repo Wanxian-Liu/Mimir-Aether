@@ -12,7 +12,7 @@ import logging
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -47,7 +47,7 @@ class SkillDescriptionReview:
     skill_name: str
     description: str
     score: int = 0
-    issues: List[str] = field(default_factory=list)
+    issues: list[str] = field(default_factory=list)
 
     def grade(self) -> str:
         if self.score >= 80:
@@ -58,7 +58,7 @@ class SkillDescriptionReview:
             return "C"
         return "D"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "skill_name": self.skill_name,
             "description": self.description[:200],
@@ -133,10 +133,10 @@ def score_skill_description(
 
 
 def review_discovered_skills(
-    discovered: Sequence[Tuple[str, Path, dict]],
-) -> Dict[str, Any]:
+    discovered: Sequence[tuple[str, Path, dict]],
+) -> dict[str, Any]:
     """Build report from skill_curator ``_discover_skills()`` tuples."""
-    reviews: List[SkillDescriptionReview] = []
+    reviews: list[SkillDescriptionReview] = []
     for name, skill_dir, fm in discovered:
         desc = str((fm or {}).get("description") or "")
         body = ""
@@ -155,12 +155,12 @@ def review_discovered_skills(
 
 
 def build_description_review_report(
-    reviews: List[SkillDescriptionReview],
-) -> Dict[str, Any]:
+    reviews: list[SkillDescriptionReview],
+) -> dict[str, Any]:
     low = [r for r in reviews if r.score < 60]
     worst = sorted(reviews, key=lambda r: r.score)[:10]
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "total": len(reviews),
         "low_quality_count": len(low),
         "average_score": round(
@@ -179,14 +179,14 @@ def _review_report_path() -> Path:
     return get_mimir_data_dir() / "skill_description_review.json"
 
 
-def save_description_review_report(report: Dict[str, Any]) -> Path:
+def save_description_review_report(report: dict[str, Any]) -> Path:
     path = _review_report_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 
 
-def load_description_review_report() -> Dict[str, Any]:
+def load_description_review_report() -> dict[str, Any]:
     path = _review_report_path()
     if not path.is_file():
         return {}
@@ -197,7 +197,7 @@ def load_description_review_report() -> Dict[str, Any]:
         return {}
 
 
-def format_description_review_section(report: Dict[str, Any]) -> str:
+def format_description_review_section(report: dict[str, Any]) -> str:
     lines = [
         "## Description quality (OS-REV-01)",
         f"- reviewed: {report.get('total', 0)}",
@@ -216,7 +216,7 @@ def format_description_review_section(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def run_description_review_pass() -> Dict[str, Any]:
+def run_description_review_pass() -> dict[str, Any]:
     """Scan all skill roots, score descriptions, persist JSON report."""
     from agent.skill_curator import _discover_skills
 

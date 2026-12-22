@@ -54,11 +54,11 @@ def summarize(text: Any, limit: int = TASK_SUMMARY_MAX) -> str:
 class WorkStatusBroadcaster:
     """按 run 记录状态并播报；所有发送失败都只记日志，绝不抛给调用方。"""
 
-    def __init__(self, enabled: Optional[bool] = None) -> None:
-        self._runs: Dict[str, dict] = {}
-        self._replies: Dict[str, str] = {}
+    def __init__(self, enabled: bool | None = None) -> None:
+        self._runs: dict[str, dict] = {}
+        self._replies: dict[str, str] = {}
         self._enabled = _env_flag("MIMIR_WORK_STATUS_BROADCAST", True) if enabled is None else bool(enabled)
-        self.sent_log: List[dict] = []   # 自证用：本进程真实发出的播报
+        self.sent_log: list[dict] = []   # 自证用：本进程真实发出的播报
 
     # -- 开关 --
     def enabled_for(self, platform: Any) -> bool:
@@ -96,7 +96,7 @@ class WorkStatusBroadcaster:
             return False
         return True
 
-    async def _emit(self, adapter: Any, chat_id: str, thread_id: Optional[str], st: dict, msg: str) -> bool:
+    async def _emit(self, adapter: Any, chat_id: str, thread_id: str | None, st: dict, msg: str) -> bool:
         if msg == st.get("last_msg"):
             return False
         meta = {"thread_id": thread_id} if thread_id else None
@@ -114,7 +114,7 @@ class WorkStatusBroadcaster:
         return ok
 
     # -- 三钩子 --
-    async def start(self, adapter: Any, chat_id: str, thread_id: Optional[str] = None, text: Any = "") -> bool:
+    async def start(self, adapter: Any, chat_id: str, thread_id: str | None = None, text: Any = "") -> bool:
         now = time.monotonic()
         self._prune(now)
         key = self._key(getattr(adapter, "platform", None) or "feishu", chat_id)
@@ -129,7 +129,7 @@ class WorkStatusBroadcaster:
         # 中途 ⚙️ / 完工 ✅ 播报保留。
         return True
 
-    async def step(self, adapter: Any, chat_id: str, thread_id: Optional[str], tool_names: Sequence[str]) -> bool:
+    async def step(self, adapter: Any, chat_id: str, thread_id: str | None, tool_names: Sequence[str]) -> bool:
         key = self._key(getattr(adapter, "platform", None) or "feishu", chat_id)
         st = self._runs.get(key)
         if st is None:
@@ -144,7 +144,7 @@ class WorkStatusBroadcaster:
         st["steps"] += 1
         return await self._emit(adapter, chat_id, thread_id, st, f"{STEP_EMOJI} {label}")
 
-    async def finish(self, adapter: Any, chat_id: str, thread_id: Optional[str] = None, outcome: Any = None) -> bool:
+    async def finish(self, adapter: Any, chat_id: str, thread_id: str | None = None, outcome: Any = None) -> bool:
         key = self._key(getattr(adapter, "platform", None) or "feishu", chat_id)
         st = self._runs.pop(key, None)   # run 结束即清（闲时不发）
         if st is None or st["sent"] == 0:
@@ -164,7 +164,7 @@ class WorkStatusBroadcaster:
             msg = f"{FAIL_EMOJI} 中断"
         return await self._emit(adapter, chat_id, thread_id, st, msg)
 
-_BROADCASTER: Optional[WorkStatusBroadcaster] = None
+_BROADCASTER: WorkStatusBroadcaster | None = None
 
 def get_broadcaster() -> WorkStatusBroadcaster:
     global _BROADCASTER

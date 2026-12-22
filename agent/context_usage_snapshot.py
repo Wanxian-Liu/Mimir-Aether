@@ -59,7 +59,7 @@ def _aux_snapshot_path() -> Path:
     return path
 
 
-def _read_payload(path: Path) -> Optional[Dict[str, Any]]:
+def _read_payload(path: Path) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     try:
@@ -69,7 +69,7 @@ def _read_payload(path: Path) -> Optional[Dict[str, Any]]:
     return data if isinstance(data, dict) else None
 
 
-def _write_payload(path: Path, payload: Dict[str, Any]) -> None:
+def _write_payload(path: Path, payload: dict[str, Any]) -> None:
     try:
         path.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2),
@@ -88,9 +88,9 @@ def make_caliber(model: str, context_length: int, threshold_tokens: int) -> str:
 
 
 def is_fresh(
-    payload: Optional[Dict[str, Any]],
+    payload: dict[str, Any] | None,
     *,
-    now: Optional[float] = None,
+    now: float | None = None,
     ttl: int = AUX_TTL_SECONDS,
 ) -> bool:
     """payload 是否在 TTL 内（无 timestamp / 非法 / 超期 ⇒ False）。"""
@@ -165,8 +165,8 @@ def write_context_usage_snapshot(
     session_id: str = "",
     model: str = "",
     writer_kind: str = "main",
-    pid: Optional[int] = None,
-) -> Optional[Path]:
+    pid: int | None = None,
+) -> Path | None:
     """Write latest usage for mimir_ops /health-style reads (best-effort).
 
     Returns the path **actually written**（main 主槽 / aux 旁路文件），便于取证
@@ -174,7 +174,7 @@ def write_context_usage_snapshot(
     """
     kind = "aux" if (writer_kind or "").strip().lower() == "aux" else "main"
     model_s = (model or "").strip()
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "timestamp": time.time(),
         "prompt_tokens": int(prompt_tokens or 0),
         "completion_tokens": int(completion_tokens or 0),
@@ -238,11 +238,11 @@ def write_context_usage_snapshot(
     return main_path
 
 
-def read_context_usage_snapshot() -> Optional[Dict[str, Any]]:
+def read_context_usage_snapshot() -> dict[str, Any] | None:
     """读主槽（真源口径）—— 行为与 B10 前一致。"""
     return _read_payload(_snapshot_path())
 
 
-def read_aux_context_usage_snapshot() -> Optional[Dict[str, Any]]:
+def read_aux_context_usage_snapshot() -> dict[str, Any] | None:
     """读旁路口径槽（B10 §4：存在则读端标注为**旁路**，勿与主口径混算）。"""
     return _read_payload(_aux_snapshot_path())

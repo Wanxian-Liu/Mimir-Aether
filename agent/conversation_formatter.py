@@ -46,8 +46,8 @@ def format_trajectory_for_analysis(
     with open(trajectory_path, "r", encoding="utf-8") as f:
         lines = [json.loads(line) for line in f if line.strip()]
 
-    segments: List[Dict[str, Any]] = []
-    tool_errors: List[Dict] = []
+    segments: list[dict[str, Any]] = []
+    tool_errors: list[dict] = []
 
     for entry in lines:
         t = entry.get("type", "")
@@ -112,7 +112,7 @@ def format_trajectory_for_analysis(
     return _assemble(segments, budget, tool_errors)
 
 
-def _format_args(args: Dict[str, Any]) -> str:
+def _format_args(args: dict[str, Any]) -> str:
     """Format tool arguments compactly."""
     if not args:
         return ""
@@ -125,7 +125,7 @@ def _format_args(args: Dict[str, Any]) -> str:
     return ", ".join(parts)
 
 
-def _extract_summary(content: str) -> Optional[str]:
+def _extract_summary(content: str) -> str | None:
     """Extract self-generated summary from tool result."""
     if not content:
         return None
@@ -157,16 +157,16 @@ def _is_error(content: str) -> bool:
 
 
 def _assemble(
-    segments: List[Dict[str, Any]],
+    segments: list[dict[str, Any]],
     budget: int,
-    tool_errors: List[Dict],
+    tool_errors: list[dict],
 ) -> str:
     """Assemble segments with priority-based budget management."""
     # Sort by priority (0 first), preserve original order within priority
     indexed = list(enumerate(segments))
     indexed.sort(key=lambda x: (x[1]["priority"], x[0]))
 
-    output: List[str] = []
+    output: list[str] = []
     used = 0
 
     # Pass 1: priority 0-2 (CRITICAL + HIGH errors) — keep in full

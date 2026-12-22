@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 # write_file 参数修复 (P0-1b: 从 core_loop 迁移)
 # ============================================================================
 
-def repair_write_file_args(raw_args: str) -> Optional[Dict[str, Any]]:
+def repair_write_file_args(raw_args: str) -> dict[str, Any] | None:
     """Best-effort parse of write_file arguments from a raw string.
     
     Used when ``json.loads(raw_args)`` fails. Order: strict JSON (again after
@@ -78,7 +78,7 @@ def repair_write_file_args(raw_args: str) -> Optional[Dict[str, Any]]:
 # execute_code 参数修复
 # ============================================================================
 
-def repair_execute_code_args(raw_args: Any) -> Optional[Dict[str, Any]]:
+def repair_execute_code_args(raw_args: Any) -> dict[str, Any] | None:
     """Fix execute_code arguments: raw string → {code: ...}"""
     if isinstance(raw_args, str):
         logger.info("execute_code: sindri fix - wrapping raw code string as {code: ...}")
@@ -90,7 +90,7 @@ def repair_execute_code_args(raw_args: Any) -> Optional[Dict[str, Any]]:
 # 深度修复: execute_code 字段提取
 # ============================================================================
 
-def deep_repair_execute_code_args(arguments: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def deep_repair_execute_code_args(arguments: dict[str, Any]) -> dict[str, Any] | None:
     """If arguments is a dict but missing 'code', try extracting from other fields."""
     if "code" in arguments:
         return None  # No repair needed
@@ -115,7 +115,7 @@ def deep_repair_execute_code_args(arguments: Dict[str, Any]) -> Optional[Dict[st
 def repair_tool_arguments(
     func_name: str,
     raw_args: Any,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """统一工具参数修复入口。
     
     替换 core_loop._execute_single_tool 中 ~55 行的 ad-hoc 修复逻辑。

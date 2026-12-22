@@ -127,7 +127,7 @@ def _session_key_from_env() -> str:
     return ""
 
 
-def _load_persistent_state() -> Dict[str, Any]:
+def _load_persistent_state() -> dict[str, Any]:
     from mimir_constants import get_mimir_data_dir
 
     path = get_mimir_data_dir() / "persistent.json"
@@ -158,7 +158,7 @@ def _next_session_snippet(max_len: int = 400) -> str:
     return latest_dated_section(text, max_len)
 
 
-def derive_retrieval_query(state: Optional[Dict[str, Any]] = None) -> str:
+def derive_retrieval_query(state: dict[str, Any] | None = None) -> str:
     """Objective first, then NEXT_SESSION.md snippet."""
     st = state if state is not None else _load_persistent_state()
     progress = st.get("progress") if isinstance(st.get("progress"), dict) else {}
@@ -169,7 +169,7 @@ def derive_retrieval_query(state: Optional[Dict[str, Any]] = None) -> str:
     return snippet.strip()
 
 
-def _format_message_line(msg: Dict[str, Any]) -> str:
+def _format_message_line(msg: dict[str, Any]) -> str:
     role = (msg.get("role") or "unknown").strip()
     content = (msg.get("content") or "").strip().replace("\n", " ")
     tool = (msg.get("tool_name") or "").strip()
@@ -183,15 +183,15 @@ def _format_message_line(msg: Dict[str, Any]) -> str:
 
 
 def format_retrieved_sessions(
-    results: List[Dict[str, Any]],
+    results: list[dict[str, Any]],
     *,
-    max_chars: Optional[int] = None,
+    max_chars: int | None = None,
 ) -> str:
     cap = max_chars if max_chars is not None else _retrieval_max_chars()
     if not results or cap < 80:
         return ""
 
-    blocks: List[str] = []
+    blocks: list[str] = []
     used = 0
     header_budget = 60
     per_block_budget = max(120, (cap - header_budget) // max(1, len(results)))
@@ -245,10 +245,10 @@ def format_retrieved_sessions(
 def run_prefetch_search(
     query: str,
     *,
-    use_rag: Optional[bool] = None,
+    use_rag: bool | None = None,
     search_fn: Any = None,
     prefetch_fn: Any = None,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     L2/L3 merged prefetch search.
 
@@ -282,10 +282,10 @@ def run_prefetch_search(
 
 def build_retrieved_sessions_context(
     *,
-    session_key: Optional[str] = None,
+    session_key: str | None = None,
     search_fn: Any = None,
     prefetch_fn: Any = None,
-    use_rag: Optional[bool] = None,
+    use_rag: bool | None = None,
 ) -> str:
     """
     L2/L3 prefetch: run search once after session reset when queued.

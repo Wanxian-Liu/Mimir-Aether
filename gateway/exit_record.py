@@ -47,7 +47,7 @@ def history_path() -> Path:
     return Path(_home()) / "data" / "ops" / "gateway_exit_history.jsonl"
 
 
-def _uptime_s() -> Optional[float]:
+def _uptime_s() -> float | None:
     """本进程已存活秒数（从内核 procfs 取，避免依赖 runner 内部计时器）。"""
     try:
         with open(_PROC + "uptime", encoding="utf-8") as fh:
@@ -62,7 +62,7 @@ def _uptime_s() -> Optional[float]:
         return None
 
 
-def _rss_peak_mb() -> Optional[float]:
+def _rss_peak_mb() -> float | None:
     try:
         import resource
 
@@ -78,8 +78,8 @@ def record_exit_event(
     source: Any = None,
     restart_requested: Any = None,
     active_agents: Any = None,
-    extra: Optional[dict] = None,
-) -> Optional[dict]:
+    extra: dict | None = None,
+) -> dict | None:
     """追加一条退出现场记录；任何失败都静默返回 None。"""
     try:
         rec = {
@@ -250,9 +250,9 @@ def read_records() -> list:
 
 def reconcile_from_journal(
     *,
-    unit: Optional[str] = None,
+    unit: str | None = None,
     read_lines=None,
-    since_epoch: Optional[int] = None,
+    since_epoch: int | None = None,
     window_s: int = 180,
     limit: int = 2000,
 ) -> list:
@@ -305,7 +305,7 @@ def reconcile_from_journal(
         return []
 
 
-def read_last_exit() -> Optional[dict]:
+def read_last_exit() -> dict | None:
     """读最近一条退出记录（启动时回显用）。坏行跳过、绝不抛异常。"""
     try:
         p = history_path()
@@ -322,7 +322,7 @@ def read_last_exit() -> Optional[dict]:
         return None
 
 
-def summarize(rec: Optional[dict]) -> str:
+def summarize(rec: dict | None) -> str:
     """一行摘要，供启动横幅 / 日志使用。"""
     if not rec:
         return "no exit record yet"

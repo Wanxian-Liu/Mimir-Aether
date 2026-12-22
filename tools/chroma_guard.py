@@ -54,7 +54,7 @@ def degrade_state_path() -> Path:
     return Path(get_mimir_home()) / "data" / "chroma_degraded.json"
 
 
-def read_degrade_state() -> Dict[str, Any]:
+def read_degrade_state() -> dict[str, Any]:
     try:
         with open(degrade_state_path(), encoding="utf-8") as fh:
             data = json.load(fh)
@@ -63,7 +63,7 @@ def read_degrade_state() -> Dict[str, Any]:
         return {}
 
 
-def _write_state(data: Dict[str, Any]) -> None:
+def _write_state(data: dict[str, Any]) -> None:
     path = degrade_state_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,7 +75,7 @@ def _write_state(data: Dict[str, Any]) -> None:
         pass
 
 
-def mark_degraded(reason: str, *, detail: str = "") -> Dict[str, Any]:
+def mark_degraded(reason: str, *, detail: str = "") -> dict[str, Any]:
     """置降级标记（**先置状态再发通知**：调用方必须在通知之前调它）。"""
     rec = {
         "degraded": True,
@@ -91,14 +91,14 @@ def mark_degraded(reason: str, *, detail: str = "") -> Dict[str, Any]:
     return rec
 
 
-def clear_degraded(*, reason: str = "probe_ok") -> Dict[str, Any]:
+def clear_degraded(*, reason: str = "probe_ok") -> dict[str, Any]:
     """撤降级标记（第 3 批之前**零调用方** ⇒ 一次误判就是永久 FTS5）。
 
     只有「探针真的通过」才该走到这里。保留上一段的 reason/since 与停摆时长：
     降级窗口本身就是证据，撤了标记不该把事故一起抹掉。
     """
     prev = read_degrade_state()
-    rec: Dict[str, Any] = {"degraded": False, "reason": reason, "since": time.time()}
+    rec: dict[str, Any] = {"degraded": False, "reason": reason, "since": time.time()}
     if prev.get("degraded"):
         rec["prev_reason"] = prev.get("reason")
         rec["prev_since"] = prev.get("since")
@@ -186,7 +186,7 @@ print(json.dumps(out))
 """
 
 
-def classify(res: Dict[str, Any]) -> str:
+def classify(res: dict[str, Any]) -> str:
     """把探针读数折成一个可判定的结论。
 
     为什么单独成函数：这个映射决定「要不要把索引踢到 FTS5」，必须能在不起网关的
@@ -232,17 +232,17 @@ _MARK_REASONS = {
 }
 
 
-def startup_action(res: Dict[str, Any]) -> Optional[str]:
+def startup_action(res: dict[str, Any]) -> str | None:
     """启动探针 ⇒ 该不该置降级。返回 reason；返回 None = 不下结论、不改状态。"""
     return _MARK_REASONS.get(res.get("classification") or classify(res))
 
 
-def _finish(res: Dict[str, Any]) -> Dict[str, Any]:
+def _finish(res: dict[str, Any]) -> dict[str, Any]:
     res["classification"] = classify(res)
     return res
 
 
-def probe(*, timeout_s: Optional[float] = None) -> Dict[str, Any]:
+def probe(*, timeout_s: float | None = None) -> dict[str, Any]:
     """子进程探针：只读打开 + count + get(limit=1)。
 
     返回 ``{ok, count, stage, lock, error, rc, elapsed_s, segv, classification}``。
@@ -257,7 +257,7 @@ def probe(*, timeout_s: Optional[float] = None) -> Dict[str, Any]:
     raw = (os.environ.get(_PROBE_TIMEOUT_ENV) or "").strip()
     tmo = float(timeout_s if timeout_s is not None else (raw or _DEFAULT_TIMEOUT))
     t0 = time.time()
-    res: Dict[str, Any] = {"ok": False, "stage": "spawn", "rc": None, "segv": False,
+    res: dict[str, Any] = {"ok": False, "stage": "spawn", "rc": None, "segv": False,
                            "lock": "unknown"}
     try:
         cp = subprocess.run(

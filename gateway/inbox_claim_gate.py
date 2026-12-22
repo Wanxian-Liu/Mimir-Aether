@@ -72,7 +72,7 @@ def gate_log_path() -> str:
     return ENV.get("BUZZ_INBOX_CLAIM_GATE_LOG") or (_home() + "/data/ops/api_claim_gate.jsonl")
 
 
-def parse_inbox_line(metadata: Optional[Dict[str, Any]]) -> Optional[Tuple[int, int]]:
+def parse_inbox_line(metadata: dict[str, Any] | None) -> tuple[int, int] | None:
     """把 `metadata.inbox_line` 解析成 (start, end)；无该字段/invalid => None。
 
     接受五种形态（派单方手写方便；机器只认这五种，不做模糊猜测）：
@@ -114,7 +114,7 @@ def parse_inbox_line(metadata: Optional[Dict[str, Any]]) -> Optional[Tuple[int, 
     return start, end
 
 
-def _log_gate(row: Dict[str, Any]) -> None:
+def _log_gate(row: dict[str, Any]) -> None:
     """闸台账（append-only JSONL）。写失败不致命，但要出声。"""
     try:
         path = gate_log_path()
@@ -128,7 +128,7 @@ def _log_gate(row: Dict[str, Any]) -> None:
         logger.warning("[inbox_claim_gate] 台账写入失败 %s: %s", gate_log_path(), exc)
 
 
-def _parse_claimed(out: str) -> Optional[Tuple[int, int]]:
+def _parse_claimed(out: str) -> tuple[int, int] | None:
     """从 `CLAIMED <owner> <start> <end> [prev_dispatched=N] | ...` 取区间。"""
     for line in (out or "").splitlines():
         parts = line.split()
@@ -148,9 +148,9 @@ class ClaimDecision:
     reason: str = ""
     start: int = 0
     end: int = 0
-    rc: Optional[int] = None
+    rc: int | None = None
     detail: str = ""
-    env: Dict[str, str] = field(default_factory=dict)
+    env: dict[str, str] = field(default_factory=dict)
 
     @property
     def rejected(self) -> bool:
@@ -165,7 +165,7 @@ class ClaimDecision:
                 % (self.state, self.rc, self.start, self.end, self.reason, self.detail[:200]))
 
 
-def _run_claim(args, env: Dict[str, str], timeout: float = 15.0):
+def _run_claim(args, env: dict[str, str], timeout: float = 15.0):
     tool = claim_tool_path()
     if not opath.exists(tool):
         return None, "claim tool missing: %s" % tool
@@ -180,7 +180,7 @@ def _run_claim(args, env: Dict[str, str], timeout: float = 15.0):
     return p, ((p.stdout or "") + (p.stderr or "")).strip()
 
 
-def claim_for_api_run(run_id: str, metadata: Optional[Dict[str, Any]]) -> ClaimDecision:
+def claim_for_api_run(run_id: str, metadata: dict[str, Any] | None) -> ClaimDecision:
     """api 直连通道唤醒前先走同一套认领；返回三态决策。
 
     调用点在 `api_server._handle_runs`（建 run 之前）。**不受理则必须可见拒**。

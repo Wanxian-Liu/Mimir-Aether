@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -34,7 +34,7 @@ class EvolutionSuggestion:
     suggested_changes: str = ""       # what to change
     confidence: float = 0.0           # 0-1
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "target": self.target,
             "action": self.action,
@@ -51,16 +51,16 @@ class ExecutionAnalysis:
     session_id: str = ""
     task_name: str = ""
     overall_rating: float = 0.0       # 0-1 overall execution quality
-    tool_issues: List[str] = field(default_factory=list)
-    suggestions: List[EvolutionSuggestion] = field(default_factory=list)
+    tool_issues: list[str] = field(default_factory=list)
+    suggestions: list[EvolutionSuggestion] = field(default_factory=list)
     summary: str = ""
     analyzed_at: str = ""
 
     def __post_init__(self):
         if not self.analyzed_at:
-            self.analyzed_at = datetime.now(timezone.utc).isoformat()
+            self.analyzed_at = datetime.now(UTC).isoformat()
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "session_id": self.session_id,
             "task_name": self.task_name,
@@ -74,7 +74,7 @@ class ExecutionAnalysis:
     def has_evolution_suggestions(self) -> bool:
         return len(self.suggestions) > 0
 
-    def top_suggestions(self, n: int = 3) -> List[EvolutionSuggestion]:
+    def top_suggestions(self, n: int = 3) -> list[EvolutionSuggestion]:
         return sorted(self.suggestions, key=lambda s: (s.priority, s.confidence), reverse=True)[:n]
 
 
@@ -123,7 +123,7 @@ Output ONLY valid JSON:
 
 def build_analysis_prompt(
     trace_text: str,
-    tool_quality: Dict[str, Any],
+    tool_quality: dict[str, Any],
     task_name: str = "",
 ) -> str:
     """Build the LLM analysis prompt from execution trace and quality data."""

@@ -21,13 +21,13 @@ def _env_truthy(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes")
 
 
-def _has_fix_or_deprecate_suggestions(suggestions: List[Any]) -> bool:
+def _has_fix_or_deprecate_suggestions(suggestions: list[Any]) -> bool:
     return any(getattr(s, "action", None) in ("fix", "deprecate") for s in suggestions)
 
 
 def maybe_fallback_evolution_suggestions(
     analysis: Any,
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
 ) -> Any:
     """When LLM returns no fix/deprecate but pipeline has errors, add one fix suggestion."""
     from agent.post_analysis import EvolutionSuggestion
@@ -63,7 +63,7 @@ def maybe_fallback_evolution_suggestions(
     return analysis
 
 
-def _pipeline_has_analysis_signal(pipeline_result: Dict[str, Any]) -> bool:
+def _pipeline_has_analysis_signal(pipeline_result: dict[str, Any]) -> bool:
     if pipeline_result.get("errors"):
         return True
     if pipeline_result.get("degraded_tools"):
@@ -79,11 +79,11 @@ def _extract_llm_text(response: Any) -> str:
 
 
 def run_post_analysis_sync(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     task_name: str = "",
     session_id: str = "",
-) -> Optional[str]:
+) -> str | None:
     """Run analysis when env is on and pipeline has errors/degraded tools.
 
     Returns a skip reason, or ``None`` when analysis ran (or artifact-only path).
@@ -193,7 +193,7 @@ def run_post_analysis_sync(
 
 
 def _run_post_analysis_tail(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     session_id: str = "",
     task_name: str = "",
@@ -216,7 +216,7 @@ def _run_post_analysis_tail(
 
 
 def schedule_post_close_analysis(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     task_name: str = "",
     session_id: str = "",

@@ -54,7 +54,7 @@ def _format_truncation_notice(dropped: int, window: int) -> str | None:
 _DEFAULT_HISTORY_WINDOW = 200
 
 
-def resolve_history_window() -> Tuple[int, str]:
+def resolve_history_window() -> tuple[int, str]:
     """解析历史窗口大小，返回 (窗口条数, 来源标签)。0 = 禁用窗口（全量重放）。
 
     优先级：env MIMIR_HISTORY_WINDOW > config.yaml context.max_recent_messages
@@ -167,7 +167,7 @@ class AgentMixin:
     async def _enrich_message_with_vision(
         self,
         user_text: str,
-        image_paths: List[str],
+        image_paths: list[str],
     ) -> str:
         """
         Auto-analyze user-attached images with the vision tool and prepend
@@ -235,7 +235,7 @@ class AgentMixin:
     async def _enrich_message_with_transcription(
         self,
         user_text: str,
-        audio_paths: List[str],
+        audio_paths: list[str],
     ) -> str:
         """
         Auto-transcribe user voice/audio messages using the configured STT provider
@@ -572,13 +572,13 @@ class AgentMixin:
         self,
         message: str,
         context_prompt: str,
-        history: List[Dict[str, Any]],
+        history: list[dict[str, Any]],
         source: SessionSource,
         session_id: str,
         session_key: str = None,
         _interrupt_depth: int = 0,
-        event_message_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        event_message_id: str | None = None,
+    ) -> dict[str, Any]:
         """
         Run the agent with the given message and context.
         
@@ -2035,7 +2035,7 @@ class AgentMixin:
                     if _sc and stream_task:
                         try:
                             await asyncio.wait_for(stream_task, timeout=5.0)
-                        except (asyncio.TimeoutError, asyncio.CancelledError):
+                        except (TimeoutError, asyncio.CancelledError):
                             stream_task.cancel()
                             try:
                                 await stream_task
@@ -2104,7 +2104,7 @@ class AgentMixin:
             if stream_task:
                 try:
                     await asyncio.wait_for(stream_task, timeout=5.0)
-                except (asyncio.TimeoutError, asyncio.CancelledError):
+                except (TimeoutError, asyncio.CancelledError):
                     stream_task.cancel()
                     try:
                         await stream_task
