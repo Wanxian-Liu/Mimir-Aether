@@ -115,3 +115,45 @@
 
 **剩余 70 条**（带点名的本地模块导入）**未动** —— 风险等级高于标准库裸名，
 需要逐条判定「是否被外部 import」，本轮未做。
+
+
+---
+
+## 闸四 · 更好的方案：用 linter 配置替代「删代码」（2026-12-22 · 刘哥问「你有什么更好方案」）
+
+### 实测读数（AST 全仓，1981 文件）
+
+| 读数 | 值 |
+|---|---|
+| 全仓 F401 剩余 | **1831** |
+| 有直接 `from <mod> import <name>` 引用者 | **0** |
+| 模块被 import 但名字无直接引用 | 255 |
+| 完全无人 import | 1576 |
+
+**关键**：`with_direct_importer = 0`。即按 AST 精确口径，**没有一条** F401 是被别的文件 `from mod import name` 引用的。
+（上轮「11 条白名单」是粗 grep 口径的产物——把同名符号在不同模块的引用算进来了。AST 按 (module, name) 对精确匹配后归零。）
+
+### 方案对比
+
+| 方案 | 做法 | 收益 | 风险 |
+|---|---|---|---|
+| A 全仓 `F401 --fix` | 删 1831 条 | linter 干净 | **已证伪**：第一批 306→14 |
+| B 逐条手删 | 1831 次人工判定 | linter 干净 | 1831 次判定成本，收益为 0 |
+| **C 配置 `ignore`（推荐）** | `pyproject.toml` 里把 F401 加进 ignore，或只对 `__init__.py` 保留 | **零代码改动**，读数立刻干净 | 零 |
+| D 只清 typing 迁移副产物 | 清 `Optional/Dict/List/Tuple` | 部分干净 | 中 |
+
+### 推荐 C 的理由
+
+1. **F401 在本仓不是缺陷信号**。这个仓大量使用 `from X import Y` 作为 re-export 枢纽（`__init__.py`、mixin 基类），linter 无法区分「真死导入」和「故意 re-export」。对一个 re-export 密集的仓，F401 天然高假阳性。
+2. **收益是零**：`pyproject.toml` 里 F401 本就不在 select 白名单，`.github/workflows/lint.yml` 是 advisory 恒 exit 0。今天零噪音零事故。
+3. **风险不为零**：1831 条里只要有一条是 re-export 枢纽，删掉就是 import 冒烟炸。已实测 0 条有直接引用者，但「无直接引用」≠「无间接依赖」（`import mod; mod.name` 形式 AST 查不到）。
+4. **建前两问**：Q-a 谁在等它？——无人。Q-b 不做的最坏结果？——`ruff check --select F401` 报 1831 条，没人看。
+
+### 结论
+
+**不做清理。** 若要让读数干净，改 `pyproject.toml`（零代码改动）。已做的那 6 条标准库裸名清理保留（`db8709f`，实测安全）。
+
+### 待补清单
+
+- [ ] 若采纳 C：`pyproject.toml` 加 `[tool.ruff.lint] ignore = ["F401"]` + 注释说明 re-export 密集仓的理由
+- [ ] 若要彻底：单独开单，用 AST 精确到 (module, name) 对 + import 冒烟闸门 + canary 分批
