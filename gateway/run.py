@@ -344,10 +344,10 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
 
     # Class-level defaults so partial construction in tests doesn't
     # blow up on attribute access.
-    _running_agents_ts: Dict[str, float] = {}
+    _running_agents_ts: dict[str, float] = {}
     _busy_input_mode: str = "interrupt"
     _restart_drain_timeout: float = DEFAULT_GATEWAY_RESTART_DRAIN_TIMEOUT
-    _exit_code: Optional[int] = None
+    _exit_code: int | None = None
     _draining: bool = False
     _restart_requested: bool = False
     _restart_task_started: bool = False
@@ -392,14 +392,14 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
         "btw": "_handle_btw_command",
         "voice": "_handle_voice_command",
     }
-    _stop_task: Optional[asyncio.Task] = None
-    _session_model_overrides: Dict[str, Dict[str, str]] = {}
-    _tracked_tasks: Dict[str, asyncio.Task] = {}
+    _stop_task: asyncio.Task | None = None
+    _session_model_overrides: dict[str, dict[str, str]] = {}
+    _tracked_tasks: dict[str, asyncio.Task] = {}
     
     def __init__(
         self,
-        config: Optional[GatewayConfig] = None,
-        session_db_factory: Optional[Any] = None,
+        config: GatewayConfig | None = None,
+        session_db_factory: Any | None = None,
     ):
         """Create the gateway runner.
 
@@ -412,7 +412,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
                 matches the historical ``SessionDB()`` lazy import inside this class.
         """
         self.config = config or load_gateway_config()
-        self.adapters: Dict[Platform, BasePlatformAdapter] = {}
+        self.adapters: dict[Platform, BasePlatformAdapter] = {}
 
         # Load ephemeral config from config.yaml / env vars.
         # Both are injected at API-call time only and never persisted.
@@ -464,20 +464,20 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
         self._shutdown_event = asyncio.Event()
         self._exit_cleanly = False
         self._exit_with_failure = False
-        self._exit_reason: Optional[str] = None
-        self._exit_code: Optional[int] = None
+        self._exit_reason: str | None = None
+        self._exit_code: int | None = None
         self._draining = False
         self._restart_requested = False
         self._restart_task_started = False
         self._restart_detached = False
         self._restart_via_service = False
-        self._stop_task: Optional[asyncio.Task] = None
+        self._stop_task: asyncio.Task | None = None
         
         # Track running agents per session for interrupt support
         # Key: session_key, Value: AIAgent instance
-        self._running_agents: Dict[str, Any] = {}
-        self._running_agents_ts: Dict[str, float] = {}  # start timestamp per session
-        self._pending_messages: Dict[str, str] = {}  # Queued messages during interrupt
+        self._running_agents: dict[str, Any] = {}
+        self._running_agents_ts: dict[str, float] = {}  # start timestamp per session
+        self._pending_messages: dict[str, str] = {}  # Queued messages during interrupt
 
         # Cache AIAgent instances per session to preserve prompt caching.
         # Without this, a new AIAgent is created per message, rebuilding the
@@ -486,7 +486,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
         # Key: session_key, Value: (AIAgent, config_signature_str)
         # LRU-ordered with max size limit to prevent unbounded memory growth.
         import threading as _threading
-        self._agent_cache: "OrderedDict[str, tuple]" = OrderedDict()
+        self._agent_cache: OrderedDict[str, tuple] = OrderedDict()
         # D3-P0-2: threading.Lock is CORRECT here because:
         # - _agent_cache is shared between asyncio event loop AND thread pool (run_in_executor)
         # - All critical sections are O(1) dict operations (get/pop/move_to_end)
@@ -497,18 +497,18 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
 
         # Per-session model overrides from /model command.
         # Key: session_key, Value: dict with model/provider/api_key/base_url/api_mode
-        self._session_model_overrides: Dict[str, Dict[str, str]] = {}
+        self._session_model_overrides: dict[str, dict[str, str]] = {}
         # Track pending exec approvals per session
         # Key: session_key, Value: {"command": str, "pattern_key": str, ...}
-        self._pending_approvals: Dict[str, Dict[str, Any]] = {}
+        self._pending_approvals: dict[str, dict[str, Any]] = {}
 
         # Track platforms that failed to connect for background reconnection.
         # Key: Platform enum, Value: {"config": platform_config, "attempts": int, "next_retry": float}
-        self._failed_platforms: Dict[Platform, Dict[str, Any]] = {}
+        self._failed_platforms: dict[Platform, dict[str, Any]] = {}
 
         # Track pending /update prompt responses per session.
         # Key: session_key, Value: True when a prompt is waiting for user input.
-        self._update_prompt_pending: Dict[str, bool] = {}
+        self._update_prompt_pending: dict[str, bool] = {}
 
         # Persistent Honcho managers keyed by gateway session key.
         # This preserves write_frequency="session" semantics across short-lived
@@ -532,7 +532,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
         self.hooks = HookRegistry()
 
         # Per-chat voice reply mode: "off" | "voice_only" | "all"
-        self._voice_mode: Dict[str, str] = self._load_voice_modes()
+        self._voice_mode: dict[str, str] = self._load_voice_modes()
 
         # Track background tasks to prevent garbage collection mid-execution
         self._background_tasks: set = set()
@@ -553,7 +553,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
     def _flush_memories_for_session(
         self,
         old_session_id: str,
-        session_key: Optional[str] = None,
+        session_key: str | None = None,
     ):
         """Prompt the agent to save memories/skills before context is lost.
 
@@ -657,7 +657,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
     async def _async_flush_memories(
         self,
         old_session_id: str,
-        session_key: Optional[str] = None,
+        session_key: str | None = None,
     ):
         """Run the sync memory flush in a thread pool so it won't block the event loop."""
         loop = asyncio.get_event_loop()
@@ -680,7 +680,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
     async def _await_flush_memories_for_manual_reset(
         self,
         old_session_id: str,
-        session_key: Optional[str] = None,
+        session_key: str | None = None,
     ) -> None:
         """Block /new|/reset until pre-reset memory flush finishes or times out."""
         if not old_session_id:
@@ -691,7 +691,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
                 self._async_flush_memories(old_session_id, session_key),
                 timeout=timeout,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "Pre-reset memory flush timed out after %.0fs (session=%s); "
                 "proceeding with reset",
@@ -709,7 +709,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
         self, 
         platform: Platform, 
         config: Any
-    ) -> Optional[BasePlatformAdapter]:
+    ) -> BasePlatformAdapter | None:
         """Create the appropriate adapter for a platform."""
         if hasattr(config, "extra") and isinstance(config.extra, dict):
             config.extra.setdefault(
@@ -968,7 +968,7 @@ class GatewayRunner(VoiceMixin, CronMixin, HealthMixin, SessionMixin, RouterMixi
 
         return bool(check_ids & allowed_ids)
 
-    def _get_unauthorized_dm_behavior(self, platform: Optional[Platform]) -> str:
+    def _get_unauthorized_dm_behavior(self, platform: Platform | None) -> str:
         """Return how unauthorized DMs should be handled for a platform."""
         config = getattr(self, "config", None)
         if config and hasattr(config, "get_unauthorized_dm_behavior"):
@@ -1036,7 +1036,7 @@ def _start_cron_ticker(
     logger.info("Cron ticker stopped")
 
 
-async def start_gateway(config: Optional[GatewayConfig] = None, replace: bool = False, verbosity: Optional[int] = 0) -> bool:
+async def start_gateway(config: GatewayConfig | None = None, replace: bool = False, verbosity: int | None = 0) -> bool:
     """
     Start the gateway and run until interrupted.
     

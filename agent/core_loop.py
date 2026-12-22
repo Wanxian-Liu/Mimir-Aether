@@ -159,7 +159,7 @@ logger = logging.getLogger(__name__)
 # ── DEPRECATED since d4 P0-1: migrated to agent/tools/repair.repair_write_file_args ──
 # Redirecting for backward compatibility with any external callers.
 # Remove after 2026Q3 if unused.
-def _parse_write_file_arguments_string(raw_args: str) -> Optional[Dict[str, Any]]:
+def _parse_write_file_arguments_string(raw_args: str) -> dict[str, Any] | None:
     """[DEPRECATED] → agent.tools.repair.repair_write_file_args"""
     from .tools.repair import repair_write_file_args
     return repair_write_file_args(raw_args)
@@ -186,7 +186,7 @@ class _BuiltinSessionDbFactory:
 
     __slots__ = ()
 
-    def create_session_db(self) -> Optional[Any]:
+    def create_session_db(self) -> Any | None:
         if SessionDB is None:
             return None
         try:
@@ -200,7 +200,7 @@ class _BuiltinCheckpointBackend:
 
     __slots__ = ()
 
-    def load_checkpoint(self, task_id: str) -> Optional[Any]:
+    def load_checkpoint(self, task_id: str) -> Any | None:
         from checkpoint_manager import get_checkpoint_manager
 
         return get_checkpoint_manager().load_checkpoint(task_id)
@@ -208,7 +208,7 @@ class _BuiltinCheckpointBackend:
     def save_checkpoint(
         self,
         task_id: str,
-        state: Dict[str, Any],
+        state: dict[str, Any],
         current_step: int = 0,
         next_action: str = "继续执行",
     ) -> bool:
@@ -232,7 +232,7 @@ class _BuiltinSessionRestore:
     def __init__(self, agent: "MimirAetherAgent") -> None:
         self._agent = agent
 
-    def restore_after_init(self, session_id: Optional[str] = None) -> bool:
+    def restore_after_init(self, session_id: str | None = None) -> bool:
         return self._agent._builtin_restore_session(session_id)
 
 
@@ -269,12 +269,12 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         tool_gen_callback: callable = None,
         # Fallback机制
         fallback_model: dict = None,
-        llm_backend: Optional[LlmInvocationPort] = None,
-        tool_backend: Optional[ToolInvocationPort] = None,
-        session_backend: Optional[SessionRestorePort] = None,
-        session_db_factory: Optional[SessionDbClientFactory] = None,
-        checkpoint_backend: Optional[CheckpointPersistencePort] = None,
-        kernel_overrides: Optional[AgentKernelOverrides] = None,
+        llm_backend: LlmInvocationPort | None = None,
+        tool_backend: ToolInvocationPort | None = None,
+        session_backend: SessionRestorePort | None = None,
+        session_db_factory: SessionDbClientFactory | None = None,
+        checkpoint_backend: CheckpointPersistencePort | None = None,
+        kernel_overrides: AgentKernelOverrides | None = None,
         enabled_toolsets: list = None,
         disabled_toolsets: list = None,
     ):
@@ -365,11 +365,11 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
             enable_truncate=True,
         )
 
-        self.conversation_history: List[Message] = []
+        self.conversation_history: list[Message] = []
         # 计量透传（2026-09-26）：本轮运行指标 + 本轮真实消息轨迹（原始 dict 列表）。
         # 供 run_agent 适配层回传给父代理/delegate（旧形态：适配层硬编码 0 + 回显入参历史）。
-        self.last_run_metrics: Dict[str, Any] = {}
-        self.last_run_messages: List[Dict[str, Any]] = []
+        self.last_run_metrics: dict[str, Any] = {}
+        self.last_run_messages: list[dict[str, Any]] = []
         self.max_history_length = 200  # 对齐 1M 上下文 (200条×~5K=~1M tokens)
 
         from agent.subdirectory_hints import SubdirectoryHintTracker
@@ -378,7 +378,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         self._subdirectory_hints = SubdirectoryHintTracker(working_dir=_hint_root)
 
         # 初始化凭证池(先于compressor — 获取context_length需要API key/base_url)
-        self._credential_pool: Optional[CredentialPool] = None
+        self._credential_pool: CredentialPool | None = None
         self._init_credential_pool()
 
         # 获取模型真实context_length (DeepSeek V4 Pro = 1M)
@@ -457,16 +457,16 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
             self.system_prompt = self._build_system_prompt()
 
         # 轨迹记录
-        self._trajectory: List[Dict] = []
+        self._trajectory: list[dict] = []
 
         # 工具调用并发限制(最多同时执行5个工具)
         self._tool_semaphore = asyncio.Semaphore(5)
 
         # Hermes风格执行元数据(学习自Hermes)
         # 在run_conversation开始时初始化
-        self._tool_errors: List[ToolError] = []
-        self._reasoning_per_turn: List[Optional[str]] = []
-        self._execution_metadata: Optional[ExecutionMetadata] = None
+        self._tool_errors: list[ToolError] = []
+        self._reasoning_per_turn: list[str | None] = []
+        self._execution_metadata: ExecutionMetadata | None = None
         self._current_turn: int = 0  # 当前轮次，用于ToolError记录
 
         # 中断机制(学习自Hermes)
@@ -616,7 +616,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
 
     async def run_conversation(
         self, user_message: str,
-        conversation_history: List[Dict[str, Any]] = None,
+        conversation_history: list[dict[str, Any]] = None,
     ) -> str:
         """
         完整对话运行
@@ -773,7 +773,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         # A3: max_turns 分档（任务前置声明 > 环境变量 MIMIR_MAX_TURNS_TIER > 默认）
         # 解析出的档位在本轮 run_conversation 内生效，作为 MimirAgentLoop 的 max_turns。
         # 声明片段从消息中剥离（元数据不进模型上下文）；若无声明则回落 default。
-        self._resolved_max_turns: Optional[int] = None
+        self._resolved_max_turns: int | None = None
         self._max_turns_tier: str = "default"
         try:
             from .max_turns_tier import resolve_max_turns_tier
@@ -977,7 +977,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
                         self._call_model_with_tokens(msgs, session_id),
                         timeout=3600.0,
                     )
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     _model_call_adapter.last_error_kind = "exception"
                     return None
                 except Exception as _e:
@@ -1247,7 +1247,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
                     current_step=_current_step,
                     next_action="等待用户继续或重新开始",
                 )
-                return f"对话已被中断。" + (f" 您的输入: {self._interrupt_message}" if self._interrupt_message else "")
+                return "对话已被中断。" + (f" 您的输入: {self._interrupt_message}" if self._interrupt_message else "")
             
             try:
                 self._invoke_hook(
@@ -1364,9 +1364,9 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         name: str,
         description: str,
         handler: Callable,
-        schema: Dict[str, Any],
+        schema: dict[str, Any],
         category: str = "general",
-        tags: List[str] = None,
+        tags: list[str] = None,
         version: str = "1.0.0",
         author: str = "MimirAether"
     ) -> bool:
@@ -1397,7 +1397,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
             author=author
         )
 
-    def get_skill_stats(self) -> Dict[str, Any]:
+    def get_skill_stats(self) -> dict[str, Any]:
         """
         获取Skill统计信息
 
@@ -1406,7 +1406,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         """
         return self.skill_manager.get_statistics()
 
-    def list_skills(self, category: str = None) -> List:
+    def list_skills(self, category: str = None) -> list:
         """
         列出Skills
 
@@ -1597,7 +1597,7 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         "on_session_end",     # 会话结束
     }
 
-    def _invoke_hook(self, hook_name: str, **kwargs) -> List[Any]:
+    def _invoke_hook(self, hook_name: str, **kwargs) -> list[Any]:
         """
         调用指定名称的所有Hook
 

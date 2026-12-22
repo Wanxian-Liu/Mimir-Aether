@@ -130,7 +130,7 @@ _firecrawl_client = None
 _firecrawl_client_config = None
 
 
-def _get_direct_firecrawl_config() -> Optional[tuple[Dict[str, str], tuple[str, Optional[str], Optional[str]]]]:
+def _get_direct_firecrawl_config() -> tuple[dict[str, str], tuple[str, str | None, str | None]] | None:
     """Return explicit direct Firecrawl kwargs + cache key, or None when unset."""
     api_key = os.getenv("FIRECRAWL_API_KEY", "").strip()
     api_url = os.getenv("FIRECRAWL_API_URL", "").strip().rstrip("/")
@@ -138,7 +138,7 @@ def _get_direct_firecrawl_config() -> Optional[tuple[Dict[str, str], tuple[str, 
     if not api_key and not api_url:
         return None
 
-    kwargs: Dict[str, str] = {}
+    kwargs: dict[str, str] = {}
     if api_key:
         kwargs["api_key"] = api_key
     if api_url:
@@ -335,13 +335,13 @@ def _normalize_tavily_search_results(response: dict) -> dict:
     return {"success": True, "data": {"web": web_results}}
 
 
-def _normalize_tavily_documents(response: dict, fallback_url: str = "") -> List[Dict[str, Any]]:
+def _normalize_tavily_documents(response: dict, fallback_url: str = "") -> list[dict[str, Any]]:
     """Normalize Tavily /extract or /crawl response to the standard document format.
 
     Maps results to ``{url, title, content, raw_content, metadata}`` and
     includes any ``failed_results`` / ``failed_urls`` as error entries.
     """
-    documents: List[Dict[str, Any]] = []
+    documents: list[dict[str, Any]] = []
     for result in response.get("results", []):
         url = result.get("url", fallback_url)
         raw = result.get("raw_content", "") or result.get("content", "")
@@ -398,12 +398,12 @@ def _to_plain_object(value: Any) -> Any:
     return value
 
 
-def _normalize_result_list(values: Any) -> List[Dict[str, Any]]:
+def _normalize_result_list(values: Any) -> list[dict[str, Any]]:
     """Normalize mixed SDK/list payloads into a list of dicts."""
     if not isinstance(values, list):
         return []
 
-    normalized: List[Dict[str, Any]] = []
+    normalized: list[dict[str, Any]] = []
     for item in values:
         plain = _to_plain_object(item)
         if isinstance(plain, dict):
@@ -411,7 +411,7 @@ def _normalize_result_list(values: Any) -> List[Dict[str, Any]]:
     return normalized
 
 
-def _extract_web_search_results(response: Any) -> List[Dict[str, Any]]:
+def _extract_web_search_results(response: Any) -> list[dict[str, Any]]:
     """Extract Firecrawl search results across SDK/direct/gateway response shapes."""
     response_plain = _to_plain_object(response)
 
@@ -442,7 +442,7 @@ def _extract_web_search_results(response: Any) -> List[Dict[str, Any]]:
     return []
 
 
-def _extract_scrape_payload(scrape_result: Any) -> Dict[str, Any]:
+def _extract_scrape_payload(scrape_result: Any) -> dict[str, Any]:
     """Normalize Firecrawl scrape payload shape across SDK and gateway variants."""
     result_plain = _to_plain_object(scrape_result)
     if not isinstance(result_plain, dict):
@@ -466,13 +466,13 @@ def _is_nous_auxiliary_client(client: Any) -> bool:
     return host == "nousresearch.com" or host.endswith(".nousresearch.com")
 
 
-def _resolve_web_extract_auxiliary(model: Optional[str] = None) -> tuple[Optional[Any], Optional[str], Dict[str, Any]]:
+def _resolve_web_extract_auxiliary(model: str | None = None) -> tuple[Any | None, str | None, dict[str, Any]]:
     """Resolve the current web-extract auxiliary client, model, and extra body."""
     client, default_model = get_async_text_auxiliary_client("web_extract")
     configured_model = os.getenv("AUXILIARY_WEB_EXTRACT_MODEL", "").strip()
     effective_model = model or configured_model or default_model
 
-    extra_body: Dict[str, Any] = {}
+    extra_body: dict[str, Any] = {}
     if client is not None and _is_nous_auxiliary_client(client):
         from agent.auxiliary_client import get_auxiliary_extra_body
         extra_body = get_auxiliary_extra_body() or {"tags": ["product=hermes-agent"]}
@@ -480,7 +480,7 @@ def _resolve_web_extract_auxiliary(model: Optional[str] = None) -> tuple[Optiona
     return client, effective_model, extra_body
 
 
-def _get_default_summarizer_model() -> Optional[str]:
+def _get_default_summarizer_model() -> str | None:
     """Return the current default model for web extraction summarization."""
     _, model, _ = _resolve_web_extract_auxiliary()
     return model
@@ -492,9 +492,9 @@ async def process_content_with_llm(
     content: str, 
     url: str = "", 
     title: str = "",
-    model: Optional[str] = None,
+    model: str | None = None,
     min_length: int = DEFAULT_MIN_LENGTH_FOR_SUMMARIZATION
-) -> Optional[str]:
+) -> str | None:
     """
     Process web content using LLM to create intelligent summaries with key excerpts.
     
@@ -591,11 +591,11 @@ async def process_content_with_llm(
 async def _call_summarizer_llm(
     content: str, 
     context_str: str, 
-    model: Optional[str], 
+    model: str | None, 
     max_tokens: int = 20000,
     is_chunk: bool = False,
     chunk_info: str = ""
-) -> Optional[str]:
+) -> str | None:
     """
     Make a single LLM call to summarize content.
     
@@ -707,10 +707,10 @@ Create a markdown summary that captures all key information in a well-organized,
 async def _process_large_content_chunked(
     content: str, 
     context_str: str, 
-    model: Optional[str], 
+    model: str | None, 
     chunk_size: int,
     max_output_size: int
-) -> Optional[str]:
+) -> str | None:
     """
     Process large content by chunking, summarizing each chunk in parallel,
     then synthesizing the summaries.
@@ -734,7 +734,7 @@ async def _process_large_content_chunked(
     logger.info("Split into %d chunks of ~%d chars each", len(chunks), chunk_size)
     
     # Summarize each chunk in parallel
-    async def summarize_chunk(chunk_idx: int, chunk_content: str) -> tuple[int, Optional[str]]:
+    async def summarize_chunk(chunk_idx: int, chunk_content: str) -> tuple[int, str | None]:
         """Summarize a single chunk."""
         try:
             chunk_info = f"[Processing chunk {chunk_idx + 1} of {len(chunks)}]"
@@ -937,7 +937,7 @@ def _exa_search(query: str, limit: int = 10) -> dict:
     return {"success": True, "data": {"web": web_results}}
 
 
-def _exa_extract(urls: List[str]) -> List[Dict[str, Any]]:
+def _exa_extract(urls: list[str]) -> list[dict[str, Any]]:
     """Extract content from URLs using the Exa SDK.
 
     Returns a list of result dicts matching the structure expected by the
@@ -1002,7 +1002,7 @@ def _parallel_search(query: str, limit: int = 5) -> dict:
     return {"success": True, "data": {"web": web_results}}
 
 
-async def _parallel_extract(urls: List[str]) -> List[Dict[str, Any]]:
+async def _parallel_extract(urls: list[str]) -> list[dict[str, Any]]:
     """Extract content from URLs using the Parallel async SDK.
 
     Returns a list of result dicts matching the structure expected by the
@@ -1165,7 +1165,7 @@ def web_search_tool(query: str, limit: int = 5) -> str:
         return result_json
         
     except Exception as e:
-        error_msg = f"Error searching web: {str(e)}"
+        error_msg = f"Error searching web: {e!s}"
         logger.debug("%s", error_msg)
 
         debug_call_data["error"] = error_msg
@@ -1176,10 +1176,10 @@ def web_search_tool(query: str, limit: int = 5) -> str:
 
 
 async def web_extract_tool(
-    urls: List[str],
+    urls: list[str],
     format: str = None,
     use_llm_processing: bool = True,
-    model: Optional[str] = None,
+    model: str | None = None,
     min_length: int = DEFAULT_MIN_LENGTH_FOR_SUMMARIZATION
 ) -> str:
     """
@@ -1238,7 +1238,7 @@ async def web_extract_tool(
 
         # ── SSRF protection — filter out private/internal URLs before any backend ──
         safe_urls = []
-        ssrf_blocked: List[Dict[str, Any]] = []
+        ssrf_blocked: list[dict[str, Any]] = []
         for url in urls:
             if not is_safe_url(url):
                 ssrf_blocked.append({
@@ -1268,7 +1268,7 @@ async def web_extract_tool(
             else:
                 # ── Firecrawl extraction ──
                 # Determine requested formats for Firecrawl v2
-                formats: List[str] = []
+                formats: list[str] = []
                 if format == "markdown":
                     formats = ["markdown"]
                 elif format == "html":
@@ -1279,7 +1279,7 @@ async def web_extract_tool(
 
                 # Always use individual scraping for simplicity and reliability
                 # Batch scraping adds complexity without much benefit for small numbers of URLs
-                results: List[Dict[str, Any]] = []
+                results: list[dict[str, Any]] = []
 
                 from tools.interrupt import is_interrupted as _is_interrupted
                 for url in safe_urls:
@@ -1311,7 +1311,7 @@ async def web_extract_tool(
                                 ),
                                 timeout=60,
                             )
-                        except asyncio.TimeoutError:
+                        except TimeoutError:
                             logger.warning("Firecrawl scrape timed out for %s", url)
                             results.append({
                                 "url": url, "title": "", "content": "",
@@ -1493,7 +1493,7 @@ async def web_extract_tool(
         return cleaned_result
             
     except Exception as e:
-        error_msg = f"Error extracting content: {str(e)}"
+        error_msg = f"Error extracting content: {e!s}"
         logger.debug("%s", error_msg)
         
         debug_call_data["error"] = error_msg
@@ -1508,7 +1508,7 @@ async def web_crawl_tool(
     instructions: str = None, 
     depth: str = "basic", 
     use_llm_processing: bool = True,
-    model: Optional[str] = None,
+    model: str | None = None,
     min_length: int = DEFAULT_MIN_LENGTH_FOR_SUMMARIZATION
 ) -> str:
     """
@@ -1579,7 +1579,7 @@ async def web_crawl_tool(
                 return tool_error("Interrupted", success=False)
 
             logger.info("Tavily crawl: %s", url)
-            payload: Dict[str, Any] = {
+            payload: dict[str, Any] = {
                 "url": url,
                 "limit": 20,
                 "extract_depth": depth,
@@ -1698,7 +1698,7 @@ async def web_crawl_tool(
             logger.debug("Crawl API call failed: %s", e)
             raise
 
-        pages: List[Dict[str, Any]] = []
+        pages: list[dict[str, Any]] = []
         
         # Process crawl results - the crawl method returns a CrawlJob object with data attribute
         data_list = []
@@ -1906,7 +1906,7 @@ async def web_crawl_tool(
         return cleaned_result
         
     except Exception as e:
-        error_msg = f"Error crawling website: {str(e)}"
+        error_msg = f"Error crawling website: {e!s}"
         logger.debug("%s", error_msg)
         
         debug_call_data["error"] = error_msg

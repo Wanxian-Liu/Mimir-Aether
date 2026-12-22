@@ -353,7 +353,7 @@ def _strip_inline_comment(raw: str):
     return raw.split("#", 1)[0].strip(), True
 
 
-def resolve_effective_window_cap() -> Optional[int]:
+def resolve_effective_window_cap() -> int | None:
     """B9：有效窗口上限真源——tuned 键 ``compressor.effective_window_tokens``。
 
     **只有显式置位（tuned overrides 里存在该键）才返回上限**；键缺失 / 非法 /
@@ -379,7 +379,7 @@ def resolve_effective_window_cap() -> Optional[int]:
 
 def apply_effective_window_cap(
     configured: int, source: str, context_length: int
-) -> Tuple[int, str]:
+) -> tuple[int, str]:
     """B9：把阈值按「有效窗口」封顶（只降不升）。
 
     ``threshold = min(configured, cap, floor(0.75 x context_length))``
@@ -417,7 +417,7 @@ def apply_effective_window_cap(
     return winner_value, f"{source} {winner_suffix}"
 
 
-def resolve_threshold_percent(env=None) -> Tuple[float, str]:
+def resolve_threshold_percent(env=None) -> tuple[float, str]:
     """阈值百分比真源：env MIMIR_COMPRESS_THRESHOLD > tuned > 默认 0.50。
 
     Returns ``(percent, source)``；source 形如 ``env:MIMIR_COMPRESS_THRESHOLD`` /
@@ -454,9 +454,9 @@ def resolve_threshold_percent(env=None) -> Tuple[float, str]:
 
 def resolve_threshold_tokens(
     context_length: int,
-    threshold_percent: Optional[float] = None,
+    threshold_percent: float | None = None,
     env=None,
-) -> Tuple[int, str]:
+) -> tuple[int, str]:
     """绝对阈值真源：env MIMIR_COMPRESS_THRESHOLD_TOKENS > percent x context_length。
 
     绝对 token 数优先（运维一键钉死），否则按百分比解析——百分比本身也走
@@ -601,7 +601,7 @@ class ContextCompressorV2:
         )
         
         # 内部状态
-        self._previous_summary: Optional[str] = None
+        self._previous_summary: str | None = None
         self._summary_failure_cooldown_until: float = 0.0
         # compression_count tracks cumulative compressions per session
         # P0-2 修复（2026-08-12）：此前 __init__ 缺失该初始化，首次真实压缩到 L641 时
@@ -616,7 +616,7 @@ class ContextCompressorV2:
                 f"tail={self.tail_token_budget} (dynamic)"
             )
     
-    def ingest_usage(self, usage: Dict[str, Any]) -> None:
+    def ingest_usage(self, usage: dict[str, Any]) -> None:
         """Ingest token usage from LLM API response."""
         self.last_prompt_tokens = usage.get("prompt_tokens", 0)
         self.last_completion_tokens = usage.get("completion_tokens", 0)
@@ -652,7 +652,7 @@ class ContextCompressorV2:
         tokens = prompt_tokens if prompt_tokens is not None else 0
         return tokens >= self.threshold_tokens
 
-    def should_compress_info(self, prompt_tokens: Optional[int] = None, now: Optional[float] = None) -> Tuple[bool, str]:
+    def should_compress_info(self, prompt_tokens: int | None = None, now: float | None = None) -> tuple[bool, str]:
         """修复（2026-08-05，核心体检-2 OpenClaw发现）：返回(bool, reason) tuple——对齐Hermes。
 
         原should_compress只返回bool，无reason（silent overflow）：
@@ -687,7 +687,7 @@ class ContextCompressorV2:
 
         return True, "threshold"
 
-    def has_content_to_compress(self, messages: List[Dict[str, Any]]) -> bool:
+    def has_content_to_compress(self, messages: list[dict[str, Any]]) -> bool:
         """Quick check: is there anything in messages that can be compacted?
 
         Returns False when messages are entirely within the protected zone
@@ -699,7 +699,7 @@ class ContextCompressorV2:
         protected = self.protect_first_n + self.protect_last_n
         return len(messages) > protected
 
-    def should_compress_preflight(self, messages: List[Dict[str, Any]]) -> bool:
+    def should_compress_preflight(self, messages: list[dict[str, Any]]) -> bool:
         """API调用前的快速预检（廉价估算，无真实token计数）。
 
         先检查是否有内容可压缩（has_content_to_compress），
@@ -710,7 +710,7 @@ class ContextCompressorV2:
         estimated = self._estimate_tokens(messages)
         return estimated >= self.threshold_tokens * self.preflight_relax_ratio
     
-    def needs_compression(self, messages: List[Dict] = None) -> bool:
+    def needs_compression(self, messages: list[dict] = None) -> bool:
         """Check if compression is needed (uses last_prompt_tokens).
 
         T16（2026-09-14）：加**盘上持久化**冷却闸（agent/compress_cooldown.py）。
@@ -742,7 +742,7 @@ class ContextCompressorV2:
                 return False
         return True
     
-    def _estimate_tokens(self, messages: List[Dict]) -> int:
+    def _estimate_tokens(self, messages: list[dict]) -> int:
         total = 0
         for msg in messages:
             # P0-4: 跳过 C1 注入的消息（避免压缩机误判上下文膨胀）
@@ -758,10 +758,10 @@ class ContextCompressorV2:
     
     def _prune_old_tool_results(
         self, 
-        messages: List[Dict], 
+        messages: list[dict], 
         protect_tail_count: int = 10,
         protect_tail_tokens: int = None
-    ) -> Tuple[List[Dict], int]:
+    ) -> tuple[list[dict], int]:
         if not messages:
             return messages, 0
         
@@ -803,12 +803,12 @@ class ContextCompressorV2:
         
         return result, pruned
     
-    def _compute_summary_budget(self, turns: List[Dict]) -> int:
+    def _compute_summary_budget(self, turns: list[dict]) -> int:
         content_tokens = self._estimate_tokens(turns)
         budget = int(content_tokens * _SUMMARY_RATIO)
         return max(_MIN_SUMMARY_TOKENS, min(budget, self.max_summary_tokens))
     
-    def _serialize_for_summary(self, turns: List[Dict]) -> str:
+    def _serialize_for_summary(self, turns: list[dict]) -> str:
         parts = []
         _CONTENT_MAX = 6000
         _CONTENT_HEAD = 4000
@@ -848,7 +848,7 @@ class ContextCompressorV2:
         
         return "\n\n".join(parts)
     
-    def _generate_template_summary(self, turns: List[Dict], previous: str = None) -> str:
+    def _generate_template_summary(self, turns: list[dict], previous: str = None) -> str:
         user_count = sum(1 for m in turns if m.get("role") == "user")
         assistant_count = sum(1 for m in turns if m.get("role") == "assistant")
         tool_count = sum(1 for m in turns if m.get("role") == "tool")
@@ -865,10 +865,10 @@ class ContextCompressorV2:
                     topics.append(content[:80])
         
         lines = [
-            f"## 对话摘要",
+            "## 对话摘要",
             f"共{len(turns)}条消息（用户:{user_count} 助手:{assistant_count} 工具:{tool_count}）",
             "",
-            f"## 涉及内容",
+            "## 涉及内容",
         ]
         
         if topics:
@@ -881,7 +881,7 @@ class ContextCompressorV2:
         
         return "\n".join(lines)
     
-    def _collect_entities(self, messages) -> List[str]:
+    def _collect_entities(self, messages) -> list[str]:
         """RS14-C1：按 ENTITY_PATTERN 提取关键实体（去重排序，不截断——闸门按全量判定）。"""
         text = (
             json.dumps(messages, ensure_ascii=False)
@@ -924,7 +924,7 @@ class ContextCompressorV2:
             )
         return "\n\n" + ENTITY_INDEX_HEADING + "\n" + "\n".join(f"- {e}" for e in kept) + "\n"
 
-    async def _generate_summary(self, turns_to_summarize: List[Dict]) -> Tuple[Optional[str], str]:
+    async def _generate_summary(self, turns_to_summarize: list[dict]) -> tuple[str | None, str]:
         now = time.monotonic()
         # RS14-D1：本次尝试的仪器化初值（必须放在 cooldown 早退之前，否则早退时
         # 记录会带上上一轮的残留耗时 —— 又一处"读数不可信"）
@@ -974,7 +974,7 @@ class ContextCompressorV2:
             + self._entity_index_block(turns_to_summarize)
         ), "template"
     
-    async def _call_summary_llm(self, content: str, max_tokens: int) -> Optional[str]:
+    async def _call_summary_llm(self, content: str, max_tokens: int) -> str | None:
         import json
         
         api_key = self.api_key or os.environ.get("DEEPSEEK_API_KEY", "")
@@ -1094,7 +1094,7 @@ TURNS TO SUMMARIZE:
                 break
         return f"{SUMMARY_PREFIX}\n{text}" if text else SUMMARY_PREFIX
     
-    def _sanitize_tool_pairs(self, messages: List[Dict]) -> List[Dict]:
+    def _sanitize_tool_pairs(self, messages: list[dict]) -> list[dict]:
         surviving_ids = set()
         for msg in messages:
             if msg.get("role") == "assistant":
@@ -1166,7 +1166,7 @@ TURNS TO SUMMARIZE:
         
         return messages
     
-    def _find_tail_cut_by_tokens(self, messages: List[Dict], head_end: int) -> int:
+    def _find_tail_cut_by_tokens(self, messages: list[dict], head_end: int) -> int:
         n = len(messages)
         min_tail = min(3, n - head_end - 1) if n - head_end > 1 else 0
         soft_ceiling = int(self.tail_token_budget * 1.5)
@@ -1195,19 +1195,19 @@ TURNS TO SUMMARIZE:
         
         return max(cut_idx, head_end + 1)
     
-    def _align_boundary_forward(self, messages: List[Dict], idx: int) -> int:
+    def _align_boundary_forward(self, messages: list[dict], idx: int) -> int:
         while idx < len(messages) and messages[idx].get("role") == "tool":
             idx += 1
         return idx
     
-    def _align_boundary_backward(self, messages: List[Dict], idx: int) -> int:
+    def _align_boundary_backward(self, messages: list[dict], idx: int) -> int:
         """Align backward to non-tool message boundary."""
         while idx > 0 and messages[idx - 1].get("role") == "tool":
             idx -= 1
         return max(idx, 0)
     
     @staticmethod
-    def _get_tool_call_id(msg: Dict) -> Optional[str]:
+    def _get_tool_call_id(msg: dict) -> str | None:
         """Extract tool call ID from a message dict."""
         if msg.get("role") != "tool":
             return None
@@ -1223,10 +1223,10 @@ TURNS TO SUMMARIZE:
     
     async def compress(
         self, 
-        messages: List[Dict], 
+        messages: list[dict], 
         current_tokens: int = None,
         focus_topic: str = None
-    ) -> Tuple[List[Dict], CompressionResult]:
+    ) -> tuple[list[dict], CompressionResult]:
         n_messages = len(messages)
         _min_for_compress = self.protect_first_n + 3 + 1
         
@@ -1370,7 +1370,7 @@ def _with_summary_prefix(summary: str) -> str:
 ContextCompressor = ContextCompressorV2
 
 
-def compress_conversation(messages: List[Dict], **kwargs) -> Tuple[List[Dict], CompressionResult]:
+def compress_conversation(messages: list[dict], **kwargs) -> tuple[list[dict], CompressionResult]:
     # 分离ContextCompressorV2的__init__参数和其他参数
     init_keys = {'model', 'threshold_percent', 'protect_first_n', 'protect_last_n', 
                  'tail_token_budget', 'summary_target_ratio', 'summary_model', 
@@ -1414,7 +1414,7 @@ if __name__ == "__main__":
     
     compressed, result = compressor.compress(test_messages)
     
-    print(f"\n结果:")
+    print("\n结果:")
     print(f"  压缩后: {result.compressed_count} 条消息")
     print(f"  Token节省: {result.original_tokens - result.compressed_tokens}")
     print(f"  摘要模式: {result.summary_mode}")
@@ -2142,9 +2142,9 @@ class MimirContextCompressor(ContextCompressorV2):
     
     def prune_tool_results_aggressive(
         self, 
-        messages: List[Dict],
+        messages: list[dict],
         keep_last: int = 5
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """
         激进工具结果修剪
         
@@ -2173,9 +2173,9 @@ class MimirContextCompressor(ContextCompressorV2):
     
     def protect_tail_by_tokens(
         self,
-        messages: List[Dict],
+        messages: list[dict],
         token_budget: int
-    ) -> Tuple[List[Dict], List[Dict]]:
+    ) -> tuple[list[dict], list[dict]]:
         """
         按token预算保护尾部消息
         
@@ -2215,7 +2215,7 @@ class MimirContextCompressor(ContextCompressorV2):
         prompt_tokens: int,
         completion_tokens: int = 0,
         include_reserve: bool = True
-    ) -> Tuple[bool, str]:
+    ) -> tuple[bool, str]:
         """
         判断是否应触发压缩
         

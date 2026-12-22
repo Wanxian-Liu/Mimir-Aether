@@ -31,7 +31,7 @@ import re
 import sys
 import tempfile
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from mimiraether_constants import get_mimiraether_home
 from typing import Dict, Any, List, Optional
@@ -116,7 +116,7 @@ TRUNC_MARKER = " [...] (truncated) "
 
 def shrink_long_entry(
     entry: str,
-    max_chars: Optional[int] = None,
+    max_chars: int | None = None,
     head_ratio: float = TRUNC_HEAD_RATIO,
     tail_ratio: float = TRUNC_TAIL_RATIO,
 ) -> "tuple[str, bool]":
@@ -188,7 +188,7 @@ _INVISIBLE_CHARS = {
 }
 
 
-def _scan_memory_content(content: str) -> Optional[str]:
+def _scan_memory_content(content: str) -> str | None:
     """Scan memory content for injection/exfil patterns. Returns error string if blocked."""
     # Check invisible unicode
     for char in _INVISIBLE_CHARS:
@@ -215,12 +215,12 @@ class MemoryStore:
     """
 
     def __init__(self, memory_char_limit: int = 8000, user_char_limit: int = 4000):
-        self.memory_entries: List[str] = []
-        self.user_entries: List[str] = []
+        self.memory_entries: list[str] = []
+        self.user_entries: list[str] = []
         self.memory_char_limit = memory_char_limit
         self.user_char_limit = user_char_limit
         # Frozen snapshot for system prompt -- set once at load_from_disk()
-        self._system_prompt_snapshot: Dict[str, str] = {"memory": "", "user": ""}
+        self._system_prompt_snapshot: dict[str, str] = {"memory": "", "user": ""}
 
     def load_from_disk(self):
         """Load entries from MEMORY.md and USER.md, capture system prompt snapshot."""
@@ -293,7 +293,7 @@ class MemoryStore:
             import shutil
             shutil.copy2(path, bak_path)
             logger.debug(f"Backed up {path.name} ({file_size:,} bytes) to {bak_path.name}")
-        except (OSError, IOError) as e:
+        except OSError as e:
             logger.warning(f"Failed to backup {path.name}: {e}")
 
     def save_to_disk(self, target: str):
@@ -307,12 +307,12 @@ class MemoryStore:
         self._backup_before_write(target)
         self._write_file(self._path_for(target), self._entries_for(target))
 
-    def _entries_for(self, target: str) -> List[str]:
+    def _entries_for(self, target: str) -> list[str]:
         if target == "user":
             return self.user_entries
         return self.memory_entries
 
-    def _set_entries(self, target: str, entries: List[str]):
+    def _set_entries(self, target: str, entries: list[str]):
         if target == "user":
             self.user_entries = entries
         else:
@@ -353,7 +353,7 @@ class MemoryStore:
                 pass
             raise
 
-    def _write_precompact_snapshot(self, target: str) -> Optional[Path]:
+    def _write_precompact_snapshot(self, target: str) -> Path | None:
         """Snapshot the FULL untruncated entry text before any mutation.
 
         Writes ``<MEMORY.md>.precompact`` atomically. Runs before Phase 1 so the
@@ -377,7 +377,7 @@ class MemoryStore:
             )
             return None
 
-    def _maybe_compact(self, target: str) -> Dict[str, Any]:
+    def _maybe_compact(self, target: str) -> dict[str, Any]:
         """Auto-compact memory when usage > 80% of char limit.
 
         Uses available knowledge discovery components:
@@ -497,7 +497,7 @@ class MemoryStore:
         logger.info(f"  Compaction done: {original_count}->{new_count} entries, freed {freed:,} chars ({report['freed_pct']}%)")
         return report
 
-    def add(self, target: str, content: str) -> Dict[str, Any]:
+    def add(self, target: str, content: str) -> dict[str, Any]:
         """Append a new entry. Returns error if it would exceed the char limit."""
         content = content.strip()
         if not content:
@@ -559,7 +559,7 @@ class MemoryStore:
 
         return self._success_response(target, "Entry added.")
 
-    def replace(self, target: str, old_text: str, new_content: str) -> Dict[str, Any]:
+    def replace(self, target: str, old_text: str, new_content: str) -> dict[str, Any]:
         """Find entry containing old_text substring, replace it with new_content."""
         old_text = old_text.strip()
         new_content = new_content.strip()
@@ -636,7 +636,7 @@ class MemoryStore:
 
         return self._success_response(target, "Entry replaced.")
 
-    def remove(self, target: str, old_text: str) -> Dict[str, Any]:
+    def remove(self, target: str, old_text: str) -> dict[str, Any]:
         """Remove the entry containing old_text substring."""
         old_text = old_text.strip()
         if not old_text:
@@ -670,7 +670,7 @@ class MemoryStore:
 
         return self._success_response(target, "Entry removed.")
 
-    def format_for_system_prompt(self, target: str) -> Optional[str]:
+    def format_for_system_prompt(self, target: str) -> str | None:
         """
         Return the frozen snapshot for system prompt injection.
 
@@ -685,7 +685,7 @@ class MemoryStore:
 
     # -- Internal helpers --
 
-    def _success_response(self, target: str, message: str = None) -> Dict[str, Any]:
+    def _success_response(self, target: str, message: str = None) -> dict[str, Any]:
         entries = self._entries_for(target)
         current = self._char_count(target)
         limit = self._char_limit(target)
@@ -702,7 +702,7 @@ class MemoryStore:
             resp["message"] = message
         return resp
 
-    def _render_block(self, target: str, entries: List[str]) -> str:
+    def _render_block(self, target: str, entries: list[str]) -> str:
         """Render a system prompt block with header and usage indicator."""
         if not entries:
             return ""
@@ -721,7 +721,7 @@ class MemoryStore:
         return f"{separator}\n{header}\n{separator}\n{content}"
 
     @staticmethod
-    def _read_file(path: Path) -> List[str]:
+    def _read_file(path: Path) -> list[str]:
         """Read a memory file and split into entries.
 
         No file locking needed: _write_file uses atomic rename, so readers
@@ -731,7 +731,7 @@ class MemoryStore:
             return []
         try:
             raw = path.read_text(encoding="utf-8")
-        except (OSError, IOError):
+        except OSError:
             return []
 
         if not raw.strip():
@@ -743,7 +743,7 @@ class MemoryStore:
         return [e for e in entries if e]
 
     @staticmethod
-    def _write_file(path: Path, entries: List[str]):
+    def _write_file(path: Path, entries: list[str]):
         """Write entries to a memory file using atomic temp-file + rename.
 
         Previous implementation used open("w") + flock, but "w" truncates the
@@ -770,7 +770,7 @@ class MemoryStore:
                 except OSError:
                     pass
                 raise
-        except (OSError, IOError) as e:
+        except OSError as e:
             raise RuntimeError(f"Failed to write memory file {path}: {e}")
 
 
@@ -779,12 +779,12 @@ class MemoryStore:
 # =============================================================================
 
 def _discover_knowledge_fallback(
-    texts: List[str],
+    texts: list[str],
     store: Optional["MemoryStore"],
     *,
-    memory_md_goals: Optional[List[str]] = None,
+    memory_md_goals: list[str] | None = None,
     current_task: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Keyword scan of MEMORY/USER when ML discovery components are unavailable (IQ-MEM-01)."""
     del memory_md_goals  # reserved for future scoring
     task_tokens = {
@@ -792,7 +792,7 @@ def _discover_knowledge_fallback(
         for t in re.split(r"[^\w\u4e00-\u9fff]+", (current_task or "") + " ".join(texts[:3]))
         if len(t) >= 3
     }
-    candidates: List[Dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
     if store:
         for entry in list(store.memory_entries) + list(store.user_entries):
             text = getattr(entry, "text", None) or str(entry)
@@ -823,11 +823,11 @@ def _discover_knowledge_fallback(
 
 
 def discover_knowledge(
-    texts: List[str],
+    texts: list[str],
     store: Optional["MemoryStore"],
-    memory_md_goals: Optional[List[str]] = None,
+    memory_md_goals: list[str] | None = None,
     current_task: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Knowledge Discovery Pipeline: Extract → Deduplicate → Score
 
@@ -862,7 +862,7 @@ def discover_knowledge(
 
     # --- Step 1: Extract ---
     extractor = KnowledgeExtractor()
-    all_extracted: List[Dict] = []
+    all_extracted: list[dict] = []
 
     for idx, text in enumerate(texts):
         extracted = extractor.extract(text)
@@ -900,7 +900,7 @@ def discover_knowledge(
             id=e["id"],
             content=e["content"],
             source=e["source_text"],
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             metadata=e["metadata"],
         )
         for e in all_extracted
@@ -920,14 +920,14 @@ def discover_knowledge(
 
     # --- Step 3: Score ---
     scorer = ImportanceScorer()
-    candidates: List[Dict] = []
-    skipped: List[Dict] = []
+    candidates: list[dict] = []
+    skipped: list[dict] = []
 
     context = {
         "existing_memories": existing_memories,
         "memory_md_goals": memory_md_goals or [],
         "current_task": current_task,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }
 
     for entry in deduped_dicts:
@@ -977,9 +977,9 @@ def memory_tool(
     target: str = "memory",
     content: str = None,
     old_text: str = None,
-    store: Optional[MemoryStore] = None,
-    texts: List[str] = None,
-    memory_md_goals: List[str] = None,
+    store: MemoryStore | None = None,
+    texts: list[str] = None,
+    memory_md_goals: list[str] = None,
     current_task: str = "",
 ) -> str:
     """

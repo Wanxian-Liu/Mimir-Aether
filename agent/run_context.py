@@ -98,7 +98,7 @@ __all__ = [
 
 # Waking entry points known to exist (sec.4-A-5 of the Q3 card).
 # Order matters: the *first* matching marker wins.
-_TRIGGER_MARKERS: Tuple[Tuple[str, str], ...] = (
+_TRIGGER_MARKERS: tuple[tuple[str, str], ...] = (
     ("【自动唤醒】", "buzz-watcher"),
     ("Buzz收件箱有", "buzz-watcher"),
     ("discussion-watchdog", "watchdog"),
@@ -106,7 +106,7 @@ _TRIGGER_MARKERS: Tuple[Tuple[str, str], ...] = (
     ("自动唤醒", "auto-wake"),
 )
 
-_PLATFORM_TRIGGERS: Dict[str, str] = {
+_PLATFORM_TRIGGERS: dict[str, str] = {
     "feishu": "feishu",
     "local": "cli",
     "cli": "cli",
@@ -120,7 +120,7 @@ _PLATFORM_TRIGGERS: Dict[str, str] = {
 
 # git subcommands that *change* history or remote state - these are the ones an
 # audit needs (read-only commands are classified as "read" and still counted).
-_GIT_WRITE_CLASSES: Dict[str, str] = {
+_GIT_WRITE_CLASSES: dict[str, str] = {
     "commit": "commit",
     "push": "push",
     "merge": "merge",
@@ -149,7 +149,7 @@ GIT_WRITE_CLASSES = frozenset(_GIT_WRITE_CLASSES)
 # metadata.source="buzz-inbox-watcher"). Normalise so one source has one name
 # in the audit trail -- otherwise "duplicate wake" analysis compares apples to
 # oranges.
-_TRIGGER_ALIASES: Dict[str, str] = {
+_TRIGGER_ALIASES: dict[str, str] = {
     "buzz-inbox-watcher": "buzz-watcher",
     "buzz_inbox_watcher": "buzz-watcher",
     "discussion-watchdog": "watchdog",
@@ -186,7 +186,7 @@ _GIT_INVOCATION_RE = re.compile(
 )
 
 _thread_ctx = threading.local()
-_global_ctx: Optional[Dict[str, Any]] = None
+_global_ctx: dict[str, Any] | None = None
 _global_lock = threading.Lock()
 
 
@@ -199,7 +199,7 @@ def _new_trace_id() -> str:
     return "tr_" + uuid.uuid4().hex[:12]
 
 
-def sha1_12(text: Optional[Union[str, bytes]]) -> str:
+def sha1_12(text: Union[str, bytes] | None) -> str:
     """12-hex-char digest of a message body (RS11 pre-probe join key).
 
     The **field name** in log lines must stay free of``key`` / ``token`` /
@@ -216,9 +216,9 @@ def sha1_12(text: Optional[Union[str, bytes]]) -> str:
 
 
 def resolve_trigger_source(
-    explicit: Optional[str] = None,
-    platform: Optional[str] = None,
-    text: Optional[str] = None,
+    explicit: str | None = None,
+    platform: str | None = None,
+    text: str | None = None,
 ) -> str:
     """Best-effort answer to "what woke this run up?".
 
@@ -246,18 +246,18 @@ def resolve_trigger_source(
 
 def begin_run(
     *,
-    trace_id: Optional[str] = None,
-    trigger_source: Optional[str] = None,
-    session_key: Optional[str] = None,
-    platform: Optional[str] = None,
-    text: Optional[str] = None,
-    metadata: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    trace_id: str | None = None,
+    trigger_source: str | None = None,
+    session_key: str | None = None,
+    platform: str | None = None,
+    text: str | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Open a run and log one ``[RUN]`` provenance line. Returns the context dict."""
     meta_source = None
     if isinstance(metadata, dict):
         meta_source = metadata.get("source") or metadata.get("trigger_source")
-    ctx: Dict[str, Any] = {
+    ctx: dict[str, Any] = {
         "trace_id": trace_id or _new_trace_id(),
         "trigger_source": resolve_trigger_source(
             explicit=trigger_source or meta_source, platform=platform, text=text
@@ -290,11 +290,11 @@ def begin_run(
 
 
 def finish_run(
-    response_text: Optional[str] = None,
+    response_text: str | None = None,
     *,
     already_sent: bool = False,
-    extra: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """RS11 pre-probe: log the **outbound** half of the run (``resp_sha1``).
 
     Emitted as a second ``[RUN]`` line (``phase=finish``) so the two halves share
@@ -311,7 +311,7 @@ def finish_run(
         elapsed = round(time.time() - float(ctx.get("started_at") or time.time()), 3)
     except (TypeError, ValueError):
         elapsed = 0.0
-    record: Dict[str, Any] = {
+    record: dict[str, Any] = {
         "trace_id": ctx.get("trace_id", ""),
         "trigger_source": ctx.get("trigger_source", ""),
         "session_key": ctx.get("session_key", ""),
@@ -345,7 +345,7 @@ def end_run() -> None:
         _global_ctx = None
 
 
-def current_run() -> Dict[str, Any]:
+def current_run() -> dict[str, Any]:
     """Current run context - thread-local first, else the process-wide fallback."""
     ctx = getattr(_thread_ctx, "run", None)
     if ctx:
@@ -383,7 +383,7 @@ def _class_for_invocation(sub: str, span: str) -> str:
     return sub or "unknown"
 
 
-def classify_git_command(command: str) -> Optional[str]:
+def classify_git_command(command: str) -> str | None:
     """Audit class of the *first* git call in a command, else ``None``.
 
     Kept as the single-value API (callers that only need "is this a git write?").
@@ -448,7 +448,7 @@ def _extract_command(tool_name: str, arguments: Any) -> str:
 PROVENANCE_ENV_KEYS = ("MIMIR_TRACE_ID", "MIMIR_AGENT_ID")
 
 
-def child_env_injection() -> Dict[str, str]:
+def child_env_injection() -> dict[str, str]:
     """Provenance keys for a child process env; empty when no run is open.
 
     The values are *run tokens*, not credentials - the security question raised
@@ -466,9 +466,9 @@ def child_env_injection() -> Dict[str, str]:
     }
 
 
-def apply_child_env(env: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def apply_child_env(env: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return a copy of ``env`` with :func:`child_env_injection` merged in."""
-    out: Dict[str, Any] = dict(env or {})
+    out: dict[str, Any] = dict(env or {})
     try:
         out.update(child_env_injection())
     except Exception:  # pragma: no cover - provenance must never break a run
@@ -476,7 +476,7 @@ def apply_child_env(env: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     return out
 
 
-def _audit_log_path() -> Optional[str]:
+def _audit_log_path() -> str | None:
     override = os.getenv("MIMIR_GIT_AUDIT_LOG")
     if override:
         return override
@@ -512,7 +512,7 @@ def _repo_hint(command: str) -> str:
     return _normalize_repo_path(os.getcwd())
 
 
-def audit_git_tool_call(tool_name: str, arguments: Any) -> Optional[Dict[str, Any]]:
+def audit_git_tool_call(tool_name: str, arguments: Any) -> dict[str, Any] | None:
     """Record a git-mutating tool call. Returns the audit record (or ``None``).
 
     Fires for any tool carrying shell text (``terminal``, ``execute_code`` ...).

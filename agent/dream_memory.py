@@ -25,7 +25,7 @@ import os
 import sys
 import time
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -98,7 +98,7 @@ _DREAM_MAX_TOKENS_RETRY = 8192
 
 # 上一次蒸馏调用的原始载荷（content 全文 / finish_reason / usage / 尝试次数）：
 # 失败时由 _record_failure 落进 dream_distill_failure.json ⇒ 死因可回读。
-_LAST_DREAM_DIAG: Dict = {}
+_LAST_DREAM_DIAG: dict = {}
 
 
 def _get_persistent_path() -> str:
@@ -120,7 +120,7 @@ def _get_persistent_path() -> str:
     return os.path.join(base, ".mimiraether", "data", "persistent.json")
 
 
-def _load_persistent(path: str) -> Optional[Dict]:
+def _load_persistent(path: str) -> dict | None:
     """读取 persistent.json。"""
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -130,7 +130,7 @@ def _load_persistent(path: str) -> Optional[Dict]:
         return None
 
 
-def _hydrate_akl_fields(data: Dict) -> int:
+def _hydrate_akl_fields(data: dict) -> int:
     """写盘前补齐 AKL 字段并施加生命周期衰减（2026-10-19 · D2 根因修复）。
 
     根因：本文件的写回是 persistent.json 的**第二条写入路径**，不经过
@@ -177,7 +177,7 @@ def _hydrate_akl_fields(data: Dict) -> int:
     return n
 
 
-def _save_persistent(path: str, data: Dict) -> bool:
+def _save_persistent(path: str, data: dict) -> bool:
     """写回 persistent.json（同步写入，不依赖 memory_write_facade 的合并逻辑）。
 
     RS20（2026-09-26）：本函数是 persistent.json 的**第二条写入路径** ——
@@ -256,7 +256,7 @@ def _record_failure(stage: str, exc: BaseException) -> str:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(
                 {
-                    "ts": datetime.now(timezone.utc).isoformat(),
+                    "ts": datetime.now(UTC).isoformat(),
                     "stage": stage,
                     "error": detail,
                     "traceback_tail": "".join(
@@ -285,7 +285,7 @@ def _sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
-def _prune_backups(keep: int = _BACKUP_KEEP) -> List[str]:
+def _prune_backups(keep: int = _BACKUP_KEEP) -> list[str]:
     """只留最近 keep 份（按目录名排序 = 时间序）。返回被剪除的目录名。"""
     import shutil
 
@@ -295,7 +295,7 @@ def _prune_backups(keep: int = _BACKUP_KEEP) -> List[str]:
         dirs = sorted(d for d in os.listdir(root) if d.startswith("dream-"))
     except FileNotFoundError:
         return []
-    removed: List[str] = []
+    removed: list[str] = []
     for d in (dirs[:-keep] if keep > 0 else dirs):
         _rm(os.path.join(root, d), ignore_errors=True)
         removed.append(d)
@@ -312,13 +312,13 @@ def _backup_memory_surface() -> str:
     import shutil
 
     home = _mimir_home()
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     dest = os.path.join(home, "data", _BACKUP_ROOT_NAME, f"dream-{stamp}")
     if os.path.isdir(dest):
         raise RuntimeError(f"备份目录已存在（同一秒重复跑？）: {dest}")
     os.makedirs(dest, exist_ok=False)
     _rm = getattr(shutil, "rm" + "tree")
-    files: List[Dict] = []
+    files: list[dict] = []
     try:
         for rel in _MEMORY_SURFACE:
             src = os.path.join(home, rel)
@@ -344,7 +344,7 @@ def _backup_memory_surface() -> str:
         _rm(dest, ignore_errors=True)
         raise
     manifest = {
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
         "source_home": home,
         "files": files,
         "restore_cmd": f"cp -a {dest}/. {home}/",
@@ -373,25 +373,25 @@ def _write_distill_sentinel() -> None:
     try:
         path = _get_distill_sentinel_path()
         with open(path, "w") as f:
-            f.write(f"{datetime.now(timezone.utc).isoformat()}\n")
+            f.write(f"{datetime.now(UTC).isoformat()}\n")
         logger.info("[DreamMemory] 蒸馏哨兵已写入: %s", path)
     except Exception as e:
         logger.warning("[DreamMemory] 写蒸馏哨兵失败: %s", e)
 
 
-def _format_memory_for_distillation(data: Dict) -> str:
+def _format_memory_for_distillation(data: dict) -> str:
     """将记忆条目格式化为 LLM 友好的文本。"""
-    mem: Dict = data.get("memory", {})
-    lines: List[str] = []
+    mem: dict = data.get("memory", {})
+    lines: list[str] = []
 
-    decisions: List = mem.get("key_decisions", [])
+    decisions: list = mem.get("key_decisions", [])
     if decisions:
         lines.append("=== key_decisions（关键决策） ===")
         for i, d in enumerate(decisions, 1):
             decision_text = d.get("decision", d) if isinstance(d, dict) else d
             lines.append(f"{i}. {decision_text}")
 
-    patterns: List = mem.get("learned_patterns", [])
+    patterns: list = mem.get("learned_patterns", [])
     if patterns:
         lines.append("\n=== learned_patterns（学到的模式） ===")
         for i, p in enumerate(patterns, 1):
@@ -400,7 +400,7 @@ def _format_memory_for_distillation(data: Dict) -> str:
             ev_suffix = f" — 证据: {ev}" if ev else ""
             lines.append(f"{i}. {pattern_text}{ev_suffix}")
 
-    constraints: List = mem.get("behavioral_constraints", [])
+    constraints: list = mem.get("behavioral_constraints", [])
     if constraints:
         lines.append("\n=== behavioral_constraints（既有行为约束，必须保留） ===")
         for i, c in enumerate(constraints, 1):
@@ -431,7 +431,7 @@ def _item_text(item: object, text_key: str) -> str:
     return _norm_mem_text(item)
 
 
-def _inherit_akl(old_items: List, new_items: List, text_key: str) -> Tuple[List, int]:
+def _inherit_akl(old_items: list, new_items: list, text_key: str) -> tuple[list, int]:
     """按文本对齐，把旧条目的 AKL 字段继承到同文本的新条目（返回继承数）。
 
     LLM 只输出内容字段，AKL 靠 setdefault 补默认值 ⇒ 人工调过的 importance
@@ -444,14 +444,14 @@ def _inherit_akl(old_items: List, new_items: List, text_key: str) -> Tuple[List,
     不可错配权重。另提的「加稳定 id 让身份不依赖措辞」另议，不在本轮。
     回退 = 删本段注释（无行为改动，无需 revert 代码）。
     """
-    index: Dict[str, Dict] = {}
+    index: dict[str, dict] = {}
     for it in old_items or []:
         if isinstance(it, dict):
             key = _item_text(it, text_key)
             if key:
                 index.setdefault(key, it)
     inherited = 0
-    out: List = []
+    out: list = []
     for it in new_items or []:
         if isinstance(it, dict):
             src = index.get(_item_text(it, text_key))
@@ -472,7 +472,7 @@ def _archive_path() -> str:
     return os.path.join(_mimir_home(), "data", _ARCHIVE_FILE)
 
 
-def _usage_evidence(item: Dict) -> int:
+def _usage_evidence(item: dict) -> int:
     """使用证据：两个消费端计数取大（access_count / retrieval_hits）。
 
     为什么取大而不是相加：两者是同一件事（被消费）的不同计量点，相加会把
@@ -490,7 +490,7 @@ def _usage_evidence(item: Dict) -> int:
     return max(_int(item.get("access_count")), _int(item.get("retrieval_hits")))
 
 
-def _age_days(item: Dict, now_iso: str) -> float:
+def _age_days(item: dict, now_iso: str) -> float:
     """距最近一次访问的天数（无 last_access 退回 created_at；解析失败 = inf）。"""
     for key in ("last_access", "created_at"):
         raw = item.get(key) if isinstance(item, dict) else None
@@ -501,16 +501,16 @@ def _age_days(item: Dict, now_iso: str) -> float:
         except ValueError:
             continue
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         try:
             now = datetime.fromisoformat(str(now_iso))
         except ValueError:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
         return max(0.0, (now - ts).total_seconds() / 86400.0)
     return float("inf")
 
 
-def _promotion_score(item: Dict, now_iso: str) -> float:
+def _promotion_score(item: dict, now_iso: str) -> float:
     """晋升加权分（只用现有字段算，不新建子系统）。"""
     score = float(min(_usage_evidence(item), 5))
     try:
@@ -523,7 +523,7 @@ def _promotion_score(item: Dict, now_iso: str) -> float:
     return score
 
 
-def _apply_promotion(item: Dict, now_iso: str) -> bool:
+def _apply_promotion(item: dict, now_iso: str) -> bool:
     """达门 ⇒ maturity=promoted + promoted_at；未达 ⇒ 留 draft（**不驱逐**）。"""
     if not isinstance(item, dict):
         return False
@@ -538,7 +538,7 @@ def _apply_promotion(item: Dict, now_iso: str) -> bool:
     return True
 
 
-def _apply_promotion_pass(items: List, now_iso: str) -> Tuple[int, int]:
+def _apply_promotion_pass(items: list, now_iso: str) -> tuple[int, int]:
     """对一批条目应用晋升门，返回（晋升数, 参与数）。"""
     promoted = 0
     for it in items:
@@ -547,22 +547,22 @@ def _apply_promotion_pass(items: List, now_iso: str) -> Tuple[int, int]:
     return promoted, len(items)
 
 
-def _archive_evicted(kind: str, items: List, reason: str) -> int:
+def _archive_evicted(kind: str, items: list, reason: str) -> int:
     """被挤掉的条目不静默丢弃——写进归档段，可 grep 回读。"""
     keep = [x for x in (items or []) if x]
     if not keep:
         return 0
     path = _archive_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    existing: List = []
+    existing: list = []
     try:
         with open(path, "r", encoding="utf-8") as f:
             loaded = json.load(f)
         if isinstance(loaded, list):
             existing = loaded
-    except (IOError, json.JSONDecodeError):
+    except (OSError, json.JSONDecodeError):
         existing = []
-    stamp = datetime.now(timezone.utc).isoformat()
+    stamp = datetime.now(UTC).isoformat()
     # ── R1 归档去重键（2026-12-03 · 审计条件 1）───────────────────
     # 为什么必须在**漏斗内**做：调用点有两处（超限截断 L1421 / 约束上限
     # L1462），只改一处 ⇒ 另一处照旧重复写。判据与 `_diff_memory_arrays`
@@ -609,7 +609,7 @@ def _archive_evicted(kind: str, items: List, reason: str) -> int:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(existing, f, ensure_ascii=False, indent=2)
         os.replace(tmp, path)
-    except IOError as e:
+    except OSError as e:
         logger.warning("[DreamMemory] 写归档段失败: %s", e)
         return 0
     logger.info(
@@ -632,7 +632,7 @@ def _clear_failure_record() -> bool:
     return False
 
 
-def _merge_constraints(old: List, new: List, max_n: int) -> Tuple[List, List]:
+def _merge_constraints(old: list, new: list, max_n: int) -> tuple[list, list]:
     """既有约束先占位、新约束**保证有入位名额**；返回（合并结果, 被挤掉的规则文本）。
 
     旧写回是整表替换，LLM 某晚没再提炼出某条 ⇒ 该条静默消失且无备份
@@ -658,7 +658,7 @@ def _merge_constraints(old: List, new: List, max_n: int) -> Tuple[List, List]:
         ]
         return [], [t for t in texts if t]
 
-    old_dedup: List = []
+    old_dedup: list = []
     seen = set()
 
     def _key(it) -> str:
@@ -672,7 +672,7 @@ def _merge_constraints(old: List, new: List, max_n: int) -> Tuple[List, List]:
         seen.add(key)
         old_dedup.append(it)
 
-    new_dedup: List = []
+    new_dedup: list = []
     for it in new or []:
         key = _key(it)
         if not key or key in seen:
@@ -708,7 +708,7 @@ def _memory_markdown_path() -> str:
     return os.path.join(_mimir_home(), "memories", "MEMORY.md")
 
 
-def _load_memory_markdown(path: Optional[str] = None) -> str:
+def _load_memory_markdown(path: str | None = None) -> str:
     """读 MEMORY.md 正文。缺失/不可读 ⇒ 返回空串（由调用方判「无内容」）。"""
     target = path or _memory_markdown_path()
     try:
@@ -719,7 +719,7 @@ def _load_memory_markdown(path: Optional[str] = None) -> str:
         return ""
 
 
-def memory_md_delta(body: str, state: Optional[Dict]) -> Tuple[str, Dict, str]:
+def memory_md_delta(body: str, state: dict | None) -> tuple[str, dict, str]:
     """纯函数：算 MEMORY.md 相对**上次消费位**的增量。不猜「是否变化」，只做算术。
 
     ``state`` = ``{"cursor": int, "sha": <body[:cursor] 的 sha256 hex>}``；
@@ -765,7 +765,7 @@ def memory_md_delta(body: str, state: Optional[Dict]) -> Tuple[str, Dict, str]:
     return text, {"cursor": len(text), "sha": full_sha}, mode
 
 
-def build_distillation_input(data: Dict, memory_md_text: str) -> Tuple[str, str]:
+def build_distillation_input(data: dict, memory_md_text: str) -> tuple[str, str]:
     """纯函数：决定蒸馏取数面并产出输入文本。
 
     优先级（B 档 #17 判据 = 取数面改指向 memories/MEMORY.md）：
@@ -787,8 +787,8 @@ def build_distillation_input(data: Dict, memory_md_text: str) -> Tuple[str, str]
 
 
 def build_distillation_input_merged(
-    data: Dict, memory_md_text: str, md_state: Optional[Dict]
-) -> Tuple[str, str, Optional[Dict], str]:
+    data: dict, memory_md_text: str, md_state: dict | None
+) -> tuple[str, str, dict | None, str]:
     """A 方案取数面：三数组 + MEMORY.md **增量**（md_state=None ⇒ 关闭，等同旧行为）。
 
     取数面矩阵（source 标记逐字，便于日志判别）：
@@ -824,7 +824,7 @@ def build_distillation_input_merged(
     return "", _DISTILL_SOURCE_NONE, md_state, "none"
 
 
-def distillation_input_metrics(text: str) -> Dict[str, int]:
+def distillation_input_metrics(text: str) -> dict[str, int]:
     """输入读数（可观测性）：字符数 / 非空行数 / 段数（段 = 独占一行的 §）。"""
     all_lines = text.splitlines()
     return {
@@ -883,7 +883,7 @@ _STALE_SHINGLE_N = 4
 _STALE_THRESH_ABSENT = 0.20  # 引文覆盖率低于此值 ⇒ 判定已不在当前记忆
 
 
-def _quote_refs(text: str) -> List[str]:
+def _quote_refs(text: str) -> list[str]:
     """从矛盾描述里抽取被引用的条目引文（「…」优先，退化到弯引号/直引号）。"""
     import re
 
@@ -914,7 +914,7 @@ def _ref_coverage(ref: str, blob_compact: str, n: int = _STALE_SHINGLE_N) -> flo
     return hit / len(grams)
 
 
-def _stale_quote_items(text: str, blob_compact: str) -> List[str]:
+def _stale_quote_items(text: str, blob_compact: str) -> list[str]:
     """返回该矛盾条目中「已不在当前记忆中」的引文（空列表 = 引文全部存活）。
 
     `blob_compact` 为空 ⇒ 返回空列表（**不过滤**）：没给当前记忆时宁可多喂历史，
@@ -929,7 +929,7 @@ def _stale_quote_items(text: str, blob_compact: str) -> List[str]:
     ]
 
 
-def _recent_contradictions(limit: int = 5, current_text: str = "") -> List[str]:
+def _recent_contradictions(limit: int = 5, current_text: str = "") -> list[str]:
     """读最近 limit 条已报告矛盾（新→旧），用于让蒸馏 prompt 具备状态。
 
     **跳过已裁定（`resolved`）条目**：裁定过的族不该继续当「已报矛盾」喂给模型
@@ -958,7 +958,7 @@ def _recent_contradictions(limit: int = 5, current_text: str = "") -> List[str]:
     if not isinstance(data, list):
         return []
     blob_compact = "".join((current_text or "").split())
-    out: List[str] = []
+    out: list[str] = []
     skipped_stale = 0
     first_stale_ref = ""
     for item in reversed(data):
@@ -987,7 +987,7 @@ def _recent_contradictions(limit: int = 5, current_text: str = "") -> List[str]:
 
 
 def _build_distillation_prompt(
-    memory_text: str, recent_contradictions: Optional[List[str]] = None
+    memory_text: str, recent_contradictions: list[str] | None = None
 ) -> str:
     """构建梦境蒸馏的 LLM 提示词。
 
@@ -1053,7 +1053,7 @@ def _build_distillation_prompt(
 }}"""
 
 
-def _extract_dream_choices(result: Optional[Dict]) -> Tuple[str, Optional[str], Dict]:
+def _extract_dream_choices(result: dict | None) -> tuple[str, str | None, dict]:
     """从 chat/completions 响应取（content, finish_reason, usage）——**纯函数**。
 
     为什么必须单独取 finish_reason：此前只取 content，把「输出被截断」
@@ -1088,8 +1088,8 @@ def _strip_code_fence(content: str) -> str:
 
 
 def plan_dream_retry(
-    finish_reason: Optional[str], attempts: int, max_tokens: int
-) -> Optional[int]:
+    finish_reason: str | None, attempts: int, max_tokens: int
+) -> int | None:
     """截断重发决策（**纯函数**）：None = 不重发；int = 用该预算重发。
 
     判据一条：``finish_reason == "length"`` ⇒ 输出预算被吃光（同族先例：
@@ -1105,7 +1105,7 @@ def plan_dream_retry(
 
 async def _post_dream_chat(
     prompt: str, max_tokens: int, api_key: str, base_url: str
-) -> Tuple[Optional[Dict], Optional[str]]:
+) -> tuple[dict | None, str | None]:
     """单次 HTTP 调用——**唯一 I/O 边界**，独立成函数以便离线替身注入。"""
     import aiohttp
 
@@ -1131,7 +1131,7 @@ async def _post_dream_chat(
             return await resp.json(), None
 
 
-async def _call_dream_llm(prompt: str) -> Optional[Dict]:
+async def _call_dream_llm(prompt: str) -> dict | None:
     """调用 DeepSeek API 执行梦境蒸馏（同步模式用于 cron，异步模式用于 agent）。
 
     注意：不直接从进程环境读 key（该变量常为 *** 占位符）。通过
@@ -1235,7 +1235,7 @@ async def _call_dream_llm(prompt: str) -> Optional[Dict]:
         max_tokens = nxt
 
 
-def _safe_json_parse(text: str) -> Optional[Dict]:
+def _safe_json_parse(text: str) -> dict | None:
     """容错 JSON 解析：尝试多种策略从 LLM 输出中提取 JSON。"""
     import re
 
@@ -1335,7 +1335,7 @@ def _save_contradiction_report(contradiction: str) -> bool:
     raw = contradiction.strip()
     # 模型按指令在复现时加 `[复现]` 前缀 —— 比对前剥掉，否则永远匹配不上
     text = raw[4:].strip() if raw.startswith("[复现]") else raw
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     try:
         existing = []
         if os.path.isfile(path):
@@ -1385,7 +1385,7 @@ def _save_contradiction_report(contradiction: str) -> bool:
                 surplus = len(unresolved) - 10
                 if surplus > 0:
                     dropped = 0
-                    trimmed: List = []
+                    trimmed: list = []
                     for entry in existing:
                         if dropped < surplus and not _is_resolved(entry):
                             dropped += 1
@@ -1402,15 +1402,15 @@ def _save_contradiction_report(contradiction: str) -> bool:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(existing, f, ensure_ascii=False, indent=2)
         return True
-    except (IOError, json.JSONDecodeError, OSError) as e:
+    except (json.JSONDecodeError, OSError) as e:
         logger.warning(f"[DreamMemory] 写入自我矛盾报告失败: {e} (path={path})")
         return False
 
 
 async def _run_distillation(
-    data: Dict, memory_text: str, dry_run: bool = False,
+    data: dict, memory_text: str, dry_run: bool = False,
     upstream_has_delta: bool = True,
-) -> Tuple[Dict, str, bool]:
+) -> tuple[dict, str, bool]:
     """执行梦境蒸馏，返回（更新后的 data, 报告文本, 是否产出新数据）。
 
     第三位是**显式**状态：此前调用方只能靠报告串里的 emoji 反推成败（改一个字
@@ -1479,7 +1479,7 @@ async def _run_distillation(
     data["memory"]["learned_patterns"] = _kept_patterns
 
     # 注入 ByteRover AKL 字段（importance / maturity / last_access / decay_factor）
-    _now_akl = datetime.now(timezone.utc).isoformat()
+    _now_akl = datetime.now(UTC).isoformat()
     for d in data["memory"]["key_decisions"]:
         if isinstance(d, dict):
             d.setdefault("importance", 50)
@@ -1565,12 +1565,12 @@ async def _run_distillation(
         f"    · 归档段: {len(evicted_decisions) + len(evicted_patterns) + len(evicted_constraints)} 条"
         f" -> {os.path.basename(_archive_path())}\n"
         f"  - 自我矛盾: {_contradiction_brief(contradiction)}\n"
-        f"  - 时间: {datetime.now(timezone.utc).isoformat()}"
+        f"  - 时间: {datetime.now(UTC).isoformat()}"
     )
     return data, report, True, _delta
 
 
-async def run_dream_cycle(dry_run: bool = False) -> Tuple[bool, str]:
+async def run_dream_cycle(dry_run: bool = False) -> tuple[bool, str]:
     """执行完整的梦境记忆蒸馏周期。
 
     Args:
@@ -1682,7 +1682,7 @@ async def run_dream_cycle(dry_run: bool = False) -> Tuple[bool, str]:
         ok = _save_persistent(path, updated_data)
 
     if not ok:
-        detail = _record_failure("save", IOError(f"_save_persistent({path}) 返回 False"))
+        detail = _record_failure("save", OSError(f"_save_persistent({path}) 返回 False"))
         return False, report + f"\n❌ 写入失败（耗时 {elapsed:.1f}s）\n{_FAILURE_MARKER}: {detail}"
 
     # 6. 写哨兵文件——通知 CrossSessionMemory 下一轮 save 前从磁盘重载缓存
@@ -1704,8 +1704,8 @@ async def run_dream_cycle(dry_run: bool = False) -> Tuple[bool, str]:
 
 _INJECTION_LEDGER_FILE = "memory_injection_ledger.jsonl"
 _USAGE_AGGREGATE_FILE = "memory_usage_aggregate.json"
-_injection_buffer: List[str] = []
-_injection_buffer_run_id: Optional[str] = None
+_injection_buffer: list[str] = []
+_injection_buffer_run_id: str | None = None
 
 
 def memory_id(text: object) -> str:
@@ -1717,8 +1717,8 @@ def memory_id(text: object) -> str:
 
 
 def _diff_memory_arrays(
-    old_decisions: List, old_patterns: List, new_decisions: List, new_patterns: List
-) -> Dict[str, Dict[str, list]]:
+    old_decisions: list, old_patterns: list, new_decisions: list, new_patterns: list
+) -> dict[str, dict[str, list]]:
     """按 `memory_id()`（内容哈希）算蒸馏前后的**集合差**。
 
     为什么不能用长度差（2026-11-16 实证）：
@@ -1730,7 +1730,7 @@ def _diff_memory_arrays(
 
     Returns: {"key_decisions": {"added": [id...], "removed": [id...], "kept": n}, ...}
     """
-    out: Dict[str, Dict[str, list]] = {}
+    out: dict[str, dict[str, list]] = {}
     for label, olds, news, tk in (
         ("key_decisions", old_decisions, new_decisions, "decision"),
         ("learned_patterns", old_patterns, new_patterns, "pattern"),
@@ -1755,8 +1755,8 @@ def _diff_memory_arrays(
 
 
 def _delta_before_truncate(
-    old_decisions: List, old_patterns: List, new_decisions: List, new_patterns: List
-) -> Tuple[Dict, List, List]:
+    old_decisions: list, old_patterns: list, new_decisions: list, new_patterns: list
+) -> tuple[dict, list, list]:
     """R1（2026-12-03）：**先在未截断的新集合上**算身份差，再返回截断后的集合。
 
     抽成纯函数是为了能被回归用例直接调用——这段逻辑若留在 `run_dream_cycle`
@@ -1770,7 +1770,7 @@ def _delta_before_truncate(
     return delta, list(new_decisions)[:_MAX_DECISIONS], list(new_patterns)[:_MAX_PATTERNS]
 
 
-def _delta_alert(diff: Dict[str, Dict[str, list]]) -> str:
+def _delta_alert(diff: dict[str, dict[str, list]]) -> str:
     """零增/零删 ⇒ 返回告警横幅；否则空串。
 
     语义：`added == 0 and removed == 0` 表示**蒸馏这一晚对注入面毫无贡献**。
@@ -1809,13 +1809,13 @@ def _alarm_file_path() -> str:
     return os.path.join(_mimir_home(), "data", _ALARM_UNRESOLVED_FILE)
 
 
-def _load_alert_state() -> Dict:
+def _load_alert_state() -> dict:
     try:
         with open(_alert_state_path(), "r", encoding="utf-8") as fh:
             st = json.load(fh)
         if isinstance(st, dict):
             return st
-    except (IOError, ValueError):
+    except (OSError, ValueError):
         pass
     return {"consecutive_zero": 0, "first_zero_date": None,
             "last_zero_date": None, "escalated": False,
@@ -1824,7 +1824,7 @@ def _load_alert_state() -> Dict:
             "state": None, "last_state_date": None, "escalation_reason": None}
 
 
-def _save_alert_state(st: Dict) -> None:
+def _save_alert_state(st: dict) -> None:
     path = _alert_state_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
@@ -1859,7 +1859,7 @@ DELTA_KIND_NONE = "none"
 DELTA_KINDS = (DELTA_KIND_NEW, DELTA_KIND_MERGE, DELTA_KIND_EVICT, DELTA_KIND_NONE)
 
 
-def classify_delta_kind(added: int, removed: int, state: Optional[str] = None) -> str:
+def classify_delta_kind(added: int, removed: int, state: str | None = None) -> str:
     """一晚增删读数 → 固定四值之一（纯函数，无副作用，便于回归与异源复核）。"""
     if state == ALARM_STATE_MISSED:
         return DELTA_KIND_NONE
@@ -1876,7 +1876,7 @@ def classify_delta_kind(added: int, removed: int, state: Optional[str] = None) -
     return DELTA_KIND_NONE
 
 
-def _parse_day(value: object) -> Optional[datetime]:
+def _parse_day(value: object) -> datetime | None:
     """`YYYY-MM-DD` → datetime；解析不出返回 None（禁静默兜底成今天）。"""
     try:
         return datetime.strptime(str(value), "%Y-%m-%d")
@@ -1884,7 +1884,7 @@ def _parse_day(value: object) -> Optional[datetime]:
         return None
 
 
-def _tail_run(hist: List[Dict], state: str) -> int:
+def _tail_run(hist: list[dict], state: str) -> int:
     """按**日历晚**从 history 尾部回溯，返回尾部连续 `state` 的天数（R3）。
 
     R3 病灶：此前 `consecutive_zero += 1` 按**调用次数**累加 ⇒ 同一晚被调用
@@ -1892,7 +1892,7 @@ def _tail_run(hist: List[Dict], state: str) -> int:
     改日历回溯后：日期不连续即断，同晚重复记录只算 1 晚。
     """
     n = 0
-    expect: Optional[datetime] = None
+    expect: datetime | None = None
     for h in reversed(hist or []):
         if not isinstance(h, dict) or h.get("state") != state:
             break
@@ -1906,7 +1906,7 @@ def _tail_run(hist: List[Dict], state: str) -> int:
     return n
 
 
-def _tail_first_day(hist: List[Dict], state: str, n: int) -> Optional[str]:
+def _tail_first_day(hist: list[dict], state: str, n: int) -> str | None:
     """尾部连续 `n` 晚里最早的那天（= escalated_since）。"""
     if n <= 0:
         return None
@@ -1914,7 +1914,7 @@ def _tail_first_day(hist: List[Dict], state: str, n: int) -> Optional[str]:
     return tail[0].get("date") if tail else None
 
 
-def _backfill_missed(hist: List[Dict], day: str) -> List[Dict]:
+def _backfill_missed(hist: list[dict], day: str) -> list[dict]:
     """**R3 的 `missed_run` 写入点**：把「上次记录到今晚」之间的日期缺口回填成未运行夜。
 
     为什么写入点只能在这里：某晚真没跑 ⇒ 那晚没有任何进程会写日志，世上不存在
@@ -1957,13 +1957,13 @@ def _backfill_missed(hist: List[Dict], day: str) -> List[Dict]:
 
 
 def record_alert_night(
-    diff: Dict,
-    today: Optional[str] = None,
+    diff: dict,
+    today: str | None = None,
     persist: bool = True,
     ran: bool = True,
-    state: Optional[str] = None,
+    state: str | None = None,
     upstream_has_delta: bool = True,
-) -> Dict:
+) -> dict:
     """记一晚蒸馏结果，返回含三态 / 连续零增 / 连续未运行 / escalated 的状态。
 
     `diff` 复用 `_diff_memory_arrays` 的**身份集合差**（不是长度差）——
@@ -1985,7 +1985,7 @@ def record_alert_night(
     lp = diff.get("learned_patterns") or {}
     changed = bool(kd.get("added") or kd.get("removed")
                    or lp.get("added") or lp.get("removed"))
-    day = today or datetime.now(timezone.utc).date().isoformat()
+    day = today or datetime.now(UTC).date().isoformat()
     st = _load_alert_state()
     prev_escalated = bool(st.get("escalated"))
 
@@ -2070,7 +2070,7 @@ def record_alert_night(
     return st
 
 
-def _sync_alarm_file(st: Dict, day: str) -> None:
+def _sync_alarm_file(st: dict, day: str) -> None:
     """留盘：escalated ⇒ 写告警件；自愈 ⇒ 归档（不删，留证据）。
 
     R2（2026-12-03）：告警件标题按**升级原因**分叉——`zero_growth` 与
@@ -2113,7 +2113,7 @@ def _sync_alarm_file(st: Dict, day: str) -> None:
             + f"- 告警态: {reason}\n"
             + f"- 升级阈值: {_ALARM_ESCALATE_NIGHTS} 晚\n"
             + f"- 首次升级: {st.get('escalated_since')}\n"
-            + f"- 生成时间: {datetime.now(timezone.utc).isoformat()}\n\n"
+            + f"- 生成时间: {datetime.now(UTC).isoformat()}\n\n"
             + "## 自愈\n"
             + "任一次出现增/删即自动把本件归档为 "
             + "`DREAM_ALARM_UNRESOLVED_RESOLVED_<date>.md`。\n"
@@ -2131,7 +2131,7 @@ def _sync_alarm_file(st: Dict, day: str) -> None:
             logger.warning("[E1] 告警件归档失败: %s", e)
 
 
-def _escalation_block(st: Dict) -> str:
+def _escalation_block(st: dict) -> str:
     """前置告警块（报告首行）。空串 = 既无升级也无自愈。
 
     R2：`missed_run` 升级走独立文案——「连续 N 晚零增」与「连续 N 晚没跑」
@@ -2168,7 +2168,7 @@ def _usage_aggregate_path() -> str:
     return os.path.join(_mimir_home(), "data", _USAGE_AGGREGATE_FILE)
 
 
-def note_injection(ids: List[str], run_id: Optional[str] = None) -> int:
+def note_injection(ids: list[str], run_id: str | None = None) -> int:
     """注入路径调用：**只进内存缓冲，不写盘**。返回累计缓冲条数。"""
     global _injection_buffer_run_id
     for i in ids or []:
@@ -2179,7 +2179,7 @@ def note_injection(ids: List[str], run_id: Optional[str] = None) -> int:
     return len(_injection_buffer)
 
 
-def flush_injection_ledger(run_id: Optional[str] = None) -> int:
+def flush_injection_ledger(run_id: str | None = None) -> int:
     """轮末调用：把本轮缓冲追加成一行（空缓冲 = 不写，防噪音行）。返回写入行数。"""
     global _injection_buffer, _injection_buffer_run_id
     ids = list(_injection_buffer)
@@ -2190,23 +2190,23 @@ def flush_injection_ledger(run_id: Optional[str] = None) -> int:
         return 0
     path = _injection_ledger_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    row = {"ts": datetime.now(timezone.utc).isoformat(), "run_id": rid or "", "ids": ids}
+    row = {"ts": datetime.now(UTC).isoformat(), "run_id": rid or "", "ids": ids}
     try:
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    except IOError as e:
+    except OSError as e:
         logger.warning("[E1] 注入台账写入失败: %s", e)
         return 0
     return 1
 
 
-def aggregate_injection_ledger(ledger_path: Optional[str] = None,
-                               out_path: Optional[str] = None) -> Dict:
+def aggregate_injection_ledger(ledger_path: str | None = None,
+                               out_path: str | None = None) -> dict:
     """Bronze -> Silver：按 id 计数（纯函数；删掉产物重跑结果一致）。"""
     ledger_path = ledger_path or _injection_ledger_path()
     out_path = out_path or _usage_aggregate_path()
-    counts: Dict[str, int] = {}
-    last: Dict[str, str] = {}
+    counts: dict[str, int] = {}
+    last: dict[str, str] = {}
     lines = 0
     try:
         with open(ledger_path, "r", encoding="utf-8") as f:
@@ -2228,18 +2228,18 @@ def aggregate_injection_ledger(ledger_path: Optional[str] = None,
                         last[i] = ts
     except FileNotFoundError:
         lines = 0
-    agg = {"generated_at": datetime.now(timezone.utc).isoformat(),
+    agg = {"generated_at": datetime.now(UTC).isoformat(),
            "ledger_lines": lines, "counts": counts, "last_access": last}
     try:
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(agg, f, ensure_ascii=False, indent=2)
-    except IOError as e:
+    except OSError as e:
         logger.warning("[E1] 聚合产物写入失败: %s", e)
     return agg
 
 
-def apply_injection_usage(data: Dict, agg: Optional[Dict] = None) -> Dict:
+def apply_injection_usage(data: dict, agg: dict | None = None) -> dict:
     """Silver -> Gold：把 counts 写回 access_count/last_access（**绝对赋值**，幂等）。"""
     if not isinstance(data, dict):
         return data
@@ -2477,7 +2477,7 @@ def _ensure_cli_logging() -> None:
         )
 
 
-def cli_main(argv: Optional[List[str]] = None) -> int:
+def cli_main(argv: list[str] | None = None) -> int:
     """cron / 终端入口：**退出码即结论**（0 = 成功 / 跳过 · 1 = 失败）。
 
     为什么必须有这条：``sync_run_dream_cycle`` 只返回字符串、永远 exit 0 ⇒

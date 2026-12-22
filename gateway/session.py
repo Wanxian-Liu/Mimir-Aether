@@ -174,7 +174,7 @@ def _inflight_release(session_id: str) -> None:
         _INFLIGHT_SESSIONS.discard(session_id)
 
 
-def inflight_stats() -> Dict[str, Any]:
+def inflight_stats() -> dict[str, Any]:
     """Observability for the single-flight guard (never silent)."""
     with _INFLIGHT_LOCK:
         return {"running": sorted(_INFLIGHT_SESSIONS), "skipped": _INFLIGHT_SKIPPED}
@@ -206,10 +206,10 @@ def rewrite_offload_timeout_s() -> float:
 async def rewrite_transcript_off_loop(
     store: Any,
     session_id: str,
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     *,
     skip_db: bool = False,
-    timeout_s: Optional[float] = None,
+    timeout_s: float | None = None,
     phase: str = "transcript-rewrite",
 ) -> bool:
     """Rewrite a session transcript without blocking the event loop.
@@ -254,7 +254,7 @@ async def rewrite_transcript_off_loop(
             asyncio.to_thread(_run_guarded),
             timeout=limit,
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning(
             "[INDEX] %s TIMEOUT sid=%s docs=%s elapsed=%.2fs limit=%.1fs -- "
             "event loop stayed responsive (RS21); worker abandoned but NOT "
@@ -336,14 +336,14 @@ class SessionSource:
     """
     platform: Platform
     chat_id: str
-    chat_name: Optional[str] = None
+    chat_name: str | None = None
     chat_type: str = "dm"  # "dm", "group", "channel", "thread"
-    user_id: Optional[str] = None
-    user_name: Optional[str] = None
-    thread_id: Optional[str] = None  # For forum topics, Discord threads, etc.
-    chat_topic: Optional[str] = None  # Channel topic/description (Discord, Slack)
-    user_id_alt: Optional[str] = None  # Signal UUID (alternative to phone number)
-    chat_id_alt: Optional[str] = None  # Signal group internal ID
+    user_id: str | None = None
+    user_name: str | None = None
+    thread_id: str | None = None  # For forum topics, Discord threads, etc.
+    chat_topic: str | None = None  # Channel topic/description (Discord, Slack)
+    user_id_alt: str | None = None  # Signal UUID (alternative to phone number)
+    chat_id_alt: str | None = None  # Signal group internal ID
     
     @property
     def description(self) -> str:
@@ -366,7 +366,7 @@ class SessionSource:
         
         return ", ".join(parts)
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         d = {
             "platform": self.platform.value,
             "chat_id": self.chat_id,
@@ -384,7 +384,7 @@ class SessionSource:
         return d
     
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "SessionSource":
+    def from_dict(cls, data: dict[str, Any]) -> "SessionSource":
         return cls(
             platform=Platform(data["platform"]),
             chat_id=str(data["chat_id"]),
@@ -411,16 +411,16 @@ class SessionContext:
     - Where it can deliver scheduled task outputs
     """
     source: SessionSource
-    connected_platforms: List[Platform]
-    home_channels: Dict[Platform, HomeChannel]
+    connected_platforms: list[Platform]
+    home_channels: dict[Platform, HomeChannel]
     
     # Session metadata
     session_key: str = ""
     session_id: str = ""
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "source": self.source.to_dict(),
             "connected_platforms": [p.value for p in self.connected_platforms],
@@ -601,11 +601,11 @@ class SessionEntry:
     updated_at: datetime
     
     # Origin metadata for delivery routing
-    origin: Optional[SessionSource] = None
+    origin: SessionSource | None = None
     
     # Display metadata
-    display_name: Optional[str] = None
-    platform: Optional[Platform] = None
+    display_name: str | None = None
+    platform: Platform | None = None
     chat_type: str = "dm"
     
     # Token tracking
@@ -623,7 +623,7 @@ class SessionEntry:
     # Set when a session was created because the previous one expired;
     # consumed once by the message handler to inject a notice into context
     was_auto_reset: bool = False
-    auto_reset_reason: Optional[str] = None  # "idle" or "daily"
+    auto_reset_reason: str | None = None  # "idle" or "daily"
     reset_had_activity: bool = False  # whether the expired session had any messages
     
     # Set by the background expiry watcher after it successfully flushes
@@ -637,7 +637,7 @@ class SessionEntry:
     # Set by /stop to break stuck-resume loops (#7536).
     suspended: bool = False
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         result = {
             "session_key": self.session_key,
             "session_id": self.session_id,
@@ -662,7 +662,7 @@ class SessionEntry:
         return result
     
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "SessionEntry":
+    def from_dict(cls, data: dict[str, Any]) -> "SessionEntry":
         origin = None
         if "origin" in data and data["origin"]:
             origin = SessionSource.from_dict(data["origin"])
@@ -755,7 +755,7 @@ def build_session_key(
     return ":".join(key_parts)
 
 
-def _append_transcript_dict_to_session_db(db: Any, session_id: str, message: Dict[str, Any]) -> None:
+def _append_transcript_dict_to_session_db(db: Any, session_id: str, message: dict[str, Any]) -> None:
     """Map a JSONL-style transcript row to ``SessionDB.append_message`` (best-effort)."""
     role = str(message.get("role") or "user")
     content = message.get("content")
@@ -811,12 +811,12 @@ class SessionStore:
         sessions_dir: Path,
         config: GatewayConfig,
         has_active_processes_fn=None,
-        transcript_session_db: Optional[Any] = None,
-        sessions_search_db_path: Optional[Any] = None,
+        transcript_session_db: Any | None = None,
+        sessions_search_db_path: Any | None = None,
     ):
         self.sessions_dir = sessions_dir
         self.config = config
-        self._entries: Dict[str, SessionEntry] = {}
+        self._entries: dict[str, SessionEntry] = {}
         self._loaded = False
         self._lock = threading.Lock()
         self._has_active_processes_fn = has_active_processes_fn
@@ -929,7 +929,7 @@ class SessionStore:
 
         return False
 
-    def _should_reset(self, entry: SessionEntry, source: SessionSource) -> Optional[str]:
+    def _should_reset(self, entry: SessionEntry, source: SessionSource) -> str | None:
         """
         Check if a session should be reset based on policy.
         
@@ -1152,7 +1152,7 @@ class SessionStore:
                 self._save()
         return count
 
-    def reset_session(self, session_key: str) -> Optional[SessionEntry]:
+    def reset_session(self, session_key: str) -> SessionEntry | None:
         """Force reset a session, creating a new session ID."""
         db_end_session_id = None  # SQLite已移除
         db_create_kwargs = None  # SQLite已移除
@@ -1204,7 +1204,7 @@ class SessionStore:
 
         return new_entry
 
-    def switch_session(self, session_key: str, target_session_id: str) -> Optional[SessionEntry]:
+    def switch_session(self, session_key: str, target_session_id: str) -> SessionEntry | None:
         """Switch a session key to point at an existing session ID.
 
         Used by ``/resume`` to restore a previously-named session.
@@ -1257,7 +1257,7 @@ class SessionStore:
 
         return new_entry
 
-    def list_sessions(self, active_minutes: Optional[int] = None) -> List[SessionEntry]:
+    def list_sessions(self, active_minutes: int | None = None) -> list[SessionEntry]:
         """List all sessions, optionally filtered by activity."""
         with self._lock:
             self._ensure_loaded_locked()
@@ -1278,9 +1278,9 @@ class SessionStore:
     def append_to_transcript(
         self,
         session_id: str,
-        message: Dict[str, Any],
+        message: dict[str, Any],
         skip_db: bool = False,
-        skip_search_index: Optional[bool] = None,
+        skip_search_index: bool | None = None,
     ) -> None:
         """Append a message to a session's transcript (JSONL; optional SQLite dual-write).
 
@@ -1315,9 +1315,9 @@ class SessionStore:
     def rewrite_transcript(
         self,
         session_id: str,
-        messages: List[Dict[str, Any]],
+        messages: list[dict[str, Any]],
         skip_db: bool = False,
-        skip_search_index: Optional[bool] = None,
+        skip_search_index: bool | None = None,
     ) -> None:
         """Replace the entire transcript for a session with new messages.
 
@@ -1388,7 +1388,7 @@ class SessionStore:
             "off",
         )
 
-    def _get_sessions_search_db(self) -> Optional[Any]:
+    def _get_sessions_search_db(self) -> Any | None:
         if not self._sessions_search_index_enabled():
             return None
         db = getattr(self, "_sessions_search_db", None)
@@ -1422,7 +1422,7 @@ class SessionStore:
         return "unknown", session_id
 
     def _append_to_sessions_search_index(
-        self, session_id: str, message: Dict[str, Any]
+        self, session_id: str, message: dict[str, Any]
     ) -> None:
         """调度式入口（2026-11-26 修法 A）。
 
@@ -1477,7 +1477,7 @@ class SessionStore:
             _note_index_failure(label + "_schedule", e)
 
     def _do_append_to_sessions_search_index(
-        self, session_id: str, message: Dict[str, Any]
+        self, session_id: str, message: dict[str, Any]
     ) -> None:
         """真正的索引写（可能含 embedding）——只应在线程池或 inline 模式下调用。"""
         db = self._get_sessions_search_db()
@@ -1498,7 +1498,7 @@ class SessionStore:
             _note_index_failure("sessions_search_append", e)
 
     def _rewrite_sessions_search_index(
-        self, session_id: str, messages: List[Dict[str, Any]]
+        self, session_id: str, messages: list[dict[str, Any]]
     ) -> None:
         """改写转录的索引重建 —— 同 §修法 A：不占事件循环（reindex 也会跑 embedding）。"""
         snapshot = list(messages)
@@ -1509,7 +1509,7 @@ class SessionStore:
         self._schedule_search_index("sessions_search_rewrite", _job)
 
     def _do_rewrite_sessions_search_index(
-        self, session_id: str, messages: List[Dict[str, Any]]
+        self, session_id: str, messages: list[dict[str, Any]]
     ) -> None:
         db = self._get_sessions_search_db()
         if db is None:
@@ -1528,7 +1528,7 @@ class SessionStore:
         except Exception as e:
             _note_index_failure("sessions_search_rewrite", e)
 
-    def load_transcript(self, session_id: str) -> List[Dict[str, Any]]:
+    def load_transcript(self, session_id: str) -> list[dict[str, Any]]:
         """Load all messages from a session's transcript.
         
         # SQLite已移除, 仅使用JSONL
@@ -1555,7 +1555,7 @@ class SessionStore:
 def build_session_context(
     source: SessionSource,
     config: GatewayConfig,
-    session_entry: Optional[SessionEntry] = None
+    session_entry: SessionEntry | None = None
 ) -> SessionContext:
     """
     Build a full session context from a source and config.

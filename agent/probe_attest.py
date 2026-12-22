@@ -100,7 +100,7 @@ def default_ledger_path() -> Path:
     return _resolve_ledger_home() / "data" / "ops" / "probe_attest.jsonl"
 
 
-def append_record(record: Dict[str, Any], *, ledger: Optional[Path] = None) -> Path:
+def append_record(record: dict[str, Any], *, ledger: Path | None = None) -> Path:
     p = Path(ledger) if ledger else default_ledger_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as fh:
@@ -108,11 +108,11 @@ def append_record(record: Dict[str, Any], *, ledger: Optional[Path] = None) -> P
     return p
 
 
-def read_records(*, ledger: Optional[Path] = None, limit: int = 300) -> List[Dict[str, Any]]:
+def read_records(*, ledger: Path | None = None, limit: int = 300) -> list[dict[str, Any]]:
     p = Path(ledger) if ledger else default_ledger_path()
     if not p.exists():
         return []
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     with p.open("r", encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
@@ -145,7 +145,7 @@ def _has_contract_token(stdout: str) -> bool:
     return bool((stdout or "").strip())
 
 
-def _sample_fingerprint(sample: Optional[str]) -> Optional[str]:
+def _sample_fingerprint(sample: str | None) -> str | None:
     """样本**内容**指纹（A3）：路径不同但内容相同 ⇒ 控制组无鉴别力。
 
     目录 / 不存在 / 读不动 ⇒ 返回 None（无法按内容比对，退回路径比对）。
@@ -161,7 +161,7 @@ def _sample_fingerprint(sample: Optional[str]) -> Optional[str]:
         return None
 
 
-def _probe_death_reason(rc: Any, stdout: str) -> Optional[str]:
+def _probe_death_reason(rc: Any, stdout: str) -> str | None:
     """返回死亡原因（None = 探针确实跑出了结果）。
 
     死亡 ⇒ 该次观测**不可用**（既不算 seen 也不算 none），据此禁止 VERIFIED。
@@ -198,7 +198,7 @@ def observe(stdout: str) -> str:
     return SEEN
 
 
-def _run_shell(cmd: str, timeout: int, cwd: Optional[str]) -> Dict[str, Any]:
+def _run_shell(cmd: str, timeout: int, cwd: str | None) -> dict[str, Any]:
     try:
         proc = subprocess.run(
             cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout,
@@ -211,7 +211,7 @@ def _run_shell(cmd: str, timeout: int, cwd: Optional[str]) -> Dict[str, Any]:
         return {"rc": -1, "stdout": "", "stderr": "oserror: %s" % exc}
 
 
-Runner = Callable[[str, int, Optional[str]], Dict[str, Any]]
+Runner = Callable[[str, int, str | None], dict[str, Any]]
 
 
 def attest(
@@ -220,16 +220,16 @@ def attest(
     probe: str,
     positive: str,
     negative: str,
-    target: Optional[str] = None,
+    target: str | None = None,
     expect_positive: str = SEEN,
     expect_negative: str = NONE,
     timeout: int = 20,
-    cwd: Optional[str] = None,
-    runner: Optional[Runner] = None,
-    ledger: Optional[Path] = None,
+    cwd: str | None = None,
+    runner: Runner | None = None,
+    ledger: Path | None = None,
     write: bool = True,
-    now: Optional[float] = None,
-) -> Dict[str, Any]:
+    now: float | None = None,
+) -> dict[str, Any]:
     """跑探针三次：正控（已知为真）→ 负控（已知为假）→ 目标（真实样本）。
 
     只有两个控制组都符合预期，目标运行才被允许标 VERIFIED；
@@ -238,7 +238,7 @@ def attest(
     run = runner or _run_shell
     t0 = time.time()
 
-    def _one(sample: Optional[str]) -> Dict[str, Any]:
+    def _one(sample: str | None) -> dict[str, Any]:
         if sample is None:
             return {"input": None, "cmd": None, "stdout": "", "rc": None,
                     "death": None, "observed": None}
@@ -263,7 +263,7 @@ def attest(
         "input": None, "cmd": None, "stdout": "", "rc": None,
         "death": None, "observed": None}
 
-    reason: Optional[str] = None
+    reason: str | None = None
     # ── 裁决优先级（D4 定死，2026-09-14）───────────────────────────────
     # 顺序按**证据强度**排：控制组判定"探针有没有鉴别力"，逻辑上先于任何目标结论。
     # ① 结构无效 → ② 目标复用控制组 → ③ 正控不一致 → ④ 负控不一致
@@ -311,7 +311,7 @@ def attest(
 
     verdict = VERIFIED if reason is None else UNVERIFIED
     _now = now if now else time.time()
-    rec: Dict[str, Any] = {
+    rec: dict[str, Any] = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(_now)),
         "epoch": round(_now, 3),
         "claim": claim,
@@ -362,7 +362,7 @@ def assert_claims_enforced() -> bool:
     return os.environ.get(ASSERTIVE_ENFORCE_ENV, "1") == "1"
 
 
-def _turn_write_evidence(messages: Optional[Sequence[Dict[str, Any]]]) -> bool:
+def _turn_write_evidence(messages: Sequence[dict[str, Any]] | None) -> bool:
     """本轮（最后一条真实 user 之后）是否出现过写盘类工具调用。
 
     与 verify_before_report_guard._has_written_this_turn 同语义，但独立实现
@@ -392,7 +392,7 @@ def prose_view(text: str) -> str:
     return _INLINE_CODE_RE.sub(" ", t)
 
 
-def classify_claim_polarity(text: str, *, prose_only: bool = True) -> Dict[str, Any]:
+def classify_claim_polarity(text: str, *, prose_only: bool = True) -> dict[str, Any]:
     """claim_polarity：按**结论极性**给触发面分类，而不是按句子用途。
 
     返回 polarity ∈ {negative, assertive, mixed, code_only, none}。
@@ -427,28 +427,28 @@ def classify_claim_polarity(text: str, *, prose_only: bool = True) -> Dict[str, 
     }
 
 
-def find_negative_claims(text: str, *, prose_only: bool = True) -> List[str]:
+def find_negative_claims(text: str, *, prose_only: bool = True) -> list[str]:
     """返回命中的声明类结论模式（去重、保序）。
 
     prose_only=True（默认，2026-09-14 起）：只扫散文，剥掉代码块/行内代码。
     """
     t = prose_view(text) if prose_only else (text or "")
-    hits: List[str] = []
+    hits: list[str] = []
     for pat in NEGATIVE_CLAIM_PATTERNS:
         if pat in t and pat not in hits:
             hits.append(pat)
     return hits
 
 
-def verified_since(*, ledger: Optional[Path] = None, ttl: Optional[int] = None,
-                   now: Optional[float] = None) -> List[Dict[str, Any]]:
+def verified_since(*, ledger: Path | None = None, ttl: int | None = None,
+                   now: float | None = None) -> list[dict[str, Any]]:
     _now = now if now else time.time()
     _ttl = TURN_WINDOW_SECONDS if ttl is None else ttl
     return [r for r in read_records(ledger=ledger)
             if r.get("verdict") == VERIFIED and (_now - float(r.get("epoch") or 0)) <= _ttl]
 
 
-def already_nudged(messages: Optional[Sequence[Dict[str, Any]]]) -> bool:
+def already_nudged(messages: Sequence[dict[str, Any]] | None) -> bool:
     """反死锁：本轮已注入过 probe-attest 提示 ⇒ 不再拦第二次。"""
     for msg in messages or []:
         if msg.get("role") == "user" and isinstance(msg.get("content"), str):
@@ -457,9 +457,9 @@ def already_nudged(messages: Optional[Sequence[Dict[str, Any]]]) -> bool:
     return False
 
 
-def evaluate_turn(assistant_text: str, *, messages=None, ledger: Optional[Path] = None,
-                  ttl: Optional[int] = None, now: Optional[float] = None,
-                  record: bool = True) -> Optional[Dict[str, Any]]:
+def evaluate_turn(assistant_text: str, *, messages=None, ledger: Path | None = None,
+                  ttl: int | None = None, now: float | None = None,
+                  record: bool = True) -> dict[str, Any] | None:
     """闸门判定。返回 None = 无需干预；否则给出 claims / 是否拦截。"""
     if not gate_enabled() or gate_mode() == "off":
         return None
@@ -467,7 +467,7 @@ def evaluate_turn(assistant_text: str, *, messages=None, ledger: Optional[Path] 
     pol = classify_claim_polarity(assistant_text)
     _has_ev = _turn_write_evidence(messages)
     claims = list(pol["negative"])
-    _assertive_enforced: List[str] = []
+    _assertive_enforced: list[str] = []
     # ── A1（2026-09-15）：claim_polarity 执法 ─────────────────────────────
     # 病：assertive（"已完成/已修复/全绿"）只被分类、只写台账，**不参与判定**
     #     ⇒「把改法已定写成已完成」这条最贵的病一直没有闸（四方卡 D7）。
@@ -535,7 +535,7 @@ def build_nudge() -> str:
     )
 
 
-def _cli(argv: Optional[Sequence[str]] = None) -> int:
+def _cli(argv: Sequence[str] | None = None) -> int:
     import argparse
 
     ap = argparse.ArgumentParser(prog="probe_attest", description="RS17 探针自证闸")

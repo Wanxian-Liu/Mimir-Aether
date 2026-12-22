@@ -32,7 +32,7 @@ MAX_SESSION_CHARS = 100_000
 MAX_SUMMARY_TOKENS = 10000
 
 
-def _search_terms(query: str) -> List[str]:
+def _search_terms(query: str) -> list[str]:
     """Split query into terms; multi-word queries require all terms to match."""
     q = query.strip()
     if not q:
@@ -41,7 +41,7 @@ def _search_terms(query: str) -> List[str]:
     return parts if len(parts) > 1 else [q]
 
 
-def _like_and_clause(column: str, terms: List[str]) -> Tuple[str, List[str]]:
+def _like_and_clause(column: str, terms: list[str]) -> tuple[str, list[str]]:
     clause = " AND ".join(f"{column} LIKE ?" for _ in terms)
     params = [f"%{t}%" for t in terms]
     return clause, params
@@ -75,7 +75,7 @@ def _format_timestamp(ts: Union[int, float, str, None]) -> str:
 # 会话格式化
 # ============================================================================
 
-def _format_conversation(messages: List[Dict[str, Any]]) -> str:
+def _format_conversation(messages: list[dict[str, Any]]) -> str:
     """Format session messages into a readable transcript."""
     parts = []
     for msg in messages:
@@ -237,7 +237,7 @@ class SessionSearchDB:
     管理会话消息的存储和搜索
     """
 
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         if db_path is None:
             from mimir_constants import get_mimir_session_search_db_path
 
@@ -292,7 +292,7 @@ class SessionSearchDB:
         query: str,
         limit: int = 5,
         session_limit: int = 3,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         搜索会话消息
 
@@ -413,8 +413,8 @@ class SessionSearchDB:
         session_id: str,
         role: str,
         content: str,
-        tool_name: Optional[str] = None,
-        seq: Optional[int] = None,
+        tool_name: str | None = None,
+        seq: int | None = None,
     ) -> int:
         """添加消息到会话；返回 sqlite messages.id（供 Chroma 增量索引）。
 
@@ -463,7 +463,7 @@ class SessionSearchDB:
         finally:
             conn.close()
 
-    def get_session_info(self, session_id: str) -> Optional[Dict[str, Any]]:
+    def get_session_info(self, session_id: str) -> dict[str, Any] | None:
         """Return session metadata row or None."""
         conn = sqlite3.connect(self.db_path)
         try:
@@ -505,13 +505,13 @@ def rank_fusion_rrf(
     rank_lists: Mapping[str, Sequence[str]],
     *,
     k: int = _DEFAULT_FUSION_RRF_K,
-) -> List[Tuple[str, float]]:
+) -> list[tuple[str, float]]:
     """
     Reciprocal Rank Fusion across named rankers (lexical BM25/FTS + semantic).
 
     Each list is session_ids best-first. Score(session) = sum 1/(k+rank).
     """
-    scores: Dict[str, float] = {}
+    scores: dict[str, float] = {}
     for ranked_ids in rank_lists.values():
         if not ranked_ids:
             continue
@@ -551,13 +551,13 @@ _SEMANTIC_TIMEOUT_DEFAULT_S = 10.0
 # 2026-10-24（刘哥批 · 执行令④）：5.0 → 10.0。依据：chroma_session_indexer.py:708
 # 实测真实语义延迟 ≈13.9s，5s 门让「每条查询必降级」；单飞闸（超时即复位）已
 # 在 5144c5c 落地，抬高门是配合它、不是替代它。
-_DEGRADED_STATE: Dict[str, Any] = {"count": 0, "last_reason": None, "last_ts": None}
+_DEGRADED_STATE: dict[str, Any] = {"count": 0, "last_reason": None, "last_ts": None}
 # R4 v2 单飞闸：同一时刻最多 1 个语义 worker 在飞。
 # 为什么必须有界：Python 杀不掉线程 ⇒ 超时只能「遗弃」；而语义查询是 CPU 密集
 # （bge-m3 编码）⇒ 无界遗弃会堆成 worker 舰队，抢 CPU / 抢 chroma 句柄，
 # 实测把同一 benchmark 从 141s 拖到 498s 仍未跑完（3.5× wall time）。
 _SEMANTIC_INFLIGHT_LOCK = threading.Lock()
-_SEMANTIC_INFLIGHT: Dict[str, Any] = {"running": False, "skipped": 0}
+_SEMANTIC_INFLIGHT: dict[str, Any] = {"running": False, "skipped": 0}
 # 单飞闸的「代」计数器：被超时遗弃的旧 worker 结束时**不得**清掉新一代的闸。
 # 单独一个模块级变量（不进 _SEMANTIC_INFLIGHT）⇒ semantic_inflight_stats 形状不变。
 _SEMANTIC_INFLIGHT_GEN = 0
@@ -585,12 +585,12 @@ def semantic_degradation_total() -> int:
     return int(_DEGRADED_STATE["count"])
 
 
-def semantic_degradation_stats() -> Dict[str, Any]:
+def semantic_degradation_stats() -> dict[str, Any]:
     """Snapshot of the fuse counters (benchmarks / tests / dashboards)."""
     return dict(_DEGRADED_STATE)
 
 
-def semantic_inflight_stats() -> Dict[str, Any]:
+def semantic_inflight_stats() -> dict[str, Any]:
     """``{"running": n, "skipped": m}`` — the bounded-abandonment ledger."""
     with _SEMANTIC_INFLIGHT_LOCK:
         return dict(_SEMANTIC_INFLIGHT)
@@ -606,7 +606,7 @@ def _call_with_timeout(fn, timeout_s: float):
     """
     import threading as _threading
 
-    box: Dict[str, Any] = {}
+    box: dict[str, Any] = {}
 
     def _runner() -> None:
         try:
@@ -649,7 +649,7 @@ def _mark_degraded(rows, *, reason: str, fallback: str):
 def _semantic_search_with_fuse(
     query: str,
     *,
-    db_path: Optional[str],
+    db_path: str | None,
     limit: int,
     session_limit: int,
     timeout_s: float,
@@ -735,7 +735,7 @@ def _session_search_via_fts5(
     fts_db_path: str,
     limit: int,
     session_limit: int,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     from tools.fts5_search.engine import FTS5SearchEngine, SearchOptions
 
     if not Path(fts_db_path).exists():
@@ -754,9 +754,9 @@ def _session_search_via_fts5(
     finally:
         engine.close()
 
-    processed: List[Dict[str, Any]] = []
+    processed: list[dict[str, Any]] = []
     for sr in resp.results[:session_limit]:
-        messages: List[Dict[str, Any]] = []
+        messages: list[dict[str, Any]] = []
         for seg in sr.matches[:limit]:
             if not seg.content:
                 continue
@@ -790,10 +790,10 @@ def _session_search_via_fts5(
 def _session_search_via_semantic(
     query: str,
     *,
-    db_path: Optional[str],
+    db_path: str | None,
     limit: int,
     session_limit: int,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Chroma vector search grouped by session (SEM-03)."""
     try:
         from tools.chroma_session_indexer import query_session_messages
@@ -816,8 +816,8 @@ def _session_search_via_semantic(
         return []
 
     db = SessionSearchDB(db_path)
-    sessions: Dict[str, List[Dict[str, Any]]] = {}
-    session_order: List[str] = []
+    sessions: dict[str, list[dict[str, Any]]] = {}
+    session_order: list[str] = []
 
     for hit in hits:
         meta = hit.get("metadata") or {}
@@ -840,7 +840,7 @@ def _session_search_via_semantic(
             }
         )
 
-    processed: List[Dict[str, Any]] = []
+    processed: list[dict[str, Any]] = []
     for sid in session_order:
         messages = sessions.get(sid) or []
         if not messages:
@@ -864,13 +864,13 @@ def _session_search_via_semantic(
 
 def _session_result_from_messages(
     session_id: str,
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     query: str,
     *,
     source: str = "unknown",
     started_at: Any = None,
     title: str = "Untitled",
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     if not messages:
         return None
     conversation = _format_conversation(messages)
@@ -890,9 +890,9 @@ def _lexical_ranked_session_ids(
     query: str,
     *,
     fts_db_path: str,
-    db_path: Optional[str],
+    db_path: str | None,
     cap: int,
-) -> List[str]:
+) -> list[str]:
     """FTS5 BM25 session order when available; else LIKE session order."""
     if Path(fts_db_path).exists():
         from tools.fts5_search.engine import FTS5SearchEngine, SearchOptions
@@ -917,7 +917,7 @@ def _lexical_ranked_session_ids(
     return [row["session_id"] for row in like_rows if row.get("session_id")]
 
 
-def _semantic_ranked_session_ids(query: str, *, cap: int) -> List[str]:
+def _semantic_ranked_session_ids(query: str, *, cap: int) -> list[str]:
     try:
         from tools.chroma_session_indexer import query_session_messages
     except ImportError:
@@ -929,8 +929,8 @@ def _semantic_ranked_session_ids(query: str, *, cap: int) -> List[str]:
         logger.warning("Chroma semantic rank failed: %s", exc)
         return []
 
-    ordered: List[str] = []
-    seen: Set[str] = set()
+    ordered: list[str] = []
+    seen: set[str] = set()
     for hit in sorted(hits, key=lambda h: float(h.get("distance") or 1.0)):
         meta = hit.get("metadata") or {}
         sid = str(meta.get("session_id") or "")
@@ -944,11 +944,11 @@ def _semantic_ranked_session_ids(query: str, *, cap: int) -> List[str]:
 
 
 def _group_chroma_hits_by_session(
-    hits: List[Dict[str, Any]],
+    hits: list[dict[str, Any]],
     *,
     per_session_limit: int,
-) -> Dict[str, List[Dict[str, Any]]]:
-    sessions: Dict[str, List[Dict[str, Any]]] = {}
+) -> dict[str, list[dict[str, Any]]]:
+    sessions: dict[str, list[dict[str, Any]]] = {}
     for hit in hits:
         meta = hit.get("metadata") or {}
         sid = str(meta.get("session_id") or "")
@@ -973,7 +973,7 @@ def _messages_for_session_from_db(
     session_id: str,
     query: str,
     limit: int,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     terms = _search_terms(query)
     conn = sqlite3.connect(db.db_path)
     try:
@@ -986,7 +986,7 @@ def _messages_for_session_from_db(
                 ORDER BY timestamp
                 LIMIT ?
             """
-            params: Tuple[Any, ...] = (session_id, *msg_params, limit)
+            params: tuple[Any, ...] = (session_id, *msg_params, limit)
         else:
             sql = """
                 SELECT role, content, tool_name, timestamp
@@ -997,7 +997,7 @@ def _messages_for_session_from_db(
             """
             params = (session_id, limit)
         cursor = conn.execute(sql, params)
-        messages: List[Dict[str, Any]] = []
+        messages: list[dict[str, Any]] = []
         for role, content, tool_name, timestamp in cursor.fetchall():
             if content:
                 messages.append(
@@ -1016,18 +1016,18 @@ def _messages_for_session_from_db(
 def _session_search_via_fusion(
     query: str,
     *,
-    db_path: Optional[str],
+    db_path: str | None,
     fts_db_path: str,
     limit: int,
     session_limit: int,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """BM25/FTS lexical rank + Chroma semantic rank merged with RRF (OS-SCH-02)."""
     cap = max(session_limit * 3, session_limit)
     lexical = _lexical_ranked_session_ids(
         query, fts_db_path=fts_db_path, db_path=db_path, cap=cap
     )
-    semantic: List[str] = []
-    chroma_by_session: Dict[str, List[Dict[str, Any]]] = {}
+    semantic: list[str] = []
+    chroma_by_session: dict[str, list[dict[str, Any]]] = {}
     if _semantic_index_ready():
         semantic = _semantic_ranked_session_ids(query, cap=cap)
         try:
@@ -1052,7 +1052,7 @@ def _session_search_via_fusion(
         session_order = semantic or lexical
 
     db = SessionSearchDB(db_path)
-    processed: List[Dict[str, Any]] = []
+    processed: list[dict[str, Any]] = []
     for sid in session_order[:session_limit]:
         messages = chroma_by_session.get(sid) or _messages_for_session_from_db(
             db, sid, query, limit
@@ -1074,14 +1074,14 @@ def _session_search_via_fusion(
 def _session_search_via_like(
     query: str,
     *,
-    db_path: Optional[str],
+    db_path: str | None,
     limit: int,
     session_limit: int,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     db = SessionSearchDB(db_path)
     results = db.search(query, limit=limit, session_limit=session_limit)
 
-    processed: List[Dict[str, Any]] = []
+    processed: list[dict[str, Any]] = []
     for result in results:
         messages = result.get("messages", [])
         if not messages:
@@ -1111,12 +1111,12 @@ def _session_search_via_like(
 
 def session_search_prefetch(
     query: str,
-    db_path: Optional[str] = None,
+    db_path: str | None = None,
     limit: int = 5,
     session_limit: int = 3,
     *,
     use_rag: bool = False,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     Cross-session L2/L3 prefetch (P3-XSR-02/03).
 
@@ -1153,11 +1153,11 @@ def session_search_prefetch(
 
 def session_search(
     query: str,
-    db_path: Optional[str] = None,
+    db_path: str | None = None,
     limit: int = 5,
     session_limit: int = 3,
     use_llm: bool = False,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     搜索会话历史
 

@@ -27,7 +27,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass, field, fields, replace
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -81,7 +81,7 @@ def _default_credentials_dir() -> Path:
 # JWT 工具函数
 # ============================================================================
 
-def _decode_jwt_claims(token: Any) -> Dict[str, Any]:
+def _decode_jwt_claims(token: Any) -> dict[str, Any]:
     """解码JWT Token的claims payload
 
     学习自Hermes auth._decode_jwt_claims:
@@ -122,7 +122,7 @@ CODEX_ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 120
 # Codex CLI Token I/O
 # ============================================================================
 
-def _import_codex_cli_tokens() -> Optional[Dict[str, str]]:
+def _import_codex_cli_tokens() -> dict[str, str] | None:
     """从 ~/.codex/auth.json 读取Codex CLI tokens
 
     学习自Hermes auth._import_codex_cli_tokens:
@@ -157,7 +157,7 @@ def _write_codex_cli_tokens(
     access_token: str,
     refresh_token: str,
     *,
-    last_refresh: Optional[str] = None,
+    last_refresh: str | None = None,
 ) -> None:
     """将刷新后的tokens写回 ~/.codex/auth.json
 
@@ -170,7 +170,7 @@ def _write_codex_cli_tokens(
         codex_home = str(Path.home() / ".codex")
     auth_path = Path(codex_home).expanduser() / "auth.json"
     try:
-        existing: Dict[str, Any] = {}
+        existing: dict[str, Any] = {}
         if auth_path.is_file():
             existing = json.loads(auth_path.read_text(encoding="utf-8"))
         if not isinstance(existing, dict):
@@ -190,7 +190,7 @@ def _write_codex_cli_tokens(
         auth_path.chmod(0o600)
         # 修复（2026-08-05）：写失败升级为error级（OpenClaw发现P2——原debug级是监控盲区）
         logger.info("Refreshed Codex tokens written to %s (0o600)", auth_path)
-    except (OSError, IOError) as exc:
+    except OSError as exc:
         logger.error("Failed to write refreshed tokens to %s: %s", auth_path, exc)
 
 
@@ -203,7 +203,7 @@ def refresh_codex_oauth_pure(
     refresh_token: str,
     *,
     timeout_seconds: float = 20.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """刷新Codex OAuth Token（纯函数，不修改任何本地状态）
 
     学习自Hermes auth.refresh_codex_oauth_pure:
@@ -264,7 +264,7 @@ def refresh_codex_oauth_pure(
     updated = {
         "access_token": refreshed_access.strip(),
         "refresh_token": refresh_token.strip(),
-        "last_refresh": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "last_refresh": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
     }
     next_refresh = response_payload.get("refresh_token")
     if isinstance(next_refresh, str) and next_refresh.strip():
@@ -285,21 +285,21 @@ class PooledCredential:
     priority: int = 0
     source: str = SOURCE_MANUAL
     access_token: str = ""
-    refresh_token: Optional[str] = None
-    last_status: Optional[str] = STATUS_OK
-    last_status_at: Optional[float] = None
-    last_error_code: Optional[int] = None
-    last_error_reason: Optional[str] = None
-    last_error_message: Optional[str] = None
-    last_error_reset_at: Optional[float] = None
-    base_url: Optional[str] = None
-    expires_at: Optional[str] = None
-    expires_at_ms: Optional[int] = None
+    refresh_token: str | None = None
+    last_status: str | None = STATUS_OK
+    last_status_at: float | None = None
+    last_error_code: int | None = None
+    last_error_reason: str | None = None
+    last_error_message: str | None = None
+    last_error_reset_at: float | None = None
+    base_url: str | None = None
+    expires_at: str | None = None
+    expires_at_ms: int | None = None
     request_count: int = 0
-    extra: Dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_dict(cls, provider: str, payload: Dict[str, Any]) -> "PooledCredential":
+    def from_dict(cls, provider: str, payload: dict[str, Any]) -> "PooledCredential":
         """从字典创建凭证"""
         known_fields = {
             "id", "label", "auth_type", "priority", "source",
@@ -319,7 +319,7 @@ class PooledCredential:
         data["extra"] = {k: v for k, v in payload.items() if k not in known_fields and v is not None}
         return cls(provider=provider, **data)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """转换为字典"""
         always_emit = {
             "last_status", "last_status_at", "last_error_code",
@@ -365,14 +365,14 @@ class PooledCredential:
 # 工具函数
 # ============================================================================
 
-def _exhausted_ttl(error_code: Optional[int]) -> int:
+def _exhausted_ttl(error_code: int | None) -> int:
     """根据错误码返回冷却时间"""
     if error_code == 429:
         return EXHAUSTED_TTL_429
     return EXHAUSTED_TTL_DEFAULT
 
 
-def _parse_timestamp(value: Any) -> Optional[float]:
+def _parse_timestamp(value: Any) -> float | None:
     """解析时间戳（支持秒、毫秒、ISO-8601）"""
     if value is None or value == "":
         return None
@@ -395,7 +395,7 @@ def _parse_timestamp(value: Any) -> Optional[float]:
     return None
 
 
-def _exhausted_until(entry: PooledCredential) -> Optional[float]:
+def _exhausted_until(entry: PooledCredential) -> float | None:
     """获取耗尽截止时间"""
     if entry.last_status != STATUS_EXHAUSTED:
         return None
@@ -407,7 +407,7 @@ def _exhausted_until(entry: PooledCredential) -> Optional[float]:
     return None
 
 
-def _next_priority(entries: List[PooledCredential]) -> int:
+def _next_priority(entries: list[PooledCredential]) -> int:
     """生成下一个优先级"""
     return max((entry.priority for entry in entries), default=-1) + 1
 
@@ -431,12 +431,12 @@ def _is_manual_source(source: str) -> bool:
     return normalized == SOURCE_MANUAL or normalized.startswith(f"{SOURCE_MANUAL}:")
 
 
-def _parse_absolute_timestamp(value: Any) -> Optional[float]:
+def _parse_absolute_timestamp(value: Any) -> float | None:
     """解析时间戳，支持秒、毫秒、ISO-8601（Hermès兼容签名）"""
     return _parse_timestamp(value)  # 复用现有的_parse_timestamp
 
 
-def _extract_retry_delay_seconds(message: str) -> Optional[float]:
+def _extract_retry_delay_seconds(message: str) -> float | None:
     """从错误消息中提取重试延迟（Hermès兼容）"""
     if not message:
         return None
@@ -453,11 +453,11 @@ def _extract_retry_delay_seconds(message: str) -> Optional[float]:
     return None
 
 
-def _normalize_error_context(error_context: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def _normalize_error_context(error_context: dict[str, Any] | None) -> dict[str, Any]:
     """标准化错误上下文（Hermès兼容）"""
     if not isinstance(error_context, dict):
         return {}
-    normalized: Dict[str, Any] = {}
+    normalized: dict[str, Any] = {}
     reason = error_context.get("reason")
     if isinstance(reason, str) and reason.strip():
         normalized["reason"] = reason.strip()
@@ -484,7 +484,7 @@ def _normalize_custom_pool_name(name: str) -> str:
     return name.strip().lower().replace(" ", "-")
 
 
-def _iter_custom_providers(config: Optional[dict] = None) -> Any:
+def _iter_custom_providers(config: dict | None = None) -> Any:
     """遍历custom_providers配置（Hermès兼容）"""
     # MimirAether版本：简化实现
     if config is None:
@@ -501,7 +501,7 @@ def _iter_custom_providers(config: Optional[dict] = None) -> Any:
         yield _normalize_custom_pool_name(name), entry
 
 
-def get_custom_provider_pool_key(base_url: str) -> Optional[str]:
+def get_custom_provider_pool_key(base_url: str) -> str | None:
     """根据base_url查找对应的custom:* pool key（Hermès兼容）"""
     if not base_url:
         return None
@@ -518,7 +518,7 @@ def get_custom_provider_pool_key(base_url: str) -> Optional[str]:
     return None
 
 
-def list_custom_pool_providers() -> List[str]:
+def list_custom_pool_providers() -> list[str]:
     """返回所有有条目的custom:* pool keys（Hermès兼容）"""
     result = []
     try:
@@ -539,7 +539,7 @@ def list_custom_pool_providers() -> List[str]:
     return sorted(result)
 
 
-def _get_custom_provider_config(pool_key: str) -> Optional[Dict[str, Any]]:
+def _get_custom_provider_config(pool_key: str) -> dict[str, Any] | None:
     """返回匹配pool key的custom_providers配置条目（Hermès兼容）"""
     if not pool_key.startswith(CUSTOM_POOL_PREFIX):
         return None
@@ -584,7 +584,7 @@ def label_from_token(token: str, fallback: str) -> str:
     return fallback
 
 
-def _normalize_pool_priorities(provider: str, entries: List[PooledCredential]) -> bool:
+def _normalize_pool_priorities(provider: str, entries: list[PooledCredential]) -> bool:
     """规范化Anthropic provider的凭证优先级（Hermès兼容）"""
     if provider != "anthropic":
         return False
@@ -619,7 +619,7 @@ def _normalize_pool_priorities(provider: str, entries: List[PooledCredential]) -
     return changed
 
 
-def _prune_stale_seeded_entries(entries: List[PooledCredential], active_sources: Set[str]) -> bool:
+def _prune_stale_seeded_entries(entries: list[PooledCredential], active_sources: set[str]) -> bool:
     """删除不再活跃的seeded条目（Hermès兼容）"""
     retained = [
         entry
@@ -637,10 +637,10 @@ def _prune_stale_seeded_entries(entries: List[PooledCredential], active_sources:
     return True
 
 
-def _seed_from_singletons(provider: str, entries: List[PooledCredential]) -> Tuple[bool, Set[str]]:
+def _seed_from_singletons(provider: str, entries: list[PooledCredential]) -> tuple[bool, set[str]]:
     """从单例凭证（如环境变量）seed池（Hermès兼容，简化版）"""
     changed = False
-    active_sources: Set[str] = set()
+    active_sources: set[str] = set()
 
     # 简化实现：只处理环境变量
     env_mappings = {
@@ -665,10 +665,10 @@ def _seed_from_singletons(provider: str, entries: List[PooledCredential]) -> Tup
     return changed, active_sources
 
 
-def _seed_custom_pool(pool_key: str, entries: List[PooledCredential]) -> Tuple[bool, Set[str]]:
+def _seed_custom_pool(pool_key: str, entries: list[PooledCredential]) -> tuple[bool, set[str]]:
     """从custom_providers配置seed自定义endpoint池（Hermès兼容）"""
     changed = False
-    active_sources: Set[str] = set()
+    active_sources: set[str] = set()
 
     cp_config = _get_custom_provider_config(pool_key)
     if cp_config:
@@ -690,10 +690,10 @@ def _seed_custom_pool(pool_key: str, entries: List[PooledCredential]) -> Tuple[b
 
 
 def _upsert_entry_standalone(
-    entries: List[PooledCredential],
+    entries: list[PooledCredential],
     provider: str,
     source: str,
-    payload: Dict[str, Any],
+    payload: dict[str, Any],
 ) -> bool:
     """在entries列表中upsert条目（standalone版本）"""
     existing_idx = None
@@ -759,7 +759,7 @@ def _pooled_credential_getattr(self, name: str) -> Any:
 # 为PooledCredential添加 Hermès兼容方法
 
 
-def _pooled_credential_runtime_base_url(self) -> Optional[str]:
+def _pooled_credential_runtime_base_url(self) -> str | None:
     """PooledCredential.runtime_base_url（Hermès兼容）"""
     return getattr(self, "base_url", None)
 
@@ -793,16 +793,16 @@ class CredentialPool:
     def __init__(
         self,
         provider: str,
-        entries: Optional[List[PooledCredential]] = None,
+        entries: list[PooledCredential] | None = None,
         strategy: str = STRATEGY_FILL_FIRST,
         auto_seed_env: bool = True,
     ):
         self.provider = provider
         self._entries = sorted(entries or [], key=lambda e: e.priority)
         self._strategy = strategy if strategy in SUPPORTED_STRATEGIES else STRATEGY_FILL_FIRST
-        self._current_id: Optional[str] = None
+        self._current_id: str | None = None
         self._lock = threading.Lock()
-        self._active_leases: Dict[str, int] = {}
+        self._active_leases: dict[str, int] = {}
         self._max_concurrent = 1  # 默认每个凭证同时只能有一个租约
         self._round_robin_index = 0
         
@@ -815,7 +815,7 @@ class CredentialPool:
         return self._strategy
     
     @property
-    def entries(self) -> List[PooledCredential]:
+    def entries(self) -> list[PooledCredential]:
         return list(self._entries)
     
     def has_credentials(self) -> bool:
@@ -826,7 +826,7 @@ class CredentialPool:
         """是否有可用凭证（不在冷却中）"""
         return bool(self._available_entries())
     
-    def current(self) -> Optional[PooledCredential]:
+    def current(self) -> PooledCredential | None:
         """获取当前选中的凭证"""
         if not self._current_id:
             return None
@@ -853,7 +853,7 @@ class CredentialPool:
                 self._entries[idx] = new
                 return
     
-    def _available_entries(self, *, clear_expired: bool = False) -> List[PooledCredential]:
+    def _available_entries(self, *, clear_expired: bool = False) -> list[PooledCredential]:
         """获取可用凭证列表"""
         now = time.time()
         available = []
@@ -886,7 +886,7 @@ class CredentialPool:
         
         return available
     
-    def _select_unlocked(self) -> Optional[PooledCredential]:
+    def _select_unlocked(self) -> PooledCredential | None:
         """非线程安全的选择逻辑"""
         available = self._available_entries(clear_expired=True)
         if not available:
@@ -916,12 +916,12 @@ class CredentialPool:
         self._current_id = entry.id
         return entry
     
-    def select(self) -> Optional[PooledCredential]:
+    def select(self) -> PooledCredential | None:
         """选择凭证"""
         with self._lock:
             return self._select_unlocked()
     
-    def peek(self) -> Optional[PooledCredential]:
+    def peek(self) -> PooledCredential | None:
         """查看可用凭证（不选中）"""
         with self._lock:
             current = self.current()
@@ -932,9 +932,9 @@ class CredentialPool:
     
     def mark_exhausted(
         self,
-        entry: Optional[PooledCredential] = None,
-        status_code: Optional[int] = None,
-        error_message: Optional[str] = None,
+        entry: PooledCredential | None = None,
+        status_code: int | None = None,
+        error_message: str | None = None,
     ) -> None:
         """标记凭证为耗尽状态"""
         with self._lock:
@@ -959,12 +959,12 @@ class CredentialPool:
             
             logger.info(f"Credential [{target.label}] marked exhausted: {error_message}")
     
-    def try_refresh_current(self) -> Optional[PooledCredential]:
+    def try_refresh_current(self) -> PooledCredential | None:
         """"尝试刷新当前凭证（Hermes 1:1学习）"""
         with self._lock:
             return self._try_refresh_current_unlocked()
     
-    def _try_refresh_current_unlocked(self) -> Optional[PooledCredential]:
+    def _try_refresh_current_unlocked(self) -> PooledCredential | None:
         """刷新当前凭证（内部版本，需要调用者持有锁）"""
         entry = self.current()
         if entry is None:
@@ -974,7 +974,7 @@ class CredentialPool:
             self._current_id = refreshed.id
         return refreshed
     
-    def _refresh_entry(self, entry: PooledCredential, *, force: bool) -> Optional[PooledCredential]:
+    def _refresh_entry(self, entry: PooledCredential, *, force: bool) -> PooledCredential | None:
         """刷新单个凭证
 
         学习自Hermes credential_pool._refresh_entry设计模式:
@@ -1256,7 +1256,7 @@ class CredentialPool:
             logger.debug("Failed to sync from ~/.codex/auth.json: %s", exc)
         return entry
 
-    def _load_config_safe(self) -> Optional[dict]:
+    def _load_config_safe(self) -> dict | None:
         """安全加载配置文件（Hermes 1:1学习）"""
         try:
             # 尝试加载项目根 legacy JSON 配置（若存在）
@@ -1296,7 +1296,7 @@ class CredentialPool:
                 self._entries.append(entry)
                 logger.info(f"Loaded {provider} credential from environment")
     
-    def mark_exhausted_and_rotate(self, status_code: int = None, error_context: dict = None) -> Optional[PooledCredential]:
+    def mark_exhausted_and_rotate(self, status_code: int = None, error_context: dict = None) -> PooledCredential | None:
         """标记当前凭证耗尽并轮换到下一个（Hermes 1:1学习）"""
         with self._lock:
             entry = self.current()
@@ -1345,7 +1345,7 @@ class CredentialPool:
         self._entries.append(entry)
         return True
     
-    def mark_ok(self, entry: Optional[PooledCredential] = None) -> None:
+    def mark_ok(self, entry: PooledCredential | None = None) -> None:
         """标记凭证为正常状态"""
         with self._lock:
             target = entry or self.current()
@@ -1364,7 +1364,7 @@ class CredentialPool:
             self._replace_entry(target, updated)
             self._persist()
     
-    def increment_request_count(self, entry: Optional[PooledCredential] = None) -> None:
+    def increment_request_count(self, entry: PooledCredential | None = None) -> None:
         """增加请求计数"""
         with self._lock:
             target = entry or self.current()
@@ -1374,7 +1374,7 @@ class CredentialPool:
             self._replace_entry(target, updated)
             # 不立即持久化，避免频繁写入
     
-    def acquire_lease(self, credential_id: Optional[str] = None) -> Optional[str]:
+    def acquire_lease(self, credential_id: str | None = None) -> str | None:
         """
         获取凭证租约
         
@@ -1507,7 +1507,7 @@ def _credential_pool_reset_statuses(self) -> int:
         return count
 
 
-def _credential_pool_remove_index(self, index: int) -> Optional[PooledCredential]:
+def _credential_pool_remove_index(self, index: int) -> PooledCredential | None:
     """按索引移除凭证（Hermès卓容签名，1-based索引）
     """
     with self._lock:
@@ -1534,7 +1534,7 @@ def _credential_pool_remove_index(self, index: int) -> Optional[PooledCredential
         return removed
 
 
-def _credential_pool_resolve_target(self, target: Any) -> Tuple[Optional[int], Optional[PooledCredential], Optional[str]]:
+def _credential_pool_resolve_target(self, target: Any) -> tuple[int | None, PooledCredential | None, str | None]:
     """解析凭证目标（Hermès卓容签名）
     """
     raw = str(target or "").strip()
@@ -1632,7 +1632,7 @@ def _mimir_auth_store_lock():
     return _AuthStoreLock()
 
 
-def _mimir_load_auth_store() -> Dict[str, Any]:
+def _mimir_load_auth_store() -> dict[str, Any]:
     auth_path = _mimir_auth_file()
     if not auth_path.exists():
         return {"version": 1, "providers": {}}
@@ -1646,7 +1646,7 @@ def _mimir_load_auth_store() -> Dict[str, Any]:
     return {"version": 1, "providers": {}}
 
 
-def _mimir_save_auth_store(auth_store: Dict[str, Any]) -> None:
+def _mimir_save_auth_store(auth_store: dict[str, Any]) -> None:
     auth_store["version"] = 1
     auth_store["updated_at"] = datetime.now().isoformat()
     payload = json.dumps(auth_store, indent=2) + "\n"
@@ -1665,7 +1665,7 @@ def _mimir_save_auth_store(auth_store: Dict[str, Any]) -> None:
         pass
 
 
-def _mimir_load_provider_state(provider_id: str) -> Optional[Dict[str, Any]]:
+def _mimir_load_provider_state(provider_id: str) -> dict[str, Any] | None:
     auth_store = _mimir_load_auth_store()
     providers = auth_store.get("providers")
     if not isinstance(providers, dict):
@@ -1674,7 +1674,7 @@ def _mimir_load_provider_state(provider_id: str) -> Optional[Dict[str, Any]]:
     return dict(state) if isinstance(state, dict) else None
 
 
-def _mimir_save_provider_state(provider_id: str, state: Dict[str, Any]) -> None:
+def _mimir_save_provider_state(provider_id: str, state: dict[str, Any]) -> None:
     with _mimir_auth_store_lock():
         auth_store = _mimir_load_auth_store()
         providers = auth_store.setdefault("providers", {})
@@ -1692,7 +1692,7 @@ CODEX_OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token"
 CODEX_ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 120
 
 
-def _import_codex_cli_tokens() -> Optional[Dict[str, str]]:
+def _import_codex_cli_tokens() -> dict[str, str] | None:
     codex_home = os.getenv("CODEX_HOME", "").strip()
     if not codex_home:
         codex_home = str(Path.home() / ".codex")
@@ -1736,7 +1736,7 @@ def _codex_access_token_is_expiring(access_token: str, skew_ms: int = 0) -> bool
     return False
 
 
-def _decode_jwt_claims(token: str) -> Dict[str, Any]:
+def _decode_jwt_claims(token: str) -> dict[str, Any]:
     import base64
     if not token:
         return {}
@@ -1758,14 +1758,14 @@ def _write_codex_cli_tokens(
     access_token: str,
     refresh_token: str,
     *,
-    last_refresh: Optional[str] = None,
+    last_refresh: str | None = None,
 ) -> None:
     codex_home = os.getenv("CODEX_HOME", "").strip()
     if not codex_home:
         codex_home = str(Path.home() / ".codex")
     auth_path = Path(codex_home).expanduser() / "auth.json"
     try:
-        existing: Dict[str, Any] = {}
+        existing: dict[str, Any] = {}
         if auth_path.is_file():
             existing = json.loads(auth_path.read_text(encoding="utf-8"))
         if not isinstance(existing, dict):
@@ -1781,7 +1781,7 @@ def _write_codex_cli_tokens(
         auth_path.parent.mkdir(parents=True, exist_ok=True)
         auth_path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
         auth_path.chmod(0o600)
-    except (OSError, IOError) as exc:
+    except OSError as exc:
         logger.debug("Failed to write Codex tokens to %s: %s", auth_path, exc)
 
 
@@ -1790,7 +1790,7 @@ def refresh_codex_oauth_pure(
     refresh_token: str,
     *,
     timeout_seconds: float = 20.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     if not isinstance(refresh_token, str) or not refresh_token.strip():
         raise ValueError("Codex refresh_token is required")
     try:
@@ -1923,10 +1923,10 @@ DEFAULT_NOUS_SCOPE = "openid profile inference"
 
 
 def refresh_nous_oauth_from_state(
-    state: Dict[str, Any],
+    state: dict[str, Any],
     *,
     force_refresh: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Refresh Nous OAuth from state dict - simplified MimirAether version.
 
     Design pattern learned from Hermes:
@@ -2050,11 +2050,11 @@ class CredentialPoolRegistry:
             with cls._lock:
                 if cls._instance is None:
                     cls._instance = super().__new__(cls)
-                    cls._instance._pools: Dict[str, CredentialPool] = {}
+                    cls._instance._pools: dict[str, CredentialPool] = {}
                     cls._instance._pools_lock = threading.Lock()
         return cls._instance
     
-    def get_pool(self, provider: str) -> Optional[CredentialPool]:
+    def get_pool(self, provider: str) -> CredentialPool | None:
         """获取provider的凭证池"""
         with self._pools_lock:
             return self._pools.get(provider)
@@ -2062,7 +2062,7 @@ class CredentialPoolRegistry:
     def create_pool(
         self,
         provider: str,
-        entries: Optional[List[PooledCredential]] = None,
+        entries: list[PooledCredential] | None = None,
         strategy: str = STRATEGY_FILL_FIRST,
     ) -> CredentialPool:
         """创建或获取凭证池"""
@@ -2081,7 +2081,7 @@ class CredentialPoolRegistry:
                 return True
             return False
     
-    def list_providers(self) -> List[str]:
+    def list_providers(self) -> list[str]:
         """列出所有provider"""
         with self._pools_lock:
             return list(self._pools.keys())
@@ -2099,8 +2099,8 @@ def get_default_registry() -> CredentialPoolRegistry:
 def create_credential(
     provider: str,
     api_key: str,
-    label: Optional[str] = None,
-    base_url: Optional[str] = None,
+    label: str | None = None,
+    base_url: str | None = None,
 ) -> PooledCredential:
     """创建新凭证"""
     return PooledCredential(
@@ -2114,7 +2114,7 @@ def create_credential(
     )
 
 
-def load_pool_from_config(provider: str) -> Optional[CredentialPool]:
+def load_pool_from_config(provider: str) -> CredentialPool | None:
     """从环境变量加载凭证池"""
     api_key = os.environ.get(f"{provider.upper()}_API_KEY", "").strip()
     if not api_key:
@@ -2132,7 +2132,7 @@ def load_pool_from_config(provider: str) -> Optional[CredentialPool]:
 # 便捷函数
 # ============================================================================
 
-def load_pool(provider: str) -> Optional[CredentialPool]:
+def load_pool(provider: str) -> CredentialPool | None:
     """
     加载指定provider的凭证池。
     
@@ -2188,7 +2188,7 @@ if __name__ == "__main__":
     lease_id = pool.acquire_lease()
     print(f"  获取租约: {lease_id}")
     pool.release_lease(lease_id)
-    print(f"  释放租约: OK")
+    print("  释放租约: OK")
     
     # 测试7: 多种策略
     print("\n[测试7] 策略测试")

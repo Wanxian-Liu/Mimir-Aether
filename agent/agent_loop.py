@@ -93,7 +93,7 @@ from agent.injection_prefixes import INJECTION_PREFIXES as _INTENT_SKIP_PREFIXES
 
 # ============== Helpers ==============
 
-def _extract_reasoning(message) -> Optional[str]:
+def _extract_reasoning(message) -> str | None:
     """Extract reasoning from message - handles dict and object forms."""
     if hasattr(message, "reasoning_content") and message.reasoning_content:
         return message.reasoning_content
@@ -149,7 +149,7 @@ def _orphan_sanitize_enabled() -> bool:
     return os.getenv("MIMIR_SANITIZE_ORPHAN_TOOLS", "1").strip().lower() not in ("0", "false", "no")
 
 
-def _sanitize_orphan_tools(messages: List[Dict[str, Any]]) -> int:
+def _sanitize_orphan_tools(messages: list[dict[str, Any]]) -> int:
     """In-place cleanup of orphan tool messages / unpaired tool_calls. Returns removed count.
 
     400B fix (2026-08-20 Mimir impl-400B, engineering-code-reviewer role):
@@ -165,7 +165,7 @@ def _sanitize_orphan_tools(messages: List[Dict[str, Any]]) -> int:
 
     Env gate: MIMIR_SANITIZE_ORPHAN_TOOLS (default 1 on; 0/false/no = full fallback).
     """
-    surviving_ids: Set[str] = set()
+    surviving_ids: set[str] = set()
     for msg in messages:
         if msg.get("role") == "assistant":
             for tc in msg.get("tool_calls") or []:
@@ -173,7 +173,7 @@ def _sanitize_orphan_tools(messages: List[Dict[str, Any]]) -> int:
                 if cid:
                     surviving_ids.add(cid)
 
-    result_ids: Set[str] = set()
+    result_ids: set[str] = set()
     for msg in messages:
         if msg.get("role") == "tool":
             cid = msg.get("tool_call_id")
@@ -227,13 +227,13 @@ def _reasoning_backfill_enabled() -> bool:
     return os.getenv("MIMIR_BACKFILL_REASONING_CONTENT", "1").strip().lower() not in ("0", "false", "no")
 
 
-def _model_needs_reasoning_content(model: Optional[str]) -> bool:
+def _model_needs_reasoning_content(model: str | None) -> bool:
     """该模型是否 thinking 系（须回传 reasoning_content）。空/未知模型名 → False（保守不补）。"""
     _m = (model or "").lower()
     return any(_h in _m for _h in _THINKING_MODEL_HINTS)
 
 
-def _backfill_missing_reasoning_content(messages, model: Optional[str]) -> int:
+def _backfill_missing_reasoning_content(messages, model: str | None) -> int:
     """就地给「缺 reasoning_content 键 / 值非 str」的 assistant 消息补空串，返回补的条数。
 
     只补「缺失 / None / 非 str」者——已有值（含空串）不覆盖：保护 callers_mixin L527-540 的
@@ -293,20 +293,20 @@ class MimirAgentLoop:
 
     def __init__(
         self,
-        model_call: Callable[[List[Dict[str, Any]]], Awaitable[Any]],
-        tool_schemas: List[Dict[str, Any]],
-        valid_tool_names: Set[str],
-        tool_dispatcher: Callable[[str, dict, Optional[str]], str],
+        model_call: Callable[[list[dict[str, Any]]], Awaitable[Any]],
+        tool_schemas: list[dict[str, Any]],
+        valid_tool_names: set[str],
+        tool_dispatcher: Callable[[str, dict, str | None], str],
         max_turns: int = 90,
-        task_id: Optional[str] = None,
+        task_id: str | None = None,
         temperature: float = 1.0,
-        max_tokens: Optional[int] = None,
-        extra_body: Optional[Dict[str, Any]] = None,
+        max_tokens: int | None = None,
+        extra_body: dict[str, Any] | None = None,
         budget_config: Any = None,
-        interrupt_check: Optional[Callable[[], bool]] = None,
+        interrupt_check: Callable[[], bool] | None = None,
         compressor: Any = None,  # P0-3: optional in-loop compressor; None = disabled
         task_spec: str = "",  # B-L2（Loki 2026-08-19）：任务书（含 - [ ] 子步骤清单）——运行时由 caller 传入
-        model: Optional[str] = None,  # 400C: thinking 模型名——决定是否补 reasoning_content
+        model: str | None = None,  # 400C: thinking 模型名——决定是否补 reasoning_content
     ):
         self.model_call = model_call
         self.model_name = model
@@ -316,7 +316,7 @@ class MimirAgentLoop:
         self.max_turns = max_turns
         self._read_paths: set = set()  # ADR-008 重复读检测
         self._read_paths_count: dict = {}  # ADR-008 重复计数
-        self._read_gate_directive: Optional[str] = None  # 读闸指令标志位（2026-08-25 修复卡改动1：不在 tool_calls 序列中插消息）
+        self._read_gate_directive: str | None = None  # 读闸指令标志位（2026-08-25 修复卡改动1：不在 tool_calls 序列中插消息）
         self.task_id = task_id or str(uuid.uuid4())
         # ===== 空跑闸门（2026-09-28 · 第 3 次空跑后机制化 · 根治线）=====
         # 病灶实证：run be1eb421e3a066cf（19:48:24→19:49:53 · 10 步）10/10 只读、0 交付、
@@ -325,7 +325,7 @@ class MimirAgentLoop:
         # 本闸 = 机制：B 只读预算硬限（每轮 tick → 经安全通道注入强制落盘指令）
         #             + A exit 前 staging flush（草稿落成半段交付物 ⇒ 静默退出变带伤交付）。
         self._empty_run_gate = None
-        self._empty_run_flushed_paths: List[str] = []
+        self._empty_run_flushed_paths: list[str] = []
         try:
             _ERG = _empty_run_gate_mod()
             if _ERG.EmptyRunGate.enabled():
@@ -345,7 +345,7 @@ class MimirAgentLoop:
         self._interval_nudge_done = False
         self._parallel_read_nudge_done = False
         # TD-01（2026-08-18 Hermes代改）：intent 重估的原始输入快照——防自触发循环
-        self._last_intent_source: Optional[str] = None
+        self._last_intent_source: str | None = None
         # TD-03（2026-08-18 Hermes代改）：产出校验硬拦截计数（L2 触发后累计）
         self._production_hard_nudges: int = 0
         # 四方会议（2026-08-19 Loki B-L2/B-L3）：任务书完成度检查——task_spec 外部传入 + 完成度 nudge 计数
@@ -356,14 +356,14 @@ class MimirAgentLoop:
         self._task_spec = task_spec or ""
         self._task_completion_nudges: int = 0  # 完成度 L1 注入计数（L2 硬拦截 / L3 中断渐进触发）
 
-    def _ensure_reasoning_content(self, messages: List[Dict[str, Any]]) -> int:
+    def _ensure_reasoning_content(self, messages: list[dict[str, Any]]) -> int:
         """400C 发请求前保险：thinking 模式历史 assistant 缺 reasoning_content → 补空串。
 
         调用点 = 全部 3 处 self.model_call(messages) 之前（主循环 / 强制总结 / 产出硬拦）。
         """
         return _backfill_missing_reasoning_content(messages, getattr(self, "model_name", None))
 
-    async def _loop_body(self, messages: List[Dict[str, Any]]) -> AgentResult:
+    async def _loop_body(self, messages: list[dict[str, Any]]) -> AgentResult:
         """Execute the full agent loop (Loki-C 2026-08-15: run() 改名 _loop_body，薄 run() 在外层 try/except 包装)。
 
         Args:
@@ -373,8 +373,8 @@ class MimirAgentLoop:
         Returns:
             AgentResult with full history and metadata.
         """
-        reasoning_per_turn: List[Optional[str]] = []
-        tool_errors: List[ToolError] = []
+        reasoning_per_turn: list[str | None] = []
+        tool_errors: list[ToolError] = []
         verify_nudges = 0  # verify guard attempts计数（修复：防freeze loop，OpenClaw发现）
         self._task_state = TaskState.PROBING  # task_state注入点1（四方共识：初始探测阶段）
         # B2 (2026-08-19 v2): 任务开始钩子——重置一次性 nudge 标志（防跨任务失效）。
@@ -817,7 +817,7 @@ class MimirAgentLoop:
             if _tool_calls:
                 normalized = [_tc_to_dict(tc) for tc in _tool_calls]
                 tool_calls_so_far += len(normalized)
-                msg_dict: Dict[str, Any] = {
+                msg_dict: dict[str, Any] = {
                     "role": "assistant", "content": content or "",
                     "tool_calls": normalized,
                 }
@@ -1059,12 +1059,12 @@ class MimirAgentLoop:
                         except Exception as e:
                             telapsed = _time.monotonic() - t0
                             tool_result = json.dumps({
-                                "error": f"{type(e).__name__}: {str(e)}"
+                                "error": f"{type(e).__name__}: {e!s}"
                             })
                             tool_errors.append(ToolError(
                                 turn=turn + 1, tool_name=tname,
                                 arguments=str(targs_raw)[:200],
-                                error=f"{type(e).__name__}: {str(e)}",
+                                error=f"{type(e).__name__}: {e!s}",
                                 tool_result=tool_result,
                             ))
                             emit_tool_execution_end(
@@ -1437,7 +1437,7 @@ class MimirAgentLoop:
             "tool_errors": tool_errors,
         })
 
-    async def run(self, messages: List[Dict[str, Any]]) -> AgentResult:
+    async def run(self, messages: list[dict[str, Any]]) -> AgentResult:
         """薄 run 包装器（Loki-C 2026-08-15）：try/except 捕获 AgentLoopExit，统一出口。
 
         保留 run 作为 public API——子类 MimirAetherAgentLoop.run（L1070 附近）
@@ -1459,7 +1459,7 @@ class MimirAgentLoop:
         self._parallel_read_nudge_done = False
         self._task_completion_nudges = 0  # 四方会议 2026-08-19：完成度 nudge 计数每任务重置（防跨任务残留）
 
-    def _last_assistant_unfinished(self, messages: List[Dict[str, Any]]) -> bool:
+    def _last_assistant_unfinished(self, messages: list[dict[str, Any]]) -> bool:
         """修复A（2026-08-30 self-fix）：最后一条 assistant 消息是否"未完成计划"。
 
         信号1：以冒号结尾（: 或 ：）——半句（今晚实证："读剩余5个文件全文："）
@@ -1537,7 +1537,7 @@ class MimirAgentLoop:
             _staging = []
         return flushed, _erg.exit_directive(_staging)
 
-    def _check_has_written(self, messages: List[Dict[str, Any]]) -> bool:
+    def _check_has_written(self, messages: list[dict[str, Any]]) -> bool:
         """检查会话是否产生过写盘产出（Loki-C commit 3 提取 + 2026-08-16 目标校验升级）。
 
         复用修复 A（2026-08-15）：按 assistant tool_calls 的 function.name 精确判断，
@@ -1646,7 +1646,7 @@ class MimirAgentLoop:
     #   _INTENT_SKIP_PREFIXES 不同族）——与模块级同一份 agent/injection_prefixes.py
     _SYSTEM_INJECT_PREFIXES = _INTENT_SKIP_PREFIXES
 
-    def _should_nudge_production(self, messages: List[Dict[str, Any]]) -> bool:
+    def _should_nudge_production(self, messages: list[dict[str, Any]]) -> bool:
         """问答型豁免（2026-08-17 刘哥根治）：最后一条真实 user 消息是简短问答/催促（无任务词）→ 不触发产出提示。
         根因：刘哥问"怎么不回答了？"被 nudge 劫持成"收到——落盘"模板，答非所问。"""
         # TD-03 修订5（2026-08-18 Mimir 审计 P0-1）：intent=chat 豁免——意图分类器已判纯对话，
@@ -1686,7 +1686,7 @@ class MimirAgentLoop:
     _STOP_WORDS = {"一个", "我们", "你们", "他们", "这个", "那个", "可以", "需要",
                    "进行", "以及", "对于", "因为", "所以", "但是", "然后", "就是", "已经"}
 
-    def _is_substantive_research_answer(self, messages: List[Dict[str, Any]]) -> bool:
+    def _is_substantive_research_answer(self, messages: list[dict[str, Any]]) -> bool:
         """[B1 废弃 2026-09-24] 「research 实质回答豁免」出口已随 B1 共识拆除（verify 3/3 走明示故障）。
 
         本函数保留仅作历史对照与测试用（旧形态行为的活证据）——生产路径零调用。
@@ -1736,7 +1736,7 @@ class MimirAgentLoop:
     def _build_task_completion_hard_nudge(self, block: str, attempt: int, max_hard: int) -> str:
         """四方会议（2026-08-19 Loki B-L3）：完成度 L2 硬拦截——移除回复后注入明确指令。"""
         return (
-            f"[BLOCKED:task-completion] 任务书未完成子步骤：" + block +
+            "[BLOCKED:task-completion] 任务书未完成子步骤：" + block +
             f"——你的上一条回复已被移除（第 {attempt}/{max_hard} 次硬拦截）。\n"
             "请立即继续完成：\n"
             "1. 执行剩余子步骤（用 write_file/patch 落盘交付物）\n"
@@ -1745,7 +1745,7 @@ class MimirAgentLoop:
             "禁止以未完成状态结束任务。"
         )
 
-    async def _inject_production_nudge(self, messages: List[Dict[str, Any]]) -> None:
+    async def _inject_production_nudge(self, messages: list[dict[str, Any]]) -> None:
         """注入产出提示（架构修复2 + Loki-C commit 3 提取）：无写盘产出时引导落盘（best-effort，不抛）。"""
         try:
             _prod_msg = {
@@ -1914,7 +1914,7 @@ class MimirAgentLoop:
                 logger.warning("[%s] _close_pipeline error: %s", self.task_id[:8], exc)  # Recording is best-effort
 
 
-def _fallback_parse_tool_calls(content: str) -> Optional[List[dict]]:
+def _fallback_parse_tool_calls(content: str) -> list[dict] | None:
     """Parse <tool_call> tags from content when structured tool_calls absent."""
     import re as _re
     pattern = _re.compile(
@@ -1950,7 +1950,7 @@ def _fallback_parse_tool_calls(content: str) -> Optional[List[dict]]:
 STRING_PARAM = {"type": "string"}
 
 
-def tool_schema(name: str, description: str, parameters: Dict[str, Any]) -> Dict[str, Any]:
+def tool_schema(name: str, description: str, parameters: dict[str, Any]) -> dict[str, Any]:
     """Backward-compatible helper to build OpenAI function tool schema."""
     return {
         "type": "function",
@@ -1967,15 +1967,15 @@ class MimirAetherAgentLoop:
 
     def __init__(
         self,
-        chat_fn: Callable[[List[Dict[str, Any]]], Any],
-        tools: Optional[List[Dict[str, Any]]] = None,
+        chat_fn: Callable[[list[dict[str, Any]]], Any],
+        tools: list[dict[str, Any]] | None = None,
         max_turns: int = 90,
-        task_id: Optional[str] = None,
+        task_id: str | None = None,
         task_spec: str = "",  # B-L2（2026-08-19 四方会议）：任务书透传
-        model: Optional[str] = None,  # 400C: 透传给 MimirAgentLoop
+        model: str | None = None,  # 400C: 透传给 MimirAgentLoop
     ):
         self._chat_fn = chat_fn
-        self._handlers: Dict[str, Callable[[str, dict, Optional[str]], Any]] = {}
+        self._handlers: dict[str, Callable[[str, dict, str | None], Any]] = {}
         self._tool_schemas = tools or []
         valid_names = {
             t.get("function", {}).get("name")
@@ -1984,13 +1984,13 @@ class MimirAetherAgentLoop:
         }
         valid_names = {n for n in valid_names if n}
 
-        async def _model_call(messages: List[Dict[str, Any]]) -> Any:
+        async def _model_call(messages: list[dict[str, Any]]) -> Any:
             out = self._chat_fn(messages)
             if asyncio.iscoroutine(out):
                 return await out
             return out
 
-        def _dispatch(name: str, args: dict, session_id: Optional[str]) -> str:
+        def _dispatch(name: str, args: dict, session_id: str | None) -> str:
             handler = self._handlers.get(name)
             if handler is None:
                 raise NotImplementedError(f"Tool handler not implemented: '{name}'")
@@ -2011,14 +2011,14 @@ class MimirAetherAgentLoop:
         )
         self.valid_tool_names = self._loop.valid_tool_names
 
-    def register_tool(self, name: str, handler: Callable[[str, dict, Optional[str]], Any]) -> None:
+    def register_tool(self, name: str, handler: Callable[[str, dict, str | None], Any]) -> None:
         self._handlers[name] = handler
 
-    def register_tools(self, handlers: Dict[str, Callable[[str, dict, Optional[str]], Any]]) -> None:
+    def register_tools(self, handlers: dict[str, Callable[[str, dict, str | None], Any]]) -> None:
         for name, handler in handlers.items():
             self.register_tool(name, handler)
 
-    async def run(self, messages: List[Dict[str, Any]]) -> AgentResult:
+    async def run(self, messages: list[dict[str, Any]]) -> AgentResult:
         return await self._loop.run(messages)
 
 
@@ -2027,21 +2027,21 @@ class SimpleAgentLoop(MimirAetherAgentLoop):
 
     def __init__(
         self,
-        chat_fn: Callable[[List[Dict[str, Any]]], Any],
-        tools: Optional[List[Dict[str, Any]]] = None,
+        chat_fn: Callable[[list[dict[str, Any]]], Any],
+        tools: list[dict[str, Any]] | None = None,
         max_turns: int = 90,
-        task_id: Optional[str] = None,
+        task_id: str | None = None,
         task_spec: str = "",  # B-L2（2026-08-19 四方会议）：任务书透传
     ):
         super().__init__(chat_fn=chat_fn, tools=tools, max_turns=max_turns, task_id=task_id, task_spec=task_spec)
 
     def tool(self, name: str) -> Callable[[Callable[[dict], Any]], Callable[[dict], Any]]:
         def _decorator(fn: Callable[[dict], Any]) -> Callable[[dict], Any]:
-            def _adapter(_tool_name: str, args: dict, _session_id: Optional[str]) -> Any:
+            def _adapter(_tool_name: str, args: dict, _session_id: str | None) -> Any:
                 return fn(args)
             self.register_tool(name, _adapter)
             return fn
         return _decorator
 
-    def run(self, messages: List[Dict[str, Any]]) -> AgentResult:
+    def run(self, messages: list[dict[str, Any]]) -> AgentResult:
         return asyncio.run(super().run(messages))

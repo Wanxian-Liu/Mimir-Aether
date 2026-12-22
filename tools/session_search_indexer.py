@@ -31,7 +31,7 @@ def _parse_timestamp(raw: Any) -> float:
     return datetime.now().timestamp()
 
 
-def extract_searchable_message(record: Dict[str, Any]) -> Optional[Tuple[str, str, Optional[str], float]]:
+def extract_searchable_message(record: dict[str, Any]) -> tuple[str, str, str | None, float] | None:
     """Return (role, content, tool_name, timestamp) or None if not indexable."""
     role = record.get("role")
     if not role or role in _SKIP_ROLES:
@@ -59,7 +59,7 @@ def extract_searchable_message(record: Dict[str, Any]) -> Optional[Tuple[str, st
     return str(role), content, tool_name, _parse_timestamp(record.get("timestamp"))
 
 
-def load_sessions_index(sessions_dir: Path) -> Dict[str, Dict[str, Any]]:
+def load_sessions_index(sessions_dir: Path) -> dict[str, dict[str, Any]]:
     """Load gateway sessions.json mapping session_id -> metadata."""
     index_path = sessions_dir / "sessions.json"
     if not index_path.exists():
@@ -71,7 +71,7 @@ def load_sessions_index(sessions_dir: Path) -> Dict[str, Dict[str, Any]]:
         return {}
     if not isinstance(data, dict):
         return {}
-    by_id: Dict[str, Dict[str, Any]] = {}
+    by_id: dict[str, dict[str, Any]] = {}
     for entry in data.values():
         if not isinstance(entry, dict):
             continue
@@ -81,7 +81,7 @@ def load_sessions_index(sessions_dir: Path) -> Dict[str, Dict[str, Any]]:
     return by_id
 
 
-def iter_transcript_messages(path: Path) -> Iterator[Tuple[int, Dict[str, Any]]]:
+def iter_transcript_messages(path: Path) -> Iterator[tuple[int, dict[str, Any]]]:
     with path.open(encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, start=1):
             line = line.strip()
@@ -119,8 +119,8 @@ def clear_like_db(db_path: Path) -> None:
 def backfill_sessions(
     sessions_dir: Path,
     *,
-    like_db_path: Optional[Path],
-    fts_db_path: Optional[Path] = None,
+    like_db_path: Path | None,
+    fts_db_path: Path | None = None,
     fresh: bool = False,
 ) -> BackfillStats:
     """Index all *.jsonl transcripts under sessions_dir into search DB(s).
@@ -228,13 +228,13 @@ def backfill_sessions(
 
 def index_transcript_message(
     session_id: str,
-    message: Dict[str, Any],
+    message: dict[str, Any],
     *,
     like_db: Any,
     source: str = "unknown",
     title: str = "",
     ensure_session: bool = True,
-    seq: Optional[int] = None,
+    seq: int | None = None,
 ) -> bool:
     """Append one JSONL transcript row to sessions_search.db. Returns True if indexed.
 
@@ -303,7 +303,7 @@ def _pending_path() -> Path:
     return _state_path(_PENDING_ENV, "index_pending.json")
 
 
-def _load_state(path: Path) -> Dict[str, Any]:
+def _load_state(path: Path) -> dict[str, Any]:
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
@@ -312,7 +312,7 @@ def _load_state(path: Path) -> Dict[str, Any]:
         return {}
 
 
-def _save_state(path: Path, data: Dict[str, Any]) -> None:
+def _save_state(path: Path, data: dict[str, Any]) -> None:
     import os
 
     try:
@@ -325,7 +325,7 @@ def _save_state(path: Path, data: Dict[str, Any]) -> None:
         logger.warning("index state write failed (%s): %s", path, exc)
 
 
-def messages_digest(messages, upto: Optional[int] = None) -> str:
+def messages_digest(messages, upto: int | None = None) -> str:
     """Stable digest of the first ``upto`` messages.
 
     Only role/content/tool_name enter the digest: ``extract_searchable_message``
@@ -381,12 +381,12 @@ def _watermark_ladder(n: int) -> list:
 _GLOBAL_KEYS = ("n", "digest", "ts")
 
 
-def _session_records(data: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+def _session_records(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """会话级记录（剔除全局三键与非 dict 值，供 rollup 与审计器共用）。"""
     return {k: v for k, v in data.items() if k not in _GLOBAL_KEYS and isinstance(v, dict)}
 
 
-def merge_global_watermark(data: Dict[str, Any]) -> Dict[str, Any]:
+def merge_global_watermark(data: dict[str, Any]) -> dict[str, Any]:
     """就地写入全局三键（幂等 · 不触碰会话级记录）。"""
     import hashlib
 
@@ -403,7 +403,7 @@ def merge_global_watermark(data: Dict[str, Any]) -> Dict[str, Any]:
     return data
 
 
-def refresh_global_watermark() -> Dict[str, Any]:
+def refresh_global_watermark() -> dict[str, Any]:
     """回填/修复全局三键（幂等）——一次性迁移与巡检入口；不动 chroma、不碰会话记录。"""
     data = _load_state(_watermark_path())
     merge_global_watermark(data)
@@ -411,7 +411,7 @@ def refresh_global_watermark() -> Dict[str, Any]:
     return {k: data[k] for k in _GLOBAL_KEYS}
 
 
-def record_watermark(session_id: str, messages, indexed_n: Optional[int] = None) -> None:
+def record_watermark(session_id: str, messages, indexed_n: int | None = None) -> None:
     n = len(messages) if indexed_n is None else int(indexed_n)
     data = _load_state(_watermark_path())
     data[session_id] = {
@@ -435,9 +435,9 @@ def record_pending(
     *,
     source: str = "",
     title: str = "",
-    actual: Optional[int] = None,
-    chroma_docs: Optional[int] = None,
-    reason: Optional[str] = None,
+    actual: int | None = None,
+    chroma_docs: int | None = None,
+    reason: str | None = None,
 ) -> None:
     """Mark a session as mid-flight BEFORE the expensive work (crash-safe).
 
@@ -464,7 +464,7 @@ def clear_pending(session_id: str) -> None:
         _save_state(_pending_path(), data)
 
 
-def _pending_clear_decision(*, wanted: int, chroma_docs: int) -> Tuple[bool, str]:
+def _pending_clear_decision(*, wanted: int, chroma_docs: int) -> tuple[bool, str]:
     """「补完了吗」的唯一裁决点（纯函数 · 可两向测）。
 
     F7(2026-10-19)：旧实现在 resume 之后**无条件** ``clear_pending()``，于是
@@ -482,7 +482,7 @@ def _pending_clear_decision(*, wanted: int, chroma_docs: int) -> Tuple[bool, str
     return False, "incomplete"
 
 
-def _count_session_docs(session_id: str, *, collection: Any = None) -> Optional[int]:
+def _count_session_docs(session_id: str, *, collection: Any = None) -> int | None:
     """读回本会话在 chroma 的 doc 数；失败/不可用返回 ``None``（**不许**当 0）。"""
     try:
         import tools.chroma_session_indexer as _csi
@@ -510,7 +510,7 @@ def _count_session_docs(session_id: str, *, collection: Any = None) -> Optional[
         return None
 
 
-def pending_index_report() -> Dict[str, Any]:
+def pending_index_report() -> dict[str, Any]:
     return _load_state(_pending_path())
 
 # --- F2 (2026-10-19)：删侧 pending ——「删除即记账，续传才动 chroma」 -------------
@@ -550,7 +550,7 @@ def record_pending_delete(
     session_id: str,
     *,
     reason: str = "",
-    doc_count: Optional[int] = None,
+    doc_count: int | None = None,
 ) -> bool:
     """记账「该会话要删 chroma」（毫秒级 · 幂等 · 不抛）。
 
@@ -577,7 +577,7 @@ def record_pending_delete(
         return False
 
 
-def pending_delete_report() -> Dict[str, Any]:
+def pending_delete_report() -> dict[str, Any]:
     return _load_state(_pending_deletes_path())
 
 
@@ -586,8 +586,8 @@ def resume_pending_deletes(
     collection: Any = None,
     batch: int = 1000,
     pause_s: float = 0.0,
-    limit: Optional[int] = None,
-) -> Dict[str, Any]:
+    limit: int | None = None,
+) -> dict[str, Any]:
     """消费删侧 pending：分批删 chroma + **读回验证**（不是自报删完）。
 
     F7 同源纪律：清记录 != 做完了。只有「读回该会话 doc 数 == 0」才清账；
@@ -596,7 +596,7 @@ def resume_pending_deletes(
     """
     path = _pending_deletes_path()
     data = _load_state(path)
-    out: Dict[str, Any] = {
+    out: dict[str, Any] = {
         "pending_seen": len(data),
         "deleted_sessions": 0,
         "docs_deleted": 0,
@@ -691,14 +691,14 @@ def scan_orphan_sessions(
     db_path: Any = None,
     record: bool = True,
     batch: int = 1000,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """差集兜底：chroma 有、源库没有的会话 => 记 pending delete。
 
     这是 F2 的第 ③ 条：不指望每条删除路径都记得记账，靠一次差集把漏网的捞回来。
     **只读扫描 + 只写记账**——绝不在这里删 chroma（删除唯一出口是
     ``resume_pending_deletes``，便于审计与分批）。
     """
-    out: Dict[str, Any] = {"chroma_sessions": 0, "source_sessions": 0, "orphans": 0, "recorded": 0}
+    out: dict[str, Any] = {"chroma_sessions": 0, "source_sessions": 0, "orphans": 0, "recorded": 0}
     if db_path is None:
         from mimir_constants import get_mimir_session_search_db_path
 
@@ -741,12 +741,12 @@ def scan_orphan_sessions(
 
 
 
-def resume_session_index(session_id: str, *, like_db: Any, batch_size: int = 128) -> Dict[str, Any]:
+def resume_session_index(session_id: str, *, like_db: Any, batch_size: int = 128) -> dict[str, Any]:
     """断点续传：只补「SQLite 有、chroma 缺」的行，不重嵌已就位部分。
 
     用于 30s 上限把某会话索引截断后的收尾（P0 诊断 2026-10-05）。
     """
-    out: Dict[str, Any] = {"session_id": session_id}
+    out: dict[str, Any] = {"session_id": session_id}
     db_path = getattr(like_db, "db_path", None)
     if not db_path:
         out["error"] = "like_db has no db_path"
@@ -799,7 +799,7 @@ def resume_session_index(session_id: str, *, like_db: Any, batch_size: int = 128
 
 def reconcile_session_orphans(
     session_id: str, db_path: Any, *, dry_run: bool = False, collection: Any = None
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Scoped orphan reconcile for ONE session (no full-library scan).
 
     ``chroma_session_indexer.prune_session_chroma_orphans`` answers the same
@@ -811,7 +811,7 @@ def reconcile_session_orphans(
     Reading dict: ``chroma_docs`` / ``wanted`` / ``orphans`` / ``deleted``
     (+``skipped``/``error``). Never raises.
     """
-    out: Dict[str, Any] = {
+    out: dict[str, Any] = {
         "session_id": session_id,
         "chroma_docs": 0,
         "wanted": 0,
@@ -865,10 +865,10 @@ def reconcile_session_orphans(
     return out
 
 
-def resume_pending_indexes(*, like_db: Any = None, limit: Optional[int] = None) -> Dict[str, Any]:
+def resume_pending_indexes(*, like_db: Any = None, limit: int | None = None) -> dict[str, Any]:
     """续传所有 pending 会话（崩溃/超时留下的半成品）。"""
     pending = _load_state(_pending_path())
-    done: Dict[str, Any] = {}
+    done: dict[str, Any] = {}
     for sid in list(pending)[: limit if limit else None]:
         try:
             # 2026-10-18：恢复前先做一次**本会话范围**的孤儿对账。
@@ -916,7 +916,7 @@ def resume_pending_indexes(*, like_db: Any = None, limit: Optional[int] = None) 
 # 新形态：clear **之前**点名将被删的 rowid → clear 之后**立刻**删对应 doc。
 # 不依赖重写跑完、不依赖全库扫描；窗口从「整个重写」缩到「clear 前后两次调用」。
 
-def _stale_docs_before_clear(session_id: str, db_path: Any, keep: int) -> Tuple[list, int]:
+def _stale_docs_before_clear(session_id: str, db_path: Any, keep: int) -> tuple[list, int]:
     """Point-name the docs that ``clear_session_messages(keep_first=keep)`` will strand.
 
     Runs **before** the clear: the rows it returns are exactly the ones the DELETE
@@ -979,7 +979,7 @@ def _prune_ledger_path() -> Path:
     return _state_path(_PRUNE_LEDGER_ENV, "orphan_prune_ledger.json")
 
 
-def _delete_stale_session_docs(session_id: str, doc_ids: list) -> Dict[str, Any]:
+def _delete_stale_session_docs(session_id: str, doc_ids: list) -> dict[str, Any]:
     """Delete exactly the docs the pre-clear snapshot named (whitelist scope guard).
 
     Whitelist, not a range: only ids **named by the snapshot** AND currently present
@@ -989,7 +989,7 @@ def _delete_stale_session_docs(session_id: str, doc_ids: list) -> Dict[str, Any]
     this session only (no full-library scan). Returns a measured reading; never
     raises, but failures are no longer silent (index-failure log + ``error`` field).
     """
-    out: Dict[str, Any] = {"seeded": len(doc_ids or []), "present": 0, "deleted": 0}
+    out: dict[str, Any] = {"seeded": len(doc_ids or []), "present": 0, "deleted": 0}
     if not out["seeded"]:
         return out
     try:
@@ -1036,7 +1036,7 @@ def _delete_stale_session_docs(session_id: str, doc_ids: list) -> Dict[str, Any]
     return out
 
 
-def _note_prune_candidates(session_id: str, reading: Dict[str, Any]) -> None:
+def _note_prune_candidates(session_id: str, reading: dict[str, Any]) -> None:
     """Record the sessions the write path pointed at => the monitor's prune whitelist.
 
     The monitor may only self-heal sessions that the writer itself named (whitelist
@@ -1158,7 +1158,7 @@ def reindex_session_transcript(
 # - 关断：`MIMIR_PENDING_INDEX_RESUME=0`。
 # - 延迟：`MIMIR_PENDING_INDEX_RESUME_DELAY_S`（默认 20s）——等启动/预热先落地，再吃 CPU/内存。
 
-def _startup_resume_limit() -> Optional[int]:
+def _startup_resume_limit() -> int | None:
     raw = os.environ.get("MIMIR_PENDING_INDEX_RESUME_LIMIT", "20")
     try:
         val = int(str(raw).strip() or "20")
@@ -1167,14 +1167,14 @@ def _startup_resume_limit() -> Optional[int]:
     return None if val <= 0 else val
 
 
-def startup_resume_pending(*, limit: Optional[int] = None) -> Dict[str, Any]:
+def startup_resume_pending(*, limit: int | None = None) -> dict[str, Any]:
     """启动钩子的核心逻辑（可离线测）：pending 空 ⇒ 早退；否则续传并回报。
 
     返回体字段即读数：`skipped` / `pending_seen` / `pending_after` / `resumed` / `error`。
     """
     if limit is None:
         limit = _startup_resume_limit()
-    out: Dict[str, Any] = {"limit": limit}
+    out: dict[str, Any] = {"limit": limit}
     pending = pending_index_report()
     out["pending_seen"] = len(pending)
     if not pending:
@@ -1194,7 +1194,7 @@ def startup_resume_pending(*, limit: Optional[int] = None) -> Dict[str, Any]:
     return out
 
 
-def start_pending_index_resume_thread(*, logger: Any = None, delay_s: Optional[float] = None):
+def start_pending_index_resume_thread(*, logger: Any = None, delay_s: float | None = None):
     """启动钩子入口：装 daemon 线程跑 `startup_resume_pending`。返回线程或 None（关断时）。
 
     **只读 env，不读配置系统**；不阻塞启动；任何异常都吞（返回 None）。

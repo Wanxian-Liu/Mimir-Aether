@@ -39,7 +39,7 @@ class SkillIssue:
     severity: IssueSeverity
     issue_type: str
     message: str
-    file_path: Optional[str] = None
+    file_path: str | None = None
 
 
 @dataclass
@@ -58,10 +58,10 @@ class SkillQAReport:
     skills_dir: str
     total_skills: int = 0
     valid_skills: int = 0
-    issues: List[SkillIssue] = field(default_factory=list)
-    skill_details: Dict[str, Dict] = field(default_factory=dict)
-    expiry_info: Dict[str, SkillExpiryInfo] = field(default_factory=dict)
-    expired_skills: List[str] = field(default_factory=list)
+    issues: list[SkillIssue] = field(default_factory=list)
+    skill_details: dict[str, dict] = field(default_factory=dict)
+    expiry_info: dict[str, SkillExpiryInfo] = field(default_factory=dict)
+    expired_skills: list[str] = field(default_factory=list)
     
     def add_issue(self, issue: SkillIssue):
         self.issues.append(issue)
@@ -114,9 +114,9 @@ class CuratorReport:
     fresh: int = 0
     stale: int = 0
     dormant: int = 0
-    quality_scores: Dict[str, SkillQualityScore] = field(default_factory=dict)
-    drift_warnings: Dict[str, List[str]] = field(default_factory=dict)
-    curator_nudge: Optional[str] = None  # 主动提醒消息
+    quality_scores: dict[str, SkillQualityScore] = field(default_factory=dict)
+    drift_warnings: dict[str, list[str]] = field(default_factory=dict)
+    curator_nudge: str | None = None  # 主动提醒消息
 
     @property
     def entropy_ratio(self) -> float:
@@ -141,15 +141,15 @@ class SkillsQA:
     # 技能过期阈值（天）
     EXPIRY_THRESHOLD_DAYS = 30
     
-    def __init__(self, skills_dir: Optional[str] = None):
+    def __init__(self, skills_dir: str | None = None):
         if skills_dir is None:
             from mimir_constants import get_skills_dir
 
             skills_dir = str(get_skills_dir())
         self.skills_dir = Path(skills_dir)
-        self.report: Optional[SkillQAReport] = None
+        self.report: SkillQAReport | None = None
     
-    def check_directory_structure(self) -> Tuple[bool, List[str]]:
+    def check_directory_structure(self) -> tuple[bool, list[str]]:
         """检查技能目录是否存在及基本结构
         
         Returns:
@@ -167,7 +167,7 @@ class SkillsQA:
         
         return True, issues
     
-    def discover_skills(self) -> List[str]:
+    def discover_skills(self) -> list[str]:
         """发现所有技能目录（递归搜索 SKILL.md）
 
         技能目录特征：包含 SKILL.md 文件的目录
@@ -186,7 +186,7 @@ class SkillsQA:
 
         return sorted(skills)
     
-    def validate_skill_md(self, skill_name: str) -> Tuple[bool, Optional[Dict], List[SkillIssue]]:
+    def validate_skill_md(self, skill_name: str) -> tuple[bool, dict | None, list[SkillIssue]]:
         """验证单个技能的 SKILL.md
         
         Args:
@@ -206,7 +206,7 @@ class SkillsQA:
                 skill_name=skill_name,
                 severity=IssueSeverity.ERROR,
                 issue_type="missing_file",
-                message=f"SKILL.md not found",
+                message="SKILL.md not found",
                 file_path=str(skill_md_path)
             ))
             return False, None, issues
@@ -297,7 +297,7 @@ class SkillsQA:
             file_path=str(skill_md_path)
         )
     
-    def _parse_yaml_frontmatter(self, content: str) -> Tuple[Optional[Dict], str]:
+    def _parse_yaml_frontmatter(self, content: str) -> tuple[dict | None, str]:
         """解析 YAML frontmatter
         
         Args:
@@ -395,7 +395,7 @@ class SkillsQA:
         
         return self.report
     
-    def print_report(self, report: Optional[SkillQAReport] = None, show_expiry: bool = True):
+    def print_report(self, report: SkillQAReport | None = None, show_expiry: bool = True):
         """打印报告到标准输出
         
         Args:
@@ -430,7 +430,7 @@ class SkillsQA:
                 if issue.file_path:
                     print(f"           File: {issue.file_path}")
     
-    def get_invalid_skills(self) -> List[str]:
+    def get_invalid_skills(self) -> list[str]:
         """获取无效技能列表
         
         Returns:
@@ -443,7 +443,7 @@ class SkillsQA:
             if not details["valid"]
         ]
     
-    def get_expired_skills(self) -> List[str]:
+    def get_expired_skills(self) -> list[str]:
         """获取过期技能列表
         
         Returns:
@@ -453,7 +453,7 @@ class SkillsQA:
             return []
         return self.report.expired_skills.copy()
     
-    def get_expiry_info(self, skill_name: str) -> Optional[SkillExpiryInfo]:
+    def get_expiry_info(self, skill_name: str) -> SkillExpiryInfo | None:
         """获取指定技能的过期信息
         
         Args:
@@ -487,7 +487,7 @@ class SkillsQA:
         """True when the skill lives under the ``.dormant`` archive tree."""
         return self.GHOST_ARCHIVE_DIR_NAME in Path(skill_name).parts
 
-    def detect_ghost_skills(self, include_archived: bool = False) -> Dict[str, List[str]]:
+    def detect_ghost_skills(self, include_archived: bool = False) -> dict[str, list[str]]:
         """检测幽灵技能
 
         Args:
@@ -540,7 +540,7 @@ class SkillsQA:
 
         return ghosts
 
-    def print_ghost_report(self, ghosts: Dict[str, List[str]] = None):
+    def print_ghost_report(self, ghosts: dict[str, list[str]] = None):
         """打印幽灵技能报告"""
         if ghosts is None:
             ghosts = self.detect_ghost_skills()
@@ -568,10 +568,10 @@ class SkillsQA:
             for name in ghosts["no_description"]:
                 print(f"   - {name}")
 
-        print(f"\nTreatment:")
-        print(f"  Empty shells  -> delete (rm -rf skills/.../skill-name)")
-        print(f"  No frontmatter -> add ---\\nname: ...\\ndescription: ...\\n---")
-        print(f"  No description -> add 'description' field to existing frontmatter")
+        print("\nTreatment:")
+        print("  Empty shells  -> delete (rm -rf skills/.../skill-name)")
+        print("  No frontmatter -> add ---\\nname: ...\\ndescription: ...\\n---")
+        print("  No description -> add 'description' field to existing frontmatter")
 
     def export_report_json(self, output_path: str) -> bool:
         """导出报告为 JSON 格式
@@ -722,7 +722,7 @@ class SkillsQA:
         score.total = score.freshness + score.completeness + score.depth + score.structure
         return score
 
-    def detect_drift(self, skill_name: str) -> List[str]:
+    def detect_drift(self, skill_name: str) -> list[str]:
         """检测技能漂移——内容是否偏离声明用途
 
         Returns:
@@ -860,7 +860,7 @@ class SkillsQA:
         if report is None:
             report = self.run_entropy_check()
 
-        print(f"\nSkills Curator Report (Entropy Audit)")
+        print("\nSkills Curator Report (Entropy Audit)")
         print("=" * 55)
         print(f"Total: {report.total} | Fresh: {report.fresh} | "
               f"Stale: {report.stale} | Dormant: {report.dormant}")
@@ -887,7 +887,7 @@ class SkillsQA:
                 report.quality_scores.values(),
                 key=lambda s: s.total
             )[:5]
-            print(f"\nLowest Quality (bottom 5):")
+            print("\nLowest Quality (bottom 5):")
             for qs in sorted_scores:
                 print(f"  {qs.grade()} {qs.skill_name}: {qs.total}/100 "
                       f"(F{qs.freshness}/C{qs.completeness}/"

@@ -10,7 +10,7 @@ import json
 import os
 import time
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -26,7 +26,7 @@ TOP3_KEYS = frozenset(
     }
 )
 
-RING_BOUNDS: Dict[str, Dict[str, Any]] = {
+RING_BOUNDS: dict[str, dict[str, Any]] = {
     "max_retries": {"default": 3, "min": 2, "max": 5, "step": 1, "type": "int"},
     "default_backoff_base": {
         "default": 1.0,
@@ -66,7 +66,7 @@ RING_BOUNDS: Dict[str, Dict[str, Any]] = {
     },
 }
 
-COMPRESSOR_BOUNDS: Dict[str, Dict[str, Any]] = {
+COMPRESSOR_BOUNDS: dict[str, dict[str, Any]] = {
     "protect_first_n": {"default": 3, "min": 2, "max": 5, "step": 1, "type": "int"},
     "protect_last_n": {"default": 6, "min": 4, "max": 10, "step": 1, "type": "int"},
     "summary_target_ratio": {
@@ -119,12 +119,12 @@ def audit_path() -> Path:
     return get_mimir_home() / "data" / "decision_compressor_audit.jsonl"
 
 
-def _default_policy() -> Dict[str, Any]:
+def _default_policy() -> dict[str, Any]:
     ring = {k: spec["default"] for k, spec in RING_BOUNDS.items()}
     ring["rule_priority_bias"] = {}
     return {
         "schema_version": SCHEMA_VERSION,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(UTC).isoformat(),
         "ring": ring,
         "compressor": dict(DEFAULT_COMPRESSOR_SECTION),
     }
@@ -146,7 +146,7 @@ def _clamp_ring_key(key: str, value: Union[int, float]) -> Union[int, float]:
     return float(max(lo, min(hi, round(float(value), 4))))
 
 
-def _reject_top3_in_patch(patch: Dict[str, Any]) -> Optional[str]:
+def _reject_top3_in_patch(patch: dict[str, Any]) -> str | None:
     for k in patch:
         if k in TOP3_KEYS:
             return k
@@ -158,7 +158,7 @@ def _reject_top3_in_patch(patch: Dict[str, Any]) -> Optional[str]:
     return None
 
 
-def load_policy() -> Dict[str, Any]:
+def load_policy() -> dict[str, Any]:
     path = policy_path()
     if not path.is_file():
         return _default_policy()
@@ -186,12 +186,12 @@ def load_policy() -> Dict[str, Any]:
     return out
 
 
-def save_policy(policy: Dict[str, Any]) -> None:
+def save_policy(policy: dict[str, Any]) -> None:
     path = policy_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = deepcopy(policy)
     payload["schema_version"] = SCHEMA_VERSION
-    payload["updated_at"] = datetime.now(timezone.utc).isoformat()
+    payload["updated_at"] = datetime.now(UTC).isoformat()
     ring = payload.get("ring") or {}
     for key in RING_BOUNDS:
         if key in ring:
@@ -210,15 +210,15 @@ def save_policy(policy: Dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def load_ring_section() -> Dict[str, Any]:
+def load_ring_section() -> dict[str, Any]:
     return dict(load_policy().get("ring") or {})
 
 
-def load_compressor_section() -> Dict[str, Any]:
+def load_compressor_section() -> dict[str, Any]:
     return dict(load_policy().get("compressor") or DEFAULT_COMPRESSOR_SECTION)
 
 
-def compressor_init_kwargs_from_policy() -> Dict[str, Any]:
+def compressor_init_kwargs_from_policy() -> dict[str, Any]:
     """Second-tier compressor knobs for ``MimirContextCompressor`` (1c; not Top-3)."""
     comp = load_compressor_section()
     return {
@@ -250,14 +250,14 @@ def merge_ring_policy_into_config(config: Any) -> None:
             setattr(config, attr, float(ring[attr]))
 
 
-def apply_policy_patch(patch: Dict[str, Any]) -> Dict[str, Any]:
+def apply_policy_patch(patch: dict[str, Any]) -> dict[str, Any]:
     """Merge patch into policy; reject Top-3 and out-of-range ring/compressor scalars."""
     rejected = _reject_top3_in_patch(patch)
     if rejected:
         return {"ok": False, "rejected": True, "reason": f"top3_key:{rejected}"}
 
     candidate = deepcopy(load_policy())
-    applied: List[str] = []
+    applied: list[str] = []
     ring_patch = patch.get("ring")
     if isinstance(ring_patch, dict):
         for key, val in ring_patch.items():
@@ -292,7 +292,7 @@ def apply_policy_patch(patch: Dict[str, Any]) -> Dict[str, Any]:
     return {"ok": True, "rejected": False, "applied": applied}
 
 
-def _append_audit(entry: Dict[str, Any]) -> None:
+def _append_audit(entry: dict[str, Any]) -> None:
     path = audit_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -302,7 +302,7 @@ def _append_audit(entry: Dict[str, Any]) -> None:
         pass
 
 
-def _tune_wrote_threshold_percent(pipeline_result: Dict[str, Any]) -> bool:
+def _tune_wrote_threshold_percent(pipeline_result: dict[str, Any]) -> bool:
     changes = pipeline_result.get("tune_changes") or []
     if not isinstance(changes, list):
         return False
@@ -327,9 +327,9 @@ def _compressor_nudge_is_aggressive(key: str, cur: Union[int, float], new_val: U
 
 
 def _pick_compressor_nudge(
-    policy: Dict[str, Any],
-    pipeline_result: Dict[str, Any],
-) -> Optional[Tuple[str, Union[int, float]]]:
+    policy: dict[str, Any],
+    pipeline_result: dict[str, Any],
+) -> tuple[str, Union[int, float]] | None:
     errors = pipeline_result.get("errors") or []
     degraded = pipeline_result.get("degraded_tools") or []
     error_count = len(errors) if isinstance(errors, list) else 0
@@ -337,7 +337,7 @@ def _pick_compressor_nudge(
     comp = policy["compressor"]
     block_aggressive = _tune_wrote_threshold_percent(pipeline_result)
 
-    candidates: List[Tuple[str, Union[int, float], int]] = []
+    candidates: list[tuple[str, Union[int, float], int]] = []
 
     if error_count >= 2:
         key = "protect_first_n"
@@ -379,9 +379,9 @@ def _pick_compressor_nudge(
 
 
 def _pick_ring_nudge(
-    policy: Dict[str, Any],
-    pipeline_result: Dict[str, Any],
-) -> Optional[Tuple[str, Union[int, float]]]:
+    policy: dict[str, Any],
+    pipeline_result: dict[str, Any],
+) -> tuple[str, Union[int, float]] | None:
     errors = pipeline_result.get("errors") or []
     degraded = pipeline_result.get("degraded_tools") or []
     error_count = len(errors) if isinstance(errors, list) else 0
@@ -404,18 +404,18 @@ def _pick_ring_nudge(
 
 
 def run_1c_policy_after_pipeline_close(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     session_id: str = "",
     task_name: str = "",
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Up to 1×D* + 1×C* nudge per close when ``MIMIR_AUTO_1C_POLICY=1`` (≤2 total)."""
     if not policy_1c_enabled():
         return []
 
     policy = load_policy()
-    patch: Dict[str, Any] = {}
-    entries: List[Dict[str, Any]] = []
+    patch: dict[str, Any] = {}
+    entries: list[dict[str, Any]] = []
 
     ring_nudge = _pick_ring_nudge(policy, pipeline_result)
     if ring_nudge:
@@ -460,7 +460,7 @@ def run_1c_policy_after_pipeline_close(
     return []
 
 
-def post_analysis_will_run(pipeline_result: Dict[str, Any]) -> bool:
+def post_analysis_will_run(pipeline_result: dict[str, Any]) -> bool:
     from agent.post_close_analysis import _env_truthy, _pipeline_has_analysis_signal
 
     return _env_truthy("MIMIR_AUTO_ANALYSIS") and _pipeline_has_analysis_signal(
@@ -469,13 +469,13 @@ def post_analysis_will_run(pipeline_result: Dict[str, Any]) -> bool:
 
 
 def run_tune_and_1c_after_post_analysis(
-    pipeline_result: Dict[str, Any],
+    pipeline_result: dict[str, Any],
     *,
     session_id: str = "",
     task_name: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """B-4: after async post_analysis — tune (1b) then 1c ring nudge."""
-    out: Dict[str, Any] = {"tune_changes": [], "policy_1c_changes": []}
+    out: dict[str, Any] = {"tune_changes": [], "policy_1c_changes": []}
     try:
         from agent.auto_tuner import run_tune_after_pipeline_close
 

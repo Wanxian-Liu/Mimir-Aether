@@ -14,7 +14,7 @@ MimirAether Skill Curator — 技能生命周期管理
 
 import logging
 import threading
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, UTC
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -42,7 +42,7 @@ class SkillStatus:
 # ── 内部辅助 ────────────────────────────────────────────────────────────────
 
 def _now_utc() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _parse_frontmatter(content: str) -> dict:
@@ -58,9 +58,9 @@ def _parse_frontmatter(content: str) -> dict:
     return {}
 
 
-def _collect_skill_roots() -> List[Path]:
+def _collect_skill_roots() -> list[Path]:
     """Repo skills/ plus MIMIR home and configured external dirs (HERM-CUR-02)."""
-    roots: List[Path] = []
+    roots: list[Path] = []
     seen: set[Path] = set()
 
     def _add(path: Path) -> None:
@@ -90,9 +90,9 @@ def _collect_skill_roots() -> List[Path]:
     return roots
 
 
-def _discover_skills_in_root(root: Path) -> List[Tuple[str, Path, dict]]:
+def _discover_skills_in_root(root: Path) -> list[tuple[str, Path, dict]]:
     """Scan one skills root (category/skill or flat skill dir)."""
-    results: List[Tuple[str, Path, dict]] = []
+    results: list[tuple[str, Path, dict]] = []
     if not root.is_dir():
         return results
 
@@ -127,13 +127,13 @@ def _discover_skills_in_root(root: Path) -> List[Tuple[str, Path, dict]]:
     return results
 
 
-def _discover_skills() -> List[Tuple[str, Path, dict]]:
+def _discover_skills() -> list[tuple[str, Path, dict]]:
     """
     扫描所有技能根目录下的 SKILL.md。
 
     Returns: [(name, dir, frontmatter), ...]
     """
-    by_name: Dict[str, Tuple[str, Path, dict]] = {}
+    by_name: dict[str, tuple[str, Path, dict]] = {}
     for root in _collect_skill_roots():
         for name, skill_dir, fm in _discover_skills_in_root(root):
             if name not in by_name:
@@ -141,17 +141,17 @@ def _discover_skills() -> List[Tuple[str, Path, dict]]:
     return list(by_name.values())
 
 
-def scan_all_skills() -> List[dict]:
+def scan_all_skills() -> list[dict]:
     """Full lifecycle scan across all skill roots (HERM-CUR-02)."""
     return scan_skills()
 
 
 def build_lifecycle_report(
-    skills: List[dict],
-    buckets: Dict[str, List[dict]],
-    actions_data: Optional[dict] = None,
+    skills: list[dict],
+    buckets: dict[str, list[dict]],
+    actions_data: dict | None = None,
     *,
-    description_review: Optional[dict] = None,
+    description_review: dict | None = None,
 ) -> str:
     """Markdown lifecycle report capped at 2KB for logs / mimir_ops."""
     if actions_data is None:
@@ -186,7 +186,7 @@ def build_lifecycle_report(
     return text
 
 
-def run_lifecycle_pass() -> Dict[str, Any]:
+def run_lifecycle_pass() -> dict[str, Any]:
     """
     Periodic lifecycle scan: all skill roots, persist skill_usage hints, emit report.
     """
@@ -203,7 +203,7 @@ def run_lifecycle_pass() -> Dict[str, Any]:
 
     buckets = assess_staleness(skills)
     actions_data = curator_actions()
-    description_review: Optional[dict] = None
+    description_review: dict | None = None
     try:
         from agent.skill_description_reviewer import (
             review_discovered_skills,
@@ -218,7 +218,7 @@ def run_lifecycle_pass() -> Dict[str, Any]:
         logger.warning("skill_description_review pass failed: %s", exc)
 
     # ── SA-01: SkillsQA ghost detection ─────────────────────────────────
-    qa_ghosts: List[str] = []
+    qa_ghosts: list[str] = []
     try:
         qa = SkillsQA(str(SKILLS_ROOT))
         qa.run_qa_check()
@@ -259,7 +259,7 @@ def run_lifecycle_pass() -> Dict[str, Any]:
     )
     logger.info("skill_curator lifecycle pass (%d skills)\n%s", len(skills), report_md)
 
-    result: Dict[str, Any] = {
+    result: dict[str, Any] = {
         "total": len(skills),
         "stale": buckets.get("stale", []),
         "dormant": buckets.get("dormant", []),
@@ -296,7 +296,7 @@ def schedule_skill_curator_lifecycle_pass(
 
 # ── Usage Tracking ──────────────────────────────────────────────────────────
 
-def _get_usage() -> Dict[str, str]:
+def _get_usage() -> dict[str, str]:
     """从 persistent.json 读取 skill_usage 段。读取失败时返回空 dict。"""
     try:
         data = mwf.load_persistent()
@@ -306,7 +306,7 @@ def _get_usage() -> Dict[str, str]:
         return {}
 
 
-def _set_usage(usage: Dict[str, str]) -> None:
+def _set_usage(usage: dict[str, str]) -> None:
     """写入 skill_usage 到 persistent.json。读取/写入失败时仅记录日志。"""
     try:
         mwf.write_persistent_mutator(
@@ -335,7 +335,7 @@ def touch_skill(name: str) -> None:
 
 # ── 扫描 & 评估 ─────────────────────────────────────────────────────────────
 
-def scan_skills() -> List[dict]:
+def scan_skills() -> list[dict]:
     """
     扫描所有技能，附加上次触碰时间和状态。
 
@@ -364,7 +364,7 @@ def scan_skills() -> List[dict]:
             skill_file = skill_dir / SKILL_FILENAME
             if skill_file.exists():
                 mtime = skill_file.stat().st_mtime
-                last_dt = datetime.fromtimestamp(mtime, tz=timezone.utc)
+                last_dt = datetime.fromtimestamp(mtime, tz=UTC)
                 days_since = (now - last_dt).days
                 last_touched = last_dt.isoformat()
             else:
@@ -392,7 +392,7 @@ def scan_skills() -> List[dict]:
     return results
 
 
-def assess_staleness(skills: List[dict] = None) -> Dict[str, List[dict]]:
+def assess_staleness(skills: list[dict] = None) -> dict[str, list[dict]]:
     """
     按状态分类。
 
@@ -435,7 +435,7 @@ def _save_dormant_registry(registry: dict) -> None:
         logger.warning("Failed to persist dormant_skills: %s", e)
 
 
-def _find_dormant_skill(name: str) -> Optional[Path]:
+def _find_dormant_skill(name: str) -> Path | None:
     """
     在 .dormant/ 下查找沉寂技能目录。
 

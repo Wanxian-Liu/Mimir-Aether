@@ -160,7 +160,7 @@ def normalize_base_url(base_url) -> str:
     return str(base_url).strip()
 
 
-def is_third_party_endpoint(base_url: Optional[str]) -> bool:
+def is_third_party_endpoint(base_url: str | None) -> bool:
     """检测是否为第三方Anthropic兼容端点"""
     normalized = normalize_base_url(base_url).rstrip("/").lower()
     if not normalized:
@@ -170,7 +170,7 @@ def is_third_party_endpoint(base_url: Optional[str]) -> bool:
     return True
 
 
-def requires_bearer_auth(base_url: Optional[str]) -> bool:
+def requires_bearer_auth(base_url: str | None) -> bool:
     """检测是否需要Bearer认证（如MiniMax）"""
     normalized = normalize_base_url(base_url).rstrip("/").lower()
     if not normalized:
@@ -181,7 +181,7 @@ def requires_bearer_auth(base_url: Optional[str]) -> bool:
     ))
 
 
-def get_common_betas(base_url: Optional[str]) -> List[str]:
+def get_common_betas(base_url: str | None) -> list[str]:
     """获取通用的beta headers"""
     if requires_bearer_auth(base_url):
         return [b for b in _COMMON_BETAS if b != _TOOL_STREAMING_BETA]
@@ -192,7 +192,7 @@ def get_common_betas(base_url: Optional[str]) -> List[str]:
 # 凭证读取
 # ============================================================================
 
-def read_claude_code_credentials() -> Optional[Dict[str, Any]]:
+def read_claude_code_credentials() -> dict[str, Any] | None:
     """读取Claude Code OAuth凭证"""
     cred_path = Path.home() / ".claude" / ".credentials.json"
     if cred_path.exists():
@@ -208,12 +208,12 @@ def read_claude_code_credentials() -> Optional[Dict[str, Any]]:
                         "expiresAt": oauth_data.get("expiresAt", 0),
                         "source": "claude_code_credentials_file",
                     }
-        except (json.JSONDecodeError, OSError, IOError) as e:
+        except (json.JSONDecodeError, OSError) as e:
             logger.debug("Failed to read Claude Code credentials: %s", e)
     return None
 
 
-def is_token_valid(creds: Dict[str, Any]) -> bool:
+def is_token_valid(creds: dict[str, Any]) -> bool:
     """检查token是否有效（非过期）"""
     expires_at = creds.get("expiresAt", 0)
     if not expires_at:
@@ -223,7 +223,7 @@ def is_token_valid(creds: Dict[str, Any]) -> bool:
     return now_ms < (expires_at - 60_000)
 
 
-def resolve_anthropic_token() -> Optional[str]:
+def resolve_anthropic_token() -> str | None:
     """
     从所有可用来源解析Anthropic token
     
@@ -257,7 +257,7 @@ def resolve_anthropic_token() -> Optional[str]:
     return None
 
 
-def refresh_anthropic_oauth_pure(refresh_token: str, *, use_json: bool = False) -> Dict[str, Any]:
+def refresh_anthropic_oauth_pure(refresh_token: str, *, use_json: bool = False) -> dict[str, Any]:
     """Pure synchronous Anthropic OAuth token refresh.
 
     学习自Hermes design pattern: pure function that does NOT mutate local credential files.
@@ -332,7 +332,7 @@ def refresh_anthropic_oauth_pure(refresh_token: str, *, use_json: bool = False) 
     raise ValueError("Anthropic token refresh failed")
 
 
-def refresh_anthropic_oauth(refresh_token: str) -> Optional[Dict[str, Any]]:
+def refresh_anthropic_oauth(refresh_token: str) -> dict[str, Any] | None:
     """
     刷新Anthropic OAuth token (向后兼容包装)
     
@@ -380,7 +380,7 @@ def _write_claude_code_credentials(
         cred_path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
         cred_path.chmod(0o600)
         logger.debug("Wrote refreshed Anthropic tokens to %s", cred_path)
-    except (OSError, IOError) as exc:
+    except OSError as exc:
         logger.debug("Failed to write refreshed tokens to %s: %s", cred_path, exc)
 
 
@@ -500,7 +500,7 @@ def sanitize_tool_id(tool_id: str) -> str:
     return sanitized or "tool_0"
 
 
-def convert_tools_to_anthropic(tools: List[Dict]) -> List[Dict]:
+def convert_tools_to_anthropic(tools: list[dict]) -> list[dict]:
     """转换OpenAI工具定义为Anthropic格式"""
     if not tools:
         return []
@@ -519,7 +519,7 @@ def convert_tools_to_anthropic(tools: List[Dict]) -> List[Dict]:
 # 消息转换
 # ============================================================================
 
-def _image_source_from_url(url: str) -> Dict[str, str]:
+def _image_source_from_url(url: str) -> dict[str, str]:
     """将OpenAI风格image URL转为Anthropic格式"""
     url = str(url or "").strip()
     if not url:
@@ -541,7 +541,7 @@ def _image_source_from_url(url: str) -> Dict[str, str]:
     return {"type": "url", "url": url}
 
 
-def _convert_content_part(part: Any) -> Optional[Dict[str, Any]]:
+def _convert_content_part(part: Any) -> dict[str, Any] | None:
     """转换单个content part为Anthropic格式"""
     if part is None:
         return None
@@ -566,7 +566,7 @@ def _convert_content_part(part: Any) -> Optional[Dict[str, Any]]:
     return block
 
 
-def _to_plain_data(value: Any, *, _depth: int = 0, _path: Optional[set] = None) -> Any:
+def _to_plain_data(value: Any, *, _depth: int = 0, _path: set | None = None) -> Any:
     """递归转换SDK对象为纯Python数据结构"""
     _MAX_DEPTH = 20
     if _depth > _MAX_DEPTH:
@@ -606,7 +606,7 @@ def _to_plain_data(value: Any, *, _depth: int = 0, _path: Optional[set] = None) 
     return value
 
 
-def _extract_thinking_blocks(message: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _extract_thinking_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
     """提取保留的thinking blocks"""
     raw_details = message.get("reasoning_details")
     if not isinstance(raw_details, list):
@@ -624,9 +624,9 @@ def _extract_thinking_blocks(message: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def convert_messages_to_anthropic(
-    messages: List[Dict],
+    messages: list[dict],
     base_url: str = None,
-) -> Tuple[Optional[Any], List[Dict]]:
+) -> tuple[Any | None, list[dict]]:
     """
     转换OpenAI格式消息为Anthropic格式
     
@@ -835,17 +835,17 @@ def convert_messages_to_anthropic(
 
 def build_anthropic_kwargs(
     model: str,
-    messages: List[Dict],
-    tools: Optional[List[Dict]],
-    max_tokens: Optional[int],
-    reasoning_config: Optional[Dict[str, Any]] = None,
-    tool_choice: Optional[str] = None,
+    messages: list[dict],
+    tools: list[dict] | None,
+    max_tokens: int | None,
+    reasoning_config: dict[str, Any] | None = None,
+    tool_choice: str | None = None,
     is_oauth: bool = False,
     preserve_dots: bool = False,
-    context_length: Optional[int] = None,
+    context_length: int | None = None,
     base_url: str = None,
     fast_mode: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     构建Anthropic消息创建所需的kwargs
     
@@ -901,7 +901,7 @@ def build_anthropic_kwargs(
                             if not block["name"].startswith(_MCP_TOOL_PREFIX):
                                 block["name"] = _MCP_TOOL_PREFIX + block["name"]
     
-    kwargs: Dict[str, Any] = {
+    kwargs: dict[str, Any] = {
         "model": model,
         "messages": anthropic_messages,
         "max_tokens": effective_max_tokens,
@@ -1039,7 +1039,7 @@ def _normalize_base_url_text(base_url) -> str:
     return str(base_url).rstrip("/")
 
 
-def _common_betas_for_base_url(base_url) -> List[str]:
+def _common_betas_for_base_url(base_url) -> list[str]:
     """返回给定base URL的通用betas列表（Hermès兼容）"""
     url = _normalize_base_url_text(base_url)
     if not url:
@@ -1049,12 +1049,12 @@ def _common_betas_for_base_url(base_url) -> List[str]:
     return []
 
 
-def _convert_content_part_to_anthropic(part: Any) -> Optional[Dict[str, Any]]:
+def _convert_content_part_to_anthropic(part: Any) -> dict[str, Any] | None:
     """转换content part为Anthropic格式（Hermès兼容）"""
     return _convert_content_part(part)
 
 
-def _convert_content_to_anthropic(content: Any) -> List[Dict[str, Any]]:
+def _convert_content_to_anthropic(content: Any) -> list[dict[str, Any]]:
     """转换content为Anthropic格式列表（Hermès兼容）"""
     if isinstance(content, list):
         result = []
@@ -1068,7 +1068,7 @@ def _convert_content_to_anthropic(content: Any) -> List[Dict[str, Any]]:
     return []
 
 
-def _extract_preserved_thinking_blocks(message: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _extract_preserved_thinking_blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
     """从消息中提取保留的thinking blocks（Hermès兼容）"""
     return _extract_thinking_blocks(message)
 
@@ -1088,7 +1088,7 @@ def _get_anthropic_max_output(model: str) -> int:
     return get_anthropic_max_output(model)
 
 
-def _image_source_from_openai_url(url: str) -> Dict[str, str]:
+def _image_source_from_openai_url(url: str) -> dict[str, str]:
     """从OpenAI URL提取图片源数据（Hermès兼容）"""
     return _image_source_from_url(url)
 
@@ -1099,8 +1099,8 @@ def _is_third_party_anthropic_endpoint(base_url) -> bool:
 
 
 def _prefer_refreshable_claude_code_token(
-    token: Optional[str], creds: Optional[Dict[str, Any]] = None
-) -> Optional[str]:
+    token: str | None, creds: dict[str, Any] | None = None
+) -> str | None:
     """优先使用可刷新的Claude Code token（Hermès兼容）"""
     if token:
         return token
@@ -1109,7 +1109,7 @@ def _prefer_refreshable_claude_code_token(
     return None
 
 
-def _refresh_oauth_token(creds: Dict[str, Any]) -> Optional[str]:
+def _refresh_oauth_token(creds: dict[str, Any]) -> str | None:
     """刷新OAuth token（Hermès兼容）"""
     refresh_token = creds.get("refreshToken") or creds.get("refresh_token")
     if refresh_token:
@@ -1125,8 +1125,8 @@ def _requires_bearer_auth(base_url) -> bool:
 
 
 def _resolve_claude_code_token_from_credentials(
-    creds: Optional[Dict[str, Any]] = None,
-) -> Optional[str]:
+    creds: dict[str, Any] | None = None,
+) -> str | None:
     """从credentials解析Claude Code token（Hermès兼容）"""
     if creds is None:
         creds = read_claude_code_credentials()
@@ -1147,35 +1147,35 @@ def _supports_adaptive_thinking(model: str) -> bool:
     return supports_adaptive_thinking(model)
 
 
-def _write_claude_code_credentials(creds: Dict[str, Any]) -> None:
+def _write_claude_code_credentials(creds: dict[str, Any]) -> None:
     """写入Claude Code credentials到文件（Hermès兼容桩）"""
     # MimirAether简化实现：暂不支持Claude Code credentials持久化
     pass
 
 
-def is_claude_code_token_valid(creds: Dict[str, Any]) -> bool:
+def is_claude_code_token_valid(creds: dict[str, Any]) -> bool:
     """检查Claude Code token是否有效（Hermès兼容）"""
     return is_token_valid(creds)
 
 
-def read_claude_managed_key() -> Optional[str]:
+def read_claude_managed_key() -> str | None:
     """读取Claude管理的key（Hermès兼容桩）"""
     # MimirAether简化实现
     return None
 
 
-def read_hermes_oauth_credentials() -> Optional[Dict[str, Any]]:
+def read_hermes_oauth_credentials() -> dict[str, Any] | None:
     """读取Hermes OAuth credentials（Hermès兼容桩）"""
     # MimirAether简化实现
     return None
 
-def run_hermes_oauth_login_pure() -> Optional[Dict[str, Any]]:
+def run_hermes_oauth_login_pure() -> dict[str, Any] | None:
     """纯函数版本的Hermes OAuth登录（Hermès兼容桩）"""
     # MimirAether简化实现
     return None
 
 
-def run_oauth_setup_token(token: str) -> Optional[Dict[str, Any]]:
+def run_oauth_setup_token(token: str) -> dict[str, Any] | None:
     """使用setup token运行OAuth流程（Hermès兼容桩）"""
     # MimirAether简化实现
     return None

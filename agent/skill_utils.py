@@ -50,7 +50,7 @@ _yaml_load_fn = None
 # YAML加载
 # ============================================================================
 
-def yaml_load(content: str) -> Dict[str, Any]:
+def yaml_load(content: str) -> dict[str, Any]:
     """解析YAML，优先使用CSafeLoader"""
     global _yaml_load_fn
     if _yaml_load_fn is None:
@@ -80,7 +80,7 @@ def yaml_load(content: str) -> Dict[str, Any]:
 # Frontmatter解析
 # ============================================================================
 
-def parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
+def parse_frontmatter(content: str) -> tuple[dict[str, Any], str]:
     """
     解析markdown文件中的YAML frontmatter
 
@@ -90,7 +90,7 @@ def parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
     Returns:
         (frontmatter_dict, remaining_body)
     """
-    frontmatter: Dict[str, Any] = {}
+    frontmatter: dict[str, Any] = {}
     body = content
 
     if not content.startswith("---"):
@@ -123,7 +123,7 @@ def parse_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
 # 平台匹配
 # ============================================================================
 
-def skill_matches_platform(frontmatter: Dict[str, Any]) -> bool:
+def skill_matches_platform(frontmatter: dict[str, Any]) -> bool:
     """
     检查技能是否匹配当前平台
 
@@ -175,7 +175,7 @@ def get_config_path() -> Path:
     return _get_mc_config_path()
 
 
-def get_external_skills_dirs() -> List[Path]:
+def get_external_skills_dirs() -> list[Path]:
     """从config.yaml读取外部技能目录"""
     config_path = get_config_path()
     if not config_path.exists():
@@ -202,8 +202,8 @@ def get_external_skills_dirs() -> List[Path]:
         return []
     
     local_skills = get_skills_dir().resolve()
-    seen: Set[Path] = set()
-    result: List[Path] = []
+    seen: set[Path] = set()
+    result: list[Path] = []
     
     for entry in raw_dirs:
         entry = str(entry).strip()
@@ -225,14 +225,14 @@ def get_external_skills_dirs() -> List[Path]:
     return result
 
 
-def get_all_skills_dirs() -> List[Path]:
+def get_all_skills_dirs() -> list[Path]:
     """返回所有技能目录：本地优先，外部其次"""
     dirs = [get_skills_dir()]
     dirs.extend(get_external_skills_dirs())
     return dirs
 
 
-def _normalize_string_set(values) -> Set[str]:
+def _normalize_string_set(values) -> set[str]:
     """标准化字符串集合"""
     if values is None:
         return set()
@@ -241,7 +241,7 @@ def _normalize_string_set(values) -> Set[str]:
     return {str(v).strip() for v in values if str(v).strip()}
 
 
-def get_disabled_skill_names(platform: str | None = None) -> Set[str]:
+def get_disabled_skill_names(platform: str | None = None) -> set[str]:
     """读取config.yaml中的禁用技能列表"""
     config_path = get_config_path()
     if not config_path.exists():
@@ -274,7 +274,7 @@ def get_disabled_skill_names(platform: str | None = None) -> Set[str]:
 # 条件提取
 # ============================================================================
 
-def extract_skill_conditions(frontmatter: Dict[str, Any]) -> Dict[str, List]:
+def extract_skill_conditions(frontmatter: dict[str, Any]) -> dict[str, list]:
     """从frontmatter中提取条件激活字段"""
     metadata = frontmatter.get("metadata", {})
     if not isinstance(metadata, dict):
@@ -294,7 +294,7 @@ def extract_skill_conditions(frontmatter: Dict[str, Any]) -> Dict[str, List]:
 # 技能配置变量
 # ============================================================================
 
-def extract_skill_config_vars(frontmatter: Dict[str, Any]) -> List[Dict[str, Any]]:
+def extract_skill_config_vars(frontmatter: dict[str, Any]) -> list[dict[str, Any]]:
     """从frontmatter中提取配置变量声明"""
     metadata = frontmatter.get("metadata", {})
     if not isinstance(metadata, dict):
@@ -331,7 +331,7 @@ def extract_skill_config_vars(frontmatter: Dict[str, Any]) -> List[Dict[str, Any
 # 技能发现
 # ============================================================================
 
-def discover_skills(skills_dir: Path) -> List[Dict[str, Any]]:
+def discover_skills(skills_dir: Path) -> list[dict[str, Any]]:
     """发现目录中的所有技能"""
     skills = []
     
@@ -405,7 +405,7 @@ def iter_skill_index_files(skills_dir: Path, filename: str):
     return sorted(matches)
 
 
-def extract_skill_description(frontmatter: Dict[str, Any]) -> str:
+def extract_skill_description(frontmatter: dict[str, Any]) -> str:
     """从解析的frontmatter中提取截断的描述（Hermès兼容）"""
     raw_desc = frontmatter.get("description", "")
     if not raw_desc:
@@ -416,7 +416,7 @@ def extract_skill_description(frontmatter: Dict[str, Any]) -> str:
     return desc
 
 
-def _resolve_dotpath(config: Dict[str, Any], dotted_key: str) -> Any:
+def _resolve_dotpath(config: dict[str, Any], dotted_key: str) -> Any:
     """遍历嵌套dict，按照点分key路径查找（Hermès兼容）"""
     parts = dotted_key.split(".")
     current = config
@@ -429,15 +429,15 @@ def _resolve_dotpath(config: Dict[str, Any], dotted_key: str) -> Any:
 
 
 def resolve_skill_config_values(
-    config_vars: List[Dict[str, Any]],
-) -> Dict[str, Any]:
+    config_vars: list[dict[str, Any]],
+) -> dict[str, Any]:
     """从config.yaml解析skill config vars的当前值（Hermès兼容）
 
     Skill config存储在config.yaml的``skills.config.<key>``下。
     返回映射到逻辑key（skill声明的）及其当前值的dict。
     """
     config_path = get_config_path()
-    config: Dict[str, Any] = {}
+    config: dict[str, Any] = {}
     if config_path.exists():
         try:
             parsed = yaml_load(config_path.read_text(encoding="utf-8"))
@@ -446,7 +446,7 @@ def resolve_skill_config_values(
         except Exception:
             pass
 
-    resolved: Dict[str, Any] = {}
+    resolved: dict[str, Any] = {}
     for var in config_vars:
         logical_key = var["key"]
         storage_key = f"{SKILL_CONFIG_PREFIX}.{logical_key}"
@@ -464,14 +464,14 @@ def resolve_skill_config_values(
     return resolved
 
 
-def discover_all_skill_config_vars() -> List[Dict[str, Any]]:
+def discover_all_skill_config_vars() -> list[dict[str, Any]]:
     """扫描所有启用的skills并收集它们的config变量声明（Hermès兼容）
 
     遍历每个skills目录，解析每个SKILL.md frontmatter，
     返回去重的config var dict列表。
     每个dict还包含一个``skill`` key用于归属。
     """
-    all_vars: List[Dict[str, Any]] = []
+    all_vars: list[dict[str, Any]] = []
     seen_keys: set = set()
 
     disabled = get_disabled_skill_names()
@@ -634,7 +634,7 @@ platforms: [linux, darwin]
 
 _SKILLS_PROMPT_SNAPSHOT_VERSION = 1
 _SKILLS_PROMPT_SNAPSHOT_MAX = 8
-_SKILLS_PROMPT_SNAPSHOT: "OrderedDict[tuple, str]" = None  # type: ignore
+_SKILLS_PROMPT_SNAPSHOT: OrderedDict[tuple, str] = None  # type: ignore
 _SKILLS_PROMPT_SNAPSHOT_LOCK = threading.Lock()
 
 
@@ -647,9 +647,9 @@ def _get_skills_prompt_snapshot_cache():
     return _SKILLS_PROMPT_SNAPSHOT
 
 
-def _build_skills_manifest(skills_dir: Path) -> Dict[str, List[int]]:
+def _build_skills_manifest(skills_dir: Path) -> dict[str, list[int]]:
     """构建所有SKILL.md和DESCRIPTION.md文件的mtime/size manifest"""
-    manifest: Dict[str, List[int]] = {}
+    manifest: dict[str, list[int]] = {}
     for filename in ("SKILL.md", "DESCRIPTION.md"):
         for path in iter_skill_index_files(skills_dir, filename):
             try:
@@ -660,7 +660,7 @@ def _build_skills_manifest(skills_dir: Path) -> Dict[str, List[int]]:
     return manifest
 
 
-def _load_skills_snapshot(skills_dir: Path) -> Optional[Dict]:
+def _load_skills_snapshot(skills_dir: Path) -> dict | None:
     """从磁盘加载snapshot，如果manifest匹配则使用"""
     snapshot_path = get_skills_snapshot_path()
     if not snapshot_path.exists():
@@ -680,9 +680,9 @@ def _load_skills_snapshot(skills_dir: Path) -> Optional[Dict]:
 
 def _write_skills_snapshot(
     skills_dir: Path,
-    manifest: Dict[str, List[int]],
-    skill_entries: List[Dict],
-    category_descriptions: Dict[str, str],
+    manifest: dict[str, list[int]],
+    skill_entries: list[dict],
+    category_descriptions: dict[str, str],
 ) -> None:
     """将snapshot持久化到磁盘用于快速冷启动"""
     payload = {
@@ -705,9 +705,9 @@ def _write_skills_snapshot(
 def _build_snapshot_entry(
     skill_file: Path,
     skills_dir: Path,
-    frontmatter: Dict[str, Any],
+    frontmatter: dict[str, Any],
     description: str,
-) -> Dict:
+) -> dict:
     """为单个skill构建可序列化的元数据dict"""
     rel_path = skill_file.relative_to(skills_dir)
     parts = rel_path.parts
@@ -737,10 +737,10 @@ def clear_skills_system_prompt_cache(*, clear_snapshot: bool = False) -> None:
 
 
 def get_skills_for_system_prompt(
-    skills_dir: Optional[Path] = None,
-    disabled_names: Optional[Set[str]] = None,
-    categories: Optional[Dict[str, str]] = None,
-) -> Tuple[List[Dict], Dict[str, str]]:
+    skills_dir: Path | None = None,
+    disabled_names: set[str] | None = None,
+    categories: dict[str, str] | None = None,
+) -> tuple[list[dict], dict[str, str]]:
     """
     获取用于system prompt的skills列表
     
@@ -770,8 +770,8 @@ def get_skills_for_system_prompt(
     
     # 构建新的manifest和entries
     manifest = _build_skills_manifest(skills_dir)
-    skill_entries: List[Dict] = []
-    seen_categories: Set[str] = set()
+    skill_entries: list[dict] = []
+    seen_categories: set[str] = set()
     
     for skill_file in iter_skill_index_files(skills_dir, "SKILL.md"):
         try:

@@ -27,7 +27,7 @@ import logging
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Dict, List, Literal, Optional, Tuple
@@ -76,7 +76,7 @@ class UsageRecord:
     timestamp: str
     metric: str
     value: float
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -84,7 +84,7 @@ class SessionInsights:
     """会话洞察"""
     session_id: str
     start_time: str
-    end_time: Optional[str] = None
+    end_time: str | None = None
     total_messages: int = 0
     total_turns: int = 0
     total_tokens: int = 0
@@ -99,7 +99,7 @@ class InsightsReport:
     """洞察报告（兼容内存模式和SQL模式）"""
     # 元数据
     days: int = 30
-    source_filter: Optional[str] = None
+    source_filter: str | None = None
     empty: bool = True
     generated_at: float = 0.0
 
@@ -125,27 +125,27 @@ class InsightsReport:
     tool_messages: int = 0
 
     # 日期范围
-    date_range_start: Optional[float] = None
-    date_range_end: Optional[float] = None
+    date_range_start: float | None = None
+    date_range_end: float | None = None
 
     # 模型统计
-    models: List[Dict[str, Any]] = field(default_factory=list)
-    models_with_pricing: List[str] = field(default_factory=list)
-    models_without_pricing: List[str] = field(default_factory=list)
+    models: list[dict[str, Any]] = field(default_factory=list)
+    models_with_pricing: list[str] = field(default_factory=list)
+    models_without_pricing: list[str] = field(default_factory=list)
     unknown_cost_sessions: int = 0
     included_cost_sessions: int = 0
 
     # 平台分布
-    platforms: List[Dict[str, Any]] = field(default_factory=list)
+    platforms: list[dict[str, Any]] = field(default_factory=list)
 
     # 工具排行
-    tools: List[Dict[str, Any]] = field(default_factory=list)
+    tools: list[dict[str, Any]] = field(default_factory=list)
 
     # 活动模式
-    activity: Dict[str, Any] = field(default_factory=dict)
+    activity: dict[str, Any] = field(default_factory=dict)
 
     # Top Sessions
-    top_sessions: List[Dict[str, Any]] = field(default_factory=list)
+    top_sessions: list[dict[str, Any]] = field(default_factory=list)
 
 
 # ============================================================================
@@ -161,7 +161,7 @@ def _has_known_pricing(
     return has_known_pricing(model_name, provider=provider, base_url=base_url)
 
 
-def _estimate_cost_from_session(session: Dict[str, Any]) -> Tuple[float, str]:
+def _estimate_cost_from_session(session: dict[str, Any]) -> tuple[float, str]:
     """从session行估算USD成本"""
     model = session.get("model") or ""
     usage = CanonicalUsage(
@@ -179,7 +179,7 @@ def _estimate_cost_from_session(session: Dict[str, Any]) -> Tuple[float, str]:
     return float(result.amount_usd or 0.0), result.status
 
 
-def _bar_chart(values: List[int], max_width: int = 15) -> List[str]:
+def _bar_chart(values: list[int], max_width: int = 15) -> list[str]:
     """创建水平条形图字符串"""
     peak = max(values) if values else 1
     if peak == 0:
@@ -235,8 +235,8 @@ class InsightsEngine:
         self._is_sql_mode = self._conn is not None
 
         # 内存模式兼容
-        self.records: List[UsageRecord] = []
-        self._session_cache: Dict[str, SessionInsights] = {}
+        self.records: list[UsageRecord] = []
+        self._session_cache: dict[str, SessionInsights] = {}
 
     # =========================================================================
     # 公开API
@@ -262,7 +262,7 @@ class InsightsEngine:
         self,
         metric: MetricType,
         value: float,
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: dict[str, Any] | None = None
     ) -> None:
         """记录指标（支持内存模式和SQL模式）"""
         record = UsageRecord(
@@ -354,11 +354,11 @@ class InsightsEngine:
         result = estimate_usage_cost(model, usage)
         return float(result.amount_usd or 0.0)
 
-    def get_session_insights(self, session_id: str) -> Optional[SessionInsights]:
+    def get_session_insights(self, session_id: str) -> SessionInsights | None:
         """获取会话洞察（内存模式）"""
         return self._session_cache.get(session_id)
 
-    def save(self, path: Optional[str] = None) -> None:
+    def save(self, path: str | None = None) -> None:
         """保存数据（内存模式）"""
         if self._is_sql_mode or not path:
             return
@@ -380,7 +380,7 @@ class InsightsEngine:
         except Exception as e:
             logger.error(f"Failed to save insights: {e}")
 
-    def load(self, path: Optional[str] = None) -> None:
+    def load(self, path: str | None = None) -> None:
         """加载数据（内存模式）"""
         if self._is_sql_mode or not path:
             return
@@ -462,7 +462,7 @@ class InsightsEngine:
             top_sessions=top_sessions,
         )
 
-    def _get_sessions(self, cutoff: float, source: str = None) -> List[Dict]:
+    def _get_sessions(self, cutoff: float, source: str = None) -> list[dict]:
         """获取会话列表"""
         if source:
             cursor = self._conn.execute(self._GET_SESSIONS_WITH_SOURCE, (cutoff, source))
@@ -470,7 +470,7 @@ class InsightsEngine:
             cursor = self._conn.execute(self._GET_SESSIONS_ALL, (cutoff,))
         return [dict(row) for row in cursor.fetchall()]
 
-    def _get_tool_usage(self, cutoff: float, source: str = None) -> List[Dict]:
+    def _get_tool_usage(self, cutoff: float, source: str = None) -> list[dict]:
         """
         获取工具使用统计（双源：tool_name列 + tool_calls JSON）
         """
@@ -555,7 +555,7 @@ class InsightsEngine:
             for name, count in tool_counts.most_common()
         ]
 
-    def _get_message_stats(self, cutoff: float, source: str = None) -> Dict:
+    def _get_message_stats(self, cutoff: float, source: str = None) -> dict:
         """获取消息统计"""
         if source:
             cursor = self._conn.execute(
@@ -595,9 +595,9 @@ class InsightsEngine:
 
     def _compute_overview(
         self,
-        sessions: List[Dict],
-        message_stats: Dict,
-    ) -> Dict:
+        sessions: list[dict],
+        message_stats: dict,
+    ) -> dict:
         """计算概览统计"""
         total_input = sum(s.get("input_tokens") or 0 for s in sessions)
         total_output = sum(s.get("output_tokens") or 0 for s in sessions)
@@ -672,7 +672,7 @@ class InsightsEngine:
             "included_cost_sessions": included_cost_sessions,
         }
 
-    def _compute_model_breakdown(self, sessions: List[Dict]) -> List[Dict]:
+    def _compute_model_breakdown(self, sessions: list[dict]) -> list[dict]:
         """按模型分组统计"""
         model_data = defaultdict(
             lambda: {
@@ -716,7 +716,7 @@ class InsightsEngine:
         result.sort(key=lambda x: (x["total_tokens"], x["sessions"]), reverse=True)
         return result
 
-    def _compute_platform_breakdown(self, sessions: List[Dict]) -> List[Dict]:
+    def _compute_platform_breakdown(self, sessions: list[dict]) -> list[dict]:
         """按平台分组统计"""
         platform_data = defaultdict(
             lambda: {
@@ -754,7 +754,7 @@ class InsightsEngine:
         result.sort(key=lambda x: x["sessions"], reverse=True)
         return result
 
-    def _compute_tool_breakdown(self, tool_usage: List[Dict]) -> List[Dict]:
+    def _compute_tool_breakdown(self, tool_usage: list[dict]) -> list[dict]:
         """工具使用排行"""
         total_calls = sum(t["count"] for t in tool_usage) if tool_usage else 0
         result = []
@@ -767,7 +767,7 @@ class InsightsEngine:
             })
         return result
 
-    def _compute_activity_patterns(self, sessions: List[Dict]) -> Dict:
+    def _compute_activity_patterns(self, sessions: list[dict]) -> dict:
         """活动模式分析"""
         day_counts = Counter()
         hour_counts = Counter()
@@ -820,7 +820,7 @@ class InsightsEngine:
             "max_streak": max_streak,
         }
 
-    def _compute_top_sessions(self, sessions: List[Dict]) -> List[Dict]:
+    def _compute_top_sessions(self, sessions: list[dict]) -> list[dict]:
         """Top Sessions统计"""
         top = []
 
@@ -887,7 +887,7 @@ class InsightsEngine:
 
     def _generate_memory(self, days: int, source: str) -> InsightsReport:
         """内存模式：基于in-memory records聚合"""
-        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        cutoff = datetime.now(UTC) - timedelta(days=days)
         cutoff_str = cutoff.isoformat()
 
         recent = [r for r in self.records if r.timestamp >= cutoff_str]
@@ -1302,7 +1302,7 @@ class InsightsEngine:
 # ============================================================================
 
 def _estimate_cost(
-    session_or_model: Dict[str, Any] | str,
+    session_or_model: dict[str, Any] | str,
     input_tokens: int = 0,
     output_tokens: int = 0,
     *,
@@ -1366,7 +1366,7 @@ def _format_duration(seconds: float) -> str:
 
 # ============================================================================
 
-_default_engine: Optional[InsightsEngine] = None
+_default_engine: InsightsEngine | None = None
 
 
 def get_insights() -> InsightsEngine:

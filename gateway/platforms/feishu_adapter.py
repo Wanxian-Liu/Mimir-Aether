@@ -18,7 +18,7 @@ import logging
 import os
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from typing import Any, Dict, Optional
 
 import aiohttp
@@ -244,7 +244,7 @@ def _parse_message_content(raw_content: Any) -> dict:
     return {}
 
 
-def _tenant_token_valid(adapter: "FeishuAdapter", *, buffer_seconds: int = 60) -> bool:
+def _tenant_token_valid(adapter: FeishuAdapter, *, buffer_seconds: int = 60) -> bool:
     """True when tenant_access_token is present and not within expiry buffer."""
     with adapter._token_lock:
         token = adapter._tenant_token
@@ -255,11 +255,11 @@ def _tenant_token_valid(adapter: "FeishuAdapter", *, buffer_seconds: int = 60) -
 
 
 def _feishu_download_image(
-    adapter: "FeishuAdapter",
+    adapter: FeishuAdapter,
     image_key: str,
     *,
     message_id: str = "",
-) -> Optional[str]:
+) -> str | None:
     """下载飞书图片到本地缓存，返回本地文件路径。
 
   入站用户图片：GET /im/v1/messages/{message_id}/resources/{file_key}?type=image
@@ -365,11 +365,11 @@ def _feishu_download_image(
 
 
 async def _feishu_download_image_async(
-    adapter: "FeishuAdapter",
+    adapter: FeishuAdapter,
     image_key: str,
     *,
     message_id: str = "",
-) -> Optional[str]:
+) -> str | None:
     """Async variant of _feishu_download_image — uses aiohttp, does NOT block event loop."""
     from gateway.platforms.base import _looks_like_image, cache_image_from_bytes
 
@@ -421,7 +421,7 @@ async def _feishu_download_image_async(
                         continue
                     logger.warning("[feishu] Async image download HTTP %s for key=%s… (url #%d)", r.status, image_key[:20], url_idx + 1)
                     break
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.error("[feishu] Async image download timeout for key=%s… (url #%d)", image_key[:20], url_idx + 1)
                 break
         if ok:
@@ -453,11 +453,11 @@ async def _feishu_download_image_async(
 
 
 def _event_dict_to_message_event(
-    adapter: "FeishuAdapter",
+    adapter: FeishuAdapter,
     payload: dict,
     *,
-    pre_downloaded_path: Optional[str] = None,
-) -> Optional[MessageEvent]:
+    pre_downloaded_path: str | None = None,
+) -> MessageEvent | None:
     """Build MessageEvent from Lark im.message.receive_v1 JSON (v2 envelope)."""
     ev = payload.get("event")
     if not isinstance(ev, dict):
@@ -523,7 +523,7 @@ def _event_dict_to_message_event(
                 raw_message=payload,
                 message_id=message_id or None,
                 media_urls=[],
-                timestamp=datetime.now(tz=timezone.utc),
+                timestamp=datetime.now(tz=UTC),
             )
 
         return MessageEvent(
@@ -533,7 +533,7 @@ def _event_dict_to_message_event(
             raw_message=payload,
             message_id=message_id or None,
             media_urls=[local_path],
-            timestamp=datetime.now(tz=timezone.utc),
+            timestamp=datetime.now(tz=UTC),
         )
 
     # --- 富文本（post）消息：文本在 content.content[行][元素].text ---
@@ -582,7 +582,7 @@ def _event_dict_to_message_event(
         source=source,
         raw_message=payload,
         message_id=message_id or None,
-        timestamp=datetime.now(tz=timezone.utc),
+        timestamp=datetime.now(tz=UTC),
     )
 
 
@@ -607,31 +607,31 @@ class FeishuAdapter(BasePlatformAdapter):
         self._encrypt_key = str(extra.get("encrypt_key") or "").strip()
         self._verification_token = str(extra.get("verification_token") or "").strip()
 
-        self._session: Optional[aiohttp.ClientSession] = None
+        self._session: aiohttp.ClientSession | None = None
         self._token_lock = threading.Lock()  # P0-1: 保护 _tenant_token 三字段并发读写
         self._ws_shutdown = threading.Event()  # P0-3: WS 线程退出信号
-        self._ws_thread: Optional[threading.Thread] = None  # P0-3: WS 线程引用，用于 disconnect() 等待退出
+        self._ws_thread: threading.Thread | None = None  # P0-3: WS 线程引用，用于 disconnect() 等待退出
         # E1 (2026-09-16): WS 线程自有的 event loop —— disconnect() 用它请求线程
         # **自愿退出**。没有它，join() 等的是一个永不自退的线程（见 _request_ws_thread_exit）。
-        self._ws_loop: Optional[asyncio.AbstractEventLoop] = None
+        self._ws_loop: asyncio.AbstractEventLoop | None = None
         self._ws_breaker = CircuitBreaker(max_failures=5, reset_timeout=60.0)  # P0-2: WS 重连断路器
-        self._tenant_token: Optional[str] = None
+        self._tenant_token: str | None = None
         self._token_expires_at: float = 0.0
         self._last_token_refresh_at: float = 0.0  # 上次成功刷新时间戳（send() 护栏用）
-        self._main_loop: Optional[asyncio.AbstractEventLoop] = None
-        self._ws_task: Optional[asyncio.Task] = None
-        self._token_task: Optional[asyncio.Task] = None
+        self._main_loop: asyncio.AbstractEventLoop | None = None
+        self._ws_task: asyncio.Task | None = None
+        self._token_task: asyncio.Task | None = None
 
         # Exposed for send_message_tool compatibility
         self._domain_name: str = self._domain
         self._client: Any = None  # set by _build_lark_client() when needed
 
         # 2026-08-25 fix-card change4: read receipts (liuge requirement 8/24) | T1: _BoundedDict FIFO maxlen (cap unbounded growth)
-        self._read_receipts: Dict[str, dict] = _BoundedDict()  # message_id -> {reader_id, reader_type, read_at}
-        self._sent_msg_chat: Dict[str, str] = _BoundedDict()  # message_id -> chat_id (recorded on send ok)
-        self._last_read_feedback_at: Dict[str, float] = _BoundedDict()
+        self._read_receipts: dict[str, dict] = _BoundedDict()  # message_id -> {reader_id, reader_type, read_at}
+        self._sent_msg_chat: dict[str, str] = _BoundedDict()  # message_id -> chat_id (recorded on send ok)
+        self._last_read_feedback_at: dict[str, float] = _BoundedDict()
         # 2026-09-27 A: reaction state (message_id -> {emoji: reaction_id})
-        self._msg_reactions: Dict[str, dict] = _BoundedDict()
+        self._msg_reactions: dict[str, dict] = _BoundedDict()
         self._reaction_tasks: set = set()  # chat_id -> last feedback ts (300s throttle)
 
     def _origin(self) -> str:
@@ -789,14 +789,14 @@ class FeishuAdapter(BasePlatformAdapter):
         )
         try:
             await self._wait_ws_handshake(started)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             started.cancel()
             self._abandon_ws_thread()
             raise
         # 已连接：线程常驻服务，等它自己退出（连接断/进程停/上游自己重连）。
         await started
 
-    async def _wait_ws_handshake(self, started: "asyncio.Future") -> None:
+    async def _wait_ws_handshake(self, started: asyncio.Future) -> None:
         """等首次握手成功；成功即返回，超时抛 asyncio.TimeoutError。"""
         loop = asyncio.get_running_loop()
         deadline = loop.time() + WS_CONNECT_WATCHDOG_SECONDS
@@ -806,7 +806,7 @@ class FeishuAdapter(BasePlatformAdapter):
                 return
             remaining = deadline - loop.time()
             if remaining <= 0:
-                raise asyncio.TimeoutError()
+                raise TimeoutError()
             await asyncio.wait({started}, timeout=min(remaining, 1.0))
 
     def _abandon_ws_thread(self) -> None:
@@ -1200,7 +1200,7 @@ class FeishuAdapter(BasePlatformAdapter):
                         self._last_token_refresh_at = time.time()
                 else:
                     logger.error("[%s] Token error: %s", self.name, result)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error("[%s] Token refresh timeout", self.name)
         except Exception as e:
             logger.error("[%s] Token refresh failed: %s", self.name, e)
@@ -1231,8 +1231,8 @@ class FeishuAdapter(BasePlatformAdapter):
         message_id: str,
         emoji_type: str = "GLANCE",
         *,
-        reaction_id: Optional[str] = None,
-    ) -> Optional[str]:
+        reaction_id: str | None = None,
+    ) -> str | None:
         """给消息加/删 emoji reaction。返回 reaction_id（删除=空串）；失败返回 None 且只记日志。
 
         参考: POST|DELETE /open-apis/im/v1/messages/{message_id}/reactions
@@ -1348,8 +1348,8 @@ class FeishuAdapter(BasePlatformAdapter):
         self,
         chat_id: str,
         content: str,
-        reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        reply_to: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> SendResult:
         metadata = metadata or {}
         # 2026-09-27 B: 出站文本作为「完工：结果一句」素材（状态播报自身自动过滤）
@@ -1461,7 +1461,7 @@ class FeishuAdapter(BasePlatformAdapter):
                     )
         # ─────────────────────────────────────────────────────────
 
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "receive_id": chat_id,
             "msg_type": msg_type,
             "content": msg_content if is_html_card else json.dumps({"text": msg_content}),
@@ -1538,7 +1538,7 @@ class FeishuAdapter(BasePlatformAdapter):
                 except Exception:
                     pass  # Q6 判据：写台账失败不得阻断投递
                 return SendResult(success=True, message_id=str(mid) if mid else None, raw_response=result)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error(
                 "[%s] send timeout (30s) receive_id_type=%s chat_id=%s…",
                 self.name,
@@ -1553,9 +1553,9 @@ class FeishuAdapter(BasePlatformAdapter):
         self,
         chat_id: str,
         file_path: str,
-        file_name: Optional[str] = None,
-        reply_to: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        file_name: str | None = None,
+        reply_to: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> SendResult:
         """Upload and send a file to a Feishu chat.
 
@@ -1625,7 +1625,7 @@ class FeishuAdapter(BasePlatformAdapter):
                 file_key = upload_result.get("data", {}).get("file_key")
                 if not file_key:
                     return SendResult(success=False, error="No file_key in upload response")
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return SendResult(success=False, error="Upload timeout", retryable=True)
         except Exception as e:
             return SendResult(success=False, error=str(e), retryable=True)
@@ -1639,7 +1639,7 @@ class FeishuAdapter(BasePlatformAdapter):
         msg_url = f"{self._origin()}/open-apis/im/v1/messages"
         rid_type = metadata.get("feishu_receive_id_type") or _feishu_receive_id_type(chat_id) if metadata else _feishu_receive_id_type(chat_id)
 
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "receive_id": chat_id,
             "msg_type": "file",
             "content": json.dumps({"file_key": file_key}),
@@ -1670,17 +1670,17 @@ class FeishuAdapter(BasePlatformAdapter):
                     self.name, str(mid)[:24] if mid else "?", file_key,
                 )
                 return SendResult(success=True, message_id=str(mid) if mid else None, raw_response=result)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return SendResult(success=False, error="Send file message timeout", retryable=True)
         except Exception as e:
             return SendResult(success=False, error=str(e), retryable=True)
 
-    async def get_chat_info(self, chat_id: str) -> Dict[str, Any]:
+    async def get_chat_info(self, chat_id: str) -> dict[str, Any]:
         return {"name": chat_id, "type": "group"}
 
     # --- Optional HTTP webhook path (not used by long connection) ---
 
-    async def handle_webhook(self, payload: dict[str, Any], headers: Optional[dict] = None) -> None:
+    async def handle_webhook(self, payload: dict[str, Any], headers: dict | None = None) -> None:
         if self._verification_token and payload.get("challenge"):
             return
         if payload.get("header", {}).get("event_type") != "im.message.receive_v1":
@@ -1697,7 +1697,7 @@ class FeishuAdapter(BasePlatformAdapter):
                     pass
             await self.handle_message(event)
 
-    def verify_webhook(self, payload: bytes, signature: Optional[str] = None) -> bool:
+    def verify_webhook(self, payload: bytes, signature: str | None = None) -> bool:
         if not self._encrypt_key:
             return True
         if not signature:

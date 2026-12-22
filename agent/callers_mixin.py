@@ -38,13 +38,13 @@ OUTPUT_HEALTH_EMPTY_TRUNCATED = "empty_truncated"   # 事故签名：两者同�
 
 # 关思考臂：2026-10-06 实测唯一给出 finish_reason=stop 的参数组。
 # （reasoning_effort=none 实测 content_len=7200 但 finish_reason 仍 =length ⇒ 不采用）
-THINKING_OFF_PARAMS: Dict[str, Any] = {"thinking": {"type": "disabled"}}
+THINKING_OFF_PARAMS: dict[str, Any] = {"thinking": {"type": "disabled"}}
 
 # 重发预算上限：不超过上下文的一半（不得让输出吃掉整窗）
 RETRY_BUDGET_CONTEXT_DIVISOR = 2
 
 
-def apply_thinking_off(payload: Dict[str, Any], enabled: bool = True) -> Dict[str, Any]:
+def apply_thinking_off(payload: dict[str, Any], enabled: bool = True) -> dict[str, Any]:
     """注入"关思考"参数（原地改 + 返回同一 dict，便于测试与链式调用）。"""
     if enabled:
         for _k, _v in THINKING_OFF_PARAMS.items():
@@ -52,7 +52,7 @@ def apply_thinking_off(payload: Dict[str, Any], enabled: bool = True) -> Dict[st
     return payload
 
 
-def classify_output_health(resp: Optional[Dict[str, Any]]) -> str:
+def classify_output_health(resp: dict[str, Any] | None) -> str:
     """纯函数：一次 attempt 的返回值 → 输出健康分类（B1/B2 的唯一判据源）。"""
     resp = resp or {}
     content_empty = not str(resp.get("content") or "").strip()
@@ -66,7 +66,7 @@ def classify_output_health(resp: Optional[Dict[str, Any]]) -> str:
     return OUTPUT_HEALTH_TRUNCATED if truncated else OUTPUT_HEALTH_OK
 
 
-def plan_output_retry(health: str, attempt_max_tokens: int, context_length: int) -> Dict[str, Any]:
+def plan_output_retry(health: str, attempt_max_tokens: int, context_length: int) -> dict[str, Any]:
     """纯函数：健康分类 → 重发参数（B1 关思考 · B2 预算 ×2）。"""
     attempt_max_tokens = int(attempt_max_tokens or 4096)
     plan = {
@@ -86,12 +86,12 @@ class _BuiltinLlmBackend:
 
     __slots__ = ("_agent",)
 
-    def __init__(self, agent: "MimirAetherAgent") -> None:
+    def __init__(self, agent: MimirAetherAgent) -> None:
         self._agent = agent
 
     async def call_model_with_tokens(
-        self, messages: List[Dict[str, Any]], session_id: str
-    ) -> tuple[Dict[str, Any], float]:
+        self, messages: list[dict[str, Any]], session_id: str
+    ) -> tuple[dict[str, Any], float]:
         return await self._agent._builtin_call_model_with_tokens(messages, session_id)
 
 
@@ -154,7 +154,7 @@ class CallersMixin:
 
         return strip_think_blocks(content)
 
-    def _extract_reasoning_from_response(self, response: Dict) -> Optional[str]:
+    def _extract_reasoning_from_response(self, response: dict) -> str | None:
         """
         从模型响应中提取reasoning内容
         
@@ -226,12 +226,12 @@ class CallersMixin:
         base_url: str,
         api_key: str,
         model: str,
-        messages: List[Dict],
-        tool_schemas: List[Dict],
+        messages: list[dict],
+        tool_schemas: list[dict],
         max_tokens: int,
         temperature: float,
         disable_thinking: bool = False,
-    ) -> tuple[Dict, float]:
+    ) -> tuple[dict, float]:
         """
         流式调用OpenAI兼容API
 
@@ -271,7 +271,7 @@ class CallersMixin:
         content_parts = []
         tool_calls_acc = {}
         finish_reason = None
-        stream_usage: Optional[Dict[str, Any]] = None
+        stream_usage: dict[str, Any] | None = None
 
         try:
             async with aiohttp.ClientSession() as session:
@@ -375,7 +375,7 @@ class CallersMixin:
             raise
 
     def _compressor_sync_usage_from_llm(
-        self, response: Dict[str, Any], messages: List[Dict[str, Any]]
+        self, response: dict[str, Any], messages: list[dict[str, Any]]
     ) -> None:
         """Feed API usage (or rough estimate) into ``self.compressor`` for ``needs_compression``."""
         usage = response.get("usage") if isinstance(response, dict) else None
@@ -572,7 +572,7 @@ class CallersMixin:
         except Exception:
             pass
 
-    def _build_full_messages(self) -> List[Dict]:
+    def _build_full_messages(self) -> list[dict]:
         """构建完整消息列表(用于API调用)
 
         注意：跨会话前缀缓存（multi-block system + cache_control）不在此处处理，
@@ -664,7 +664,7 @@ class CallersMixin:
         return messages
 
 
-    def _s2_prefix_invariant_ok(self, messages: List[Dict]) -> bool:
+    def _s2_prefix_invariant_ok(self, messages: list[dict]) -> bool:
         """R7/B3B4: 校验 system 前缀与冻结锚点一致。
 
         规则: 存在冻结元组且 (model, tool_schema_version) 匹配时, messages[0]
@@ -712,10 +712,10 @@ class CallersMixin:
 
         return False
     async def _builtin_call_model_with_tokens_once(
-        self, messages: List[Dict], session_id: str, *,
-        max_tokens_override: Optional[int] = None,
+        self, messages: list[dict], session_id: str, *,
+        max_tokens_override: int | None = None,
         disable_thinking: bool = False,
-    ) -> tuple[Dict, float]:
+    ) -> tuple[dict, float]:
         """
         单次模型调用实现（HTTP/Anthropic/OpenAI 兼容路径）。
 
@@ -833,10 +833,10 @@ class CallersMixin:
 
     async def _call_openai_compatible_nonstreaming(
         self, *, base_url: str, api_key: str, model_name: str,
-        messages: List[Dict], tool_schemas: List[Dict],
+        messages: list[dict], tool_schemas: list[dict],
         max_tokens: int, session_id: str, start: float,
         disable_thinking: bool = False,
-    ) -> tuple[Dict, float]:
+    ) -> tuple[dict, float]:
         """OpenAI-compatible non-streaming API call (P1-5: 从 _builtin_call_model 提取)."""
         import aiohttp
         
@@ -943,8 +943,8 @@ class CallersMixin:
             raise RuntimeError("Network error during model call")
 
     async def _builtin_call_model_with_tokens(
-        self, messages: List[Dict], session_id: str
-    ) -> tuple[Dict, float]:
+        self, messages: list[dict], session_id: str
+    ) -> tuple[dict, float]:
         """B1/B2 输出健康闸：空正文 ⇒ 关思考重发一次；撞 length ⇒ 预算加倍重发一次。
 
         依据 2026-10-06 实测（`scripts/probes/empty_content_diagnosis.py`）：
@@ -1000,8 +1000,8 @@ class CallersMixin:
         return resp2, latency + latency2
 
     async def _call_model_with_tokens(
-        self, messages: List[Dict], session_id: str
-    ) -> tuple[Dict, float]:
+        self, messages: list[dict], session_id: str
+    ) -> tuple[dict, float]:
         """委托给当前 ``llm_backend``（默认 :class:`_BuiltinLlmBackend`）。"""
         return await self._llm_backend.call_model_with_tokens(messages, session_id)
 
@@ -1016,13 +1016,13 @@ class CallersMixin:
     async def _call_anthropic_api(
         self,
         model_name: str,
-        messages: List[Dict],
+        messages: list[dict],
         api_key: str,
         base_url: str,
         context_length: int,
         session_id: str,
         start: float,
-    ) -> tuple[Dict, float]:
+    ) -> tuple[dict, float]:
         """使用Anthropic API调用模型"""
         import aiohttp
 

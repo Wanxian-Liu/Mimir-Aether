@@ -169,11 +169,11 @@ _URL_TO_PROVIDER = {
 # 缓存
 # ============================================================================
 
-_model_metadata_cache: Dict[str, Dict[str, Any]] = {}
+_model_metadata_cache: dict[str, dict[str, Any]] = {}
 _model_metadata_cache_time: float = 0
 _MODEL_CACHE_TTL = 3600
-_endpoint_model_metadata_cache: Dict[str, Dict[str, Dict[str, Any]]] = {}
-_endpoint_model_metadata_cache_time: Dict[str, float] = {}
+_endpoint_model_metadata_cache: dict[str, dict[str, dict[str, Any]]] = {}
+_endpoint_model_metadata_cache_time: dict[str, float] = {}
 _ENDPOINT_MODEL_CACHE_TTL = 300
 
 # ============================================================================
@@ -203,7 +203,7 @@ def _iter_nested_dicts(value: Any):
         for item in value:
             yield from _iter_nested_dicts(item)
 
-def _coerce_reasonable_int(value: Any, minimum: int = 1024, maximum: int = 10_000_000) -> Optional[int]:
+def _coerce_reasonable_int(value: Any, minimum: int = 1024, maximum: int = 10_000_000) -> int | None:
     """Coerce *value* to an int within reasonable bounds, or return None."""
     try:
         if isinstance(value, bool):
@@ -217,7 +217,7 @@ def _coerce_reasonable_int(value: Any, minimum: int = 1024, maximum: int = 10_00
         return result
     return None
 
-def _extract_first_int(payload: Dict[str, Any], keys: tuple[str, ...]) -> Optional[int]:
+def _extract_first_int(payload: dict[str, Any], keys: tuple[str, ...]) -> int | None:
     """Extract first integer found in *payload* for any of *keys* (nested search)."""
     keyset = {key.lower() for key in keys}
     for mapping in _iter_nested_dicts(payload):
@@ -229,13 +229,13 @@ def _extract_first_int(payload: Dict[str, Any], keys: tuple[str, ...]) -> Option
                 return coerced
     return None
 
-def _extract_context_length(payload: Dict[str, Any]) -> Optional[int]:
+def _extract_context_length(payload: dict[str, Any]) -> int | None:
     return _extract_first_int(payload, _CONTEXT_LENGTH_KEYS)
 
-def _extract_max_completion_tokens(payload: Dict[str, Any]) -> Optional[int]:
+def _extract_max_completion_tokens(payload: dict[str, Any]) -> int | None:
     return _extract_first_int(payload, _MAX_COMPLETION_KEYS)
 
-def _extract_pricing(payload: Dict[str, Any]) -> Dict[str, Any]:
+def _extract_pricing(payload: dict[str, Any]) -> dict[str, Any]:
     """Extract pricing info from model payload, handling various alias formats."""
     alias_map = {
         "prompt": ("prompt", "input", "input_cost_per_token", "prompt_token_cost"),
@@ -248,7 +248,7 @@ def _extract_pricing(payload: Dict[str, Any]) -> Dict[str, Any]:
         normalized = {str(key).lower(): value for key, value in mapping.items()}
         if not any(any(alias in normalized for alias in aliases) for aliases in alias_map.values()):
             continue
-        pricing: Dict[str, Any] = {}
+        pricing: dict[str, Any] = {}
         for target, aliases in alias_map.items():
             for alias in aliases:
                 if alias in normalized and normalized[alias] not in (None, ""):
@@ -258,7 +258,7 @@ def _extract_pricing(payload: Dict[str, Any]) -> Dict[str, Any]:
             return pricing
     return {}
 
-def _add_model_aliases(cache: Dict[str, Dict[str, Any]], model_id: str, entry: Dict[str, Any]) -> None:
+def _add_model_aliases(cache: dict[str, dict[str, Any]], model_id: str, entry: dict[str, Any]) -> None:
     """Add model to cache, plus bare-name alias if slash-separated."""
     cache[model_id] = entry
     if "/" in model_id:
@@ -309,7 +309,7 @@ def strip_provider_prefix(model: str) -> str:
     """Public wrapper for _strip_provider_prefix."""
     return _strip_provider_prefix(model)
 
-def infer_provider_from_url(base_url: str) -> Optional[str]:
+def infer_provider_from_url(base_url: str) -> str | None:
     """Infer provider name from a base URL."""
     normalized = _normalize_base_url(base_url)
     if not normalized:
@@ -397,7 +397,7 @@ def estimate_messages_tokens(messages: list) -> int:
 # OpenRouter元数据获取
 # ============================================================================
 
-def fetch_model_metadata(force_refresh: bool = False) -> Dict[str, Dict[str, Any]]:
+def fetch_model_metadata(force_refresh: bool = False) -> dict[str, dict[str, Any]]:
     """Fetch model metadata from OpenRouter (cached for 1 hour)."""
     global _model_metadata_cache, _model_metadata_cache_time
 
@@ -409,7 +409,7 @@ def fetch_model_metadata(force_refresh: bool = False) -> Dict[str, Dict[str, Any
         response.raise_for_status()
         data = response.json()
 
-        cache: Dict[str, Dict[str, Any]] = {}
+        cache: dict[str, dict[str, Any]] = {}
         for model in data.get("data", []):
             model_id = model.get("id", "")
             entry = {
@@ -440,7 +440,7 @@ def fetch_endpoint_model_metadata(
     base_url: str,
     api_key: str = "",
     force_refresh: bool = False,
-) -> Dict[str, Dict[str, Any]]:
+) -> dict[str, dict[str, Any]]:
     """Fetch model metadata from an OpenAI-compatible /models endpoint."""
     normalized = _normalize_base_url(base_url)
     if not normalized or _is_openrouter_base_url(normalized):
@@ -461,7 +461,7 @@ def fetch_endpoint_model_metadata(
         candidates.append(alternate)
 
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-    last_error: Optional[Exception] = None
+    last_error: Exception | None = None
 
     for candidate in candidates:
         url = candidate.rstrip("/") + "/models"
@@ -469,14 +469,14 @@ def fetch_endpoint_model_metadata(
             response = requests.get(url, headers=headers, timeout=10)
             response.raise_for_status()
             payload = response.json()
-            cache: Dict[str, Dict[str, Any]] = {}
+            cache: dict[str, dict[str, Any]] = {}
             for model in payload.get("data", []):
                 if not isinstance(model, dict):
                     continue
                 model_id = model.get("id")
                 if not model_id:
                     continue
-                entry: Dict[str, Any] = {"name": model.get("name", model_id)}
+                entry: dict[str, Any] = {"name": model.get("name", model_id)}
                 context_length = _extract_context_length(model)
                 if context_length is not None:
                     entry["context_length"] = context_length
@@ -530,7 +530,7 @@ def _get_context_cache_path() -> Path:
     from mimiraether_constants import get_mimiraether_home
     return get_mimiraether_home() / "context_length_cache.yaml"
 
-def _load_context_cache() -> Dict[str, int]:
+def _load_context_cache() -> dict[str, int]:
     """Load the model+provider -> context_length cache from disk."""
     path = _get_context_cache_path()
     if not path.exists():
@@ -559,7 +559,7 @@ def save_context_length(model: str, base_url: str, length: int) -> None:
     except Exception as e:
         logger.debug("Failed to save context length cache: %s", e)
 
-def get_cached_context_length(model: str, base_url: str) -> Optional[int]:
+def get_cached_context_length(model: str, base_url: str) -> int | None:
     """Look up a previously discovered context length for model+provider."""
     key = f"{model}@{base_url}"
     cache = _load_context_cache()
@@ -569,7 +569,7 @@ def get_cached_context_length(model: str, base_url: str) -> Optional[int]:
 # 本地服务器探测
 # ============================================================================
 
-def detect_local_server_type(base_url: str) -> Optional[str]:
+def detect_local_server_type(base_url: str) -> str | None:
     """Detect which local server is running at base_url."""
     import httpx
 
@@ -622,7 +622,7 @@ def detect_local_server_type(base_url: str) -> Optional[str]:
 
     return None
 
-def query_ollama_num_ctx(model: str, base_url: str) -> Optional[int]:
+def query_ollama_num_ctx(model: str, base_url: str) -> int | None:
     """Query Ollama server for model's num_ctx from GGUF metadata via /api/show."""
     import httpx
 
@@ -666,7 +666,7 @@ def query_ollama_num_ctx(model: str, base_url: str) -> Optional[int]:
         pass
     return None
 
-def _query_local_context_length(model: str, base_url: str) -> Optional[int]:
+def _query_local_context_length(model: str, base_url: str) -> int | None:
     """Query a local server for the model's context length."""
     import httpx
 
@@ -738,7 +738,7 @@ def _query_local_context_length(model: str, base_url: str) -> Optional[int]:
 
     return None
 
-def query_local_context_length(model: str, base_url: str) -> Optional[int]:
+def query_local_context_length(model: str, base_url: str) -> int | None:
     """Public wrapper for _query_local_context_length."""
     return _query_local_context_length(model, base_url)
 
@@ -746,7 +746,7 @@ def query_local_context_length(model: str, base_url: str) -> Optional[int]:
 # 远程API查询
 # ============================================================================
 
-def _query_anthropic_context_length(model: str, base_url: str, api_key: str) -> Optional[int]:
+def _query_anthropic_context_length(model: str, base_url: str, api_key: str) -> int | None:
     """Query Anthropic /v1/models for context length (API key only, not OAuth)."""
     if not api_key or api_key.startswith("sk-ant-oat"):
         return None
@@ -772,7 +772,7 @@ def _query_anthropic_context_length(model: str, base_url: str, api_key: str) -> 
         logger.debug("Anthropic /v1/models query failed: %s", e)
     return None
 
-def _resolve_nous_context_length(model: str) -> Optional[int]:
+def _resolve_nous_context_length(model: str) -> int | None:
     """Resolve Nous model context length via OpenRouter metadata with suffix matching."""
     metadata = fetch_model_metadata()
     if model in metadata:
@@ -797,7 +797,7 @@ def _resolve_nous_context_length(model: str) -> Optional[int]:
 
     return None
 
-def query_remote_context_length(model: str, base_url: str, api_key: str) -> Optional[int]:
+def query_remote_context_length(model: str, base_url: str, api_key: str) -> int | None:
     """Query remote API for model context length."""
     normalized = (base_url or "").strip().rstrip("/")
     if normalized.endswith("/v1"):
@@ -933,7 +933,7 @@ def get_model_context_length(
     # 9. Default fallback — 128K
     return DEFAULT_FALLBACK_CONTEXT
 
-def lookup_default_context_length(model: str) -> Optional[int]:
+def lookup_default_context_length(model: str) -> int | None:
     """从默认表查找上下文长度"""
     model_lower = model.lower()
     for key, length in DEFAULT_CONTEXT_LENGTHS.items():
@@ -955,16 +955,16 @@ def estimate_tokens_rough(text: str) -> int:
         return 0
     return (len(text) + 3) // 4
 
-def estimate_messages_tokens_rough(messages: List[Dict[str, Any]]) -> int:
+def estimate_messages_tokens_rough(messages: list[dict[str, Any]]) -> int:
     """Rough token estimate for a message list (pre-flight only)."""
     total_chars = sum(len(str(msg)) for msg in messages)
     return (total_chars + 3) // 4
 
 def estimate_request_tokens_rough(
-    messages: List[Dict[str, Any]],
+    messages: list[dict[str, Any]],
     *,
     system_prompt: str = "",
-    tools: Optional[List[Dict[str, Any]]] = None,
+    tools: list[dict[str, Any]] | None = None,
 ) -> int:
     """Rough token estimate for a full chat-completions request."""
     total_chars = 0
@@ -980,7 +980,7 @@ def estimate_request_tokens_rough(
 # 错误解析
 # ============================================================================
 
-def parse_context_limit_from_error(error_msg: str) -> Optional[int]:
+def parse_context_limit_from_error(error_msg: str) -> int | None:
     """Extract context limit from an API error message."""
     error_lower = error_msg.lower()
     patterns = [
@@ -998,7 +998,7 @@ def parse_context_limit_from_error(error_msg: str) -> Optional[int]:
                 return limit
     return None
 
-def parse_available_output_tokens_from_error(error_msg: str) -> Optional[int]:
+def parse_available_output_tokens_from_error(error_msg: str) -> int | None:
     """Detect an 'output cap too large' error and return available output tokens."""
     error_lower = error_msg.lower()
     is_output_cap_error = (
@@ -1020,7 +1020,7 @@ def parse_available_output_tokens_from_error(error_msg: str) -> Optional[int]:
                 return tokens
     return None
 
-def get_next_probe_tier(current_length: int) -> Optional[int]:
+def get_next_probe_tier(current_length: int) -> int | None:
     """Return the next lower probe tier, or None if already at minimum."""
     for tier in CONTEXT_PROBE_TIERS:
         if tier < current_length:
@@ -1123,7 +1123,7 @@ if __name__ == "__main__":
     test_vals = [100, "200", "1,000", None, True, 5, 20000000]
     for v in test_vals:
         result = _coerce_reasonable_int(v)
-        print(f"  {repr(v)} → {result}")
+        print(f"  {v!r} → {result}")
 
     print("\n" + "=" * 60)
     print("测试完成")

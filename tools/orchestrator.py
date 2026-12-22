@@ -26,7 +26,7 @@ class ToolResult:
     tool_name: str
     success: bool
     output: Any = None
-    error: Optional[str] = None
+    error: str | None = None
     duration: float = 0.0
 
 
@@ -34,8 +34,8 @@ class ToolResult:
 class ChainStep:
     """链式步骤"""
     tool_name: str
-    params: Dict[str, Any] = field(default_factory=dict)
-    condition: Optional[Callable[[ToolResult], bool]] = None  # 条件函数
+    params: dict[str, Any] = field(default_factory=dict)
+    condition: Callable[[ToolResult], bool] | None = None  # 条件函数
 
 
 class ToolChainOrchestrator:
@@ -51,9 +51,9 @@ class ToolChainOrchestrator:
     def __init__(self, tool_registry=None, max_concurrency: int = 5):
         self.tool_registry = tool_registry
         self.max_concurrency = max_concurrency
-        self._chains: Dict[str, List[ChainStep]] = {}
+        self._chains: dict[str, list[ChainStep]] = {}
     
-    def register_chain(self, name: str, steps: List[ChainStep]) -> None:
+    def register_chain(self, name: str, steps: list[ChainStep]) -> None:
         """注册工具链"""
         self._chains[name] = steps
         logger.info(f"Registered chain: {name} with {len(steps)} steps")
@@ -62,8 +62,8 @@ class ToolChainOrchestrator:
         self, 
         chain_name: str, 
         initial_input: Any = None,
-        context: Optional[Dict[str, Any]] = None
-    ) -> List[ToolResult]:
+        context: dict[str, Any] | None = None
+    ) -> list[ToolResult]:
         """执行工具链"""
         if chain_name not in self._chains:
             raise ValueError(f"Chain '{chain_name}' not found")
@@ -104,10 +104,10 @@ class ToolChainOrchestrator:
     
     async def execute_parallel(
         self,
-        tool_calls: List[Dict[str, Any]],
-        context: Optional[Dict[str, Any]] = None,
-        max_concurrency: Optional[int] = None
-    ) -> List[ToolResult]:
+        tool_calls: list[dict[str, Any]],
+        context: dict[str, Any] | None = None,
+        max_concurrency: int | None = None
+    ) -> list[ToolResult]:
         """并行执行多个工具"""
         context = context or {}
         
@@ -143,9 +143,9 @@ class ToolChainOrchestrator:
     async def execute_conditional(
         self,
         condition_fn: Callable[[Any], str],  # 返回下一个工具名
-        tools: Dict[str, Dict[str, Any]],
+        tools: dict[str, dict[str, Any]],
         initial_input: Any = None,
-        context: Optional[Dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
         max_iterations: int = 20
     ) -> ToolResult:
         """条件路由执行"""
@@ -186,8 +186,8 @@ class ToolChainOrchestrator:
     async def _execute_tool(
         self,
         tool_name: str,
-        params: Dict[str, Any],
-        context: Dict[str, Any],
+        params: dict[str, Any],
+        context: dict[str, Any],
         input_data: Any
     ) -> ToolResult:
         """执行单个工具"""
@@ -230,7 +230,7 @@ class ToolChainOrchestrator:
                 duration=time.time() - start
             )
             
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return ToolResult(
                 tool_name=tool_name,
                 success=False,
@@ -246,11 +246,11 @@ class ToolChainOrchestrator:
                 duration=time.time() - start
             )
     
-    def list_chains(self) -> List[str]:
+    def list_chains(self) -> list[str]:
         """列出所有注册的链"""
         return list(self._chains.keys())
     
-    def get_chain_info(self, name: str) -> Optional[Dict[str, Any]]:
+    def get_chain_info(self, name: str) -> dict[str, Any] | None:
         """获取链信息"""
         if name not in self._chains:
             return None
@@ -272,9 +272,9 @@ class Pipeline:
     
     def __init__(self, name: str):
         self.name = name
-        self.steps: List[ChainStep] = []
+        self.steps: list[ChainStep] = []
     
-    def step(self, tool_name: str, params: Dict[str, Any] = None):
+    def step(self, tool_name: str, params: dict[str, Any] = None):
         """添加步骤"""
         def decorator(func: Callable) -> Callable:
             self.steps.append(ChainStep(

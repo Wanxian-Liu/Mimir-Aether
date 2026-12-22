@@ -45,7 +45,7 @@ class DeliverySendError(RuntimeError):
     """
 
 
-def _adapter_result_failure(result: Any) -> Optional[str]:
+def _adapter_result_failure(result: Any) -> str | None:
     """Return error text when an adapter's *returned* result reports failure.
 
     Understands the shapes really used in this codebase:
@@ -82,13 +82,13 @@ class DeliveryTarget:
     - "telegram:123456" → specific Telegram chat
     """
     platform: Platform
-    chat_id: Optional[str] = None  # None means use home channel
-    thread_id: Optional[str] = None
+    chat_id: str | None = None  # None means use home channel
+    thread_id: str | None = None
     is_origin: bool = False
     is_explicit: bool = False  # True if chat_id was explicitly specified
     
     @classmethod
-    def parse(cls, target: str, origin: Optional[SessionSource] = None) -> "DeliveryTarget":
+    def parse(cls, target: str, origin: SessionSource | None = None) -> "DeliveryTarget":
         """
         Parse a delivery target string.
         
@@ -157,7 +157,7 @@ class DeliveryRouter:
     messages to the right platform adapters.
     """
     
-    def __init__(self, config: GatewayConfig, adapters: Dict[Platform, Any] = None):
+    def __init__(self, config: GatewayConfig, adapters: dict[Platform, Any] = None):
         """
         Initialize the delivery router.
         
@@ -184,7 +184,7 @@ class DeliveryRouter:
     # `~/.mimiraether/gates/verify_config_source.py` A7 判红（外部臂）。
     _HOME_CHANNEL_SOURCES = ("gateway_config", "env", "config_yaml")
 
-    def home_channel_sources(self, platform: Platform) -> Dict[str, str]:
+    def home_channel_sources(self, platform: Platform) -> dict[str, str]:
         """N10 (2026-09-18): every place a home channel chat id can come from.
 
         Split out of `home_channel_chat_id` so the resolver and the startup
@@ -192,7 +192,7 @@ class DeliveryRouter:
         parallel re-implementation can pass while the resolver does something
         else entirely. Only non-empty sources are returned.
         """
-        found: Dict[str, str] = {}
+        found: dict[str, str] = {}
 
         try:
             if self.config is not None:
@@ -233,7 +233,7 @@ class DeliveryRouter:
                 return found[name], name
         return None, None
 
-    def home_channel_chat_id(self, platform: Platform) -> Optional[str]:
+    def home_channel_chat_id(self, platform: Platform) -> str | None:
         """N8 (2026-09-18): resolve a platform's home channel chat id.
 
         `DeliveryTarget.chat_id` documents "None means use home channel" but
@@ -251,7 +251,7 @@ class DeliveryRouter:
         """
         return self.home_channel_resolution(platform)[0]
 
-    def check_home_channels(self, platforms=None) -> List[Dict[str, Any]]:
+    def check_home_channels(self, platforms=None) -> list[dict[str, Any]]:
         """N10 (2026-09-18): find home-channel sources that disagree.
 
         A bare `deliver: "feishu"` resolves to whichever source wins the
@@ -265,7 +265,7 @@ class DeliveryRouter:
         already fails loudly at delivery time (see `_deliver_to_platform`), and
         flagging it here would train everyone to ignore this log line.
         """
-        conflicts: List[Dict[str, Any]] = []
+        conflicts: list[dict[str, Any]] = []
         for platform in (list(Platform) if platforms is None else platforms):
             if platform == Platform.LOCAL:
                 continue
@@ -286,7 +286,7 @@ class DeliveryRouter:
             )
         return conflicts
 
-    def log_home_channel_status(self, platforms=None) -> List[Dict[str, Any]]:
+    def log_home_channel_status(self, platforms=None) -> list[dict[str, Any]]:
         """N10 (2026-09-18): report home-channel conflicts at startup.
 
         Returns the conflicts found (empty list when clean) and **never raises**
@@ -341,11 +341,11 @@ class DeliveryRouter:
     async def deliver(
         self,
         content: str,
-        targets: List[DeliveryTarget],
-        job_id: Optional[str] = None,
-        job_name: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
+        targets: list[DeliveryTarget],
+        job_id: str | None = None,
+        job_name: str | None = None,
+        metadata: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Deliver content to all specified targets.
         
@@ -394,10 +394,10 @@ class DeliveryRouter:
     def _deliver_local(
         self,
         content: str,
-        job_id: Optional[str],
-        job_name: Optional[str],
-        metadata: Optional[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        job_id: str | None,
+        job_name: str | None,
+        metadata: dict[str, Any] | None
+    ) -> dict[str, Any]:
         """Save content to local files."""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         
@@ -450,8 +450,8 @@ class DeliveryRouter:
         self,
         target: DeliveryTarget,
         content: str,
-        metadata: Optional[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        metadata: dict[str, Any] | None
+    ) -> dict[str, Any]:
         """Deliver content to a messaging platform."""
         adapter = self.adapters.get(target.platform)
         

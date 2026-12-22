@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 TARGET_KEY = "learned_from_sessions"
@@ -63,7 +63,7 @@ PRICE_OUT_PER_M = 2.0
 
 
 # ── 开关 ────────────────────────────────────────────────────────────────────
-def is_enabled(env: Optional[Dict[str, str]] = None) -> bool:
+def is_enabled(env: dict[str, str] | None = None) -> bool:
     """默认关。只有显式 `1/true/on/yes` 才算开（其余一律当关，不做模糊解析）。"""
     raw = (env if env is not None else os.environ).get(ENV_SWITCH, "0")
     return str(raw).strip().lower() in ("1", "true", "on", "yes")
@@ -81,8 +81,8 @@ def fetch_messages(
     cursor: int,
     limit: int = 4000,
     sources: Sequence[str] = INTERACTIVE_SOURCES,
-    session_ids: Optional[Iterable[str]] = None,
-) -> List[Dict]:
+    session_ids: Iterable[str] | None = None,
+) -> list[dict]:
     """按 `messages.id`（= rowid，单调）取游标之后的 interactive 会话消息。
 
     为什么用 id 而不是 timestamp：时钟回拨/同秒多行会漏取或重取；id 单调不重不漏。
@@ -94,7 +94,7 @@ def fetch_messages(
         " ON s.session_id = m.session_id"
         " WHERE m.id > ? AND s.source IN (%s)" % placeholders
     )
-    params: List = [int(cursor), *sources]
+    params: list = [int(cursor), *sources]
     if session_ids is not None:
         ids = [str(s) for s in session_ids]
         if not ids:
@@ -107,7 +107,7 @@ def fetch_messages(
     return [dict(r) for r in rows]
 
 
-def next_cursor(rows: Iterable[Dict], cursor: int) -> int:
+def next_cursor(rows: Iterable[dict], cursor: int) -> int:
     """单调：只前进，不因空批/旧批回退。"""
     top = max((int(r.get("rowid") or 0) for r in rows), default=int(cursor))
     return max(int(cursor), top)
@@ -118,9 +118,9 @@ def is_nudge(text: object) -> bool:
     return any(m in s for m in NUDGE_MARKERS)
 
 
-def filter_messages(rows: Iterable[Dict]) -> List[Dict]:
+def filter_messages(rows: Iterable[dict]) -> list[dict]:
     """剔 tool 消息（role='tool' 或 tool_name 非空）+ 剔 nudge 模板 + 剔空正文。"""
-    out: List[Dict] = []
+    out: list[dict] = []
     for r in rows:
         if str(r.get("role") or "") == "tool":
             continue
@@ -146,20 +146,20 @@ def sessions_in_day(conn: sqlite3.Connection, day: str) -> set:
     return {r["session_id"] for r in rows}
 
 
-def group_by_session(rows: Iterable[Dict]) -> Dict[str, List[Dict]]:
-    groups: Dict[str, List[Dict]] = {}
+def group_by_session(rows: Iterable[dict]) -> dict[str, list[dict]]:
+    groups: dict[str, list[dict]] = {}
     for r in rows:
         groups.setdefault(str(r.get("session_id") or ""), []).append(r)
     return groups
 
 
 # ── 五道门（纯函数）────────────────────────────────────────────────────────
-def _evidence_list(cand: Dict) -> List[Dict]:
+def _evidence_list(cand: dict) -> list[dict]:
     ev = cand.get("evidence")
     return ev if isinstance(ev, list) else []
 
 
-def _evidence_complete(ev: List[Dict]) -> bool:
+def _evidence_complete(ev: list[dict]) -> bool:
     """G3：`{session_file, message_rowid}` 双字段必填，缺一即丢（不可回读的证据不算证据）。"""
     if not ev:
         return False
@@ -173,12 +173,12 @@ def _evidence_complete(ev: List[Dict]) -> bool:
     return True
 
 
-def _distinct_sessions(ev: List[Dict]) -> int:
+def _distinct_sessions(ev: list[dict]) -> int:
     keys = {str(e.get("session_id") or e.get("session_file") or "") for e in ev}
     return len([k for k in keys if k])
 
 
-def _occurrences(ev: List[Dict]) -> int:
+def _occurrences(ev: list[dict]) -> int:
     """独立出现次数 = 去重后的 (session, rowid) 数——同一条消息列两遍不算两次。"""
     keys = {
         (str(e.get("session_id") or e.get("session_file") or ""), str(e.get("message_rowid")))
@@ -187,7 +187,7 @@ def _occurrences(ev: List[Dict]) -> int:
     return len(keys)
 
 
-def _existing_ids(existing: Iterable[Dict]) -> set:
+def _existing_ids(existing: Iterable[dict]) -> set:
     from agent.dream_memory import memory_id
 
     ids = set()
@@ -202,7 +202,7 @@ def _existing_ids(existing: Iterable[Dict]) -> set:
     return ids
 
 
-def _consumed_rowids(existing: Iterable[Dict]) -> set:
+def _consumed_rowids(existing: Iterable[dict]) -> set:
     """已消费证据位（message_rowid）集合——「同一证据不重复提炼」的幂等门。
 
     为什么要它（2026-12-04 D2 实证）：`memory_id` 是**文本哈希**；重跑同一批数据时
@@ -226,9 +226,9 @@ def _consumed_rowids(existing: Iterable[Dict]) -> set:
     return seen
 
 
-def _added_same_day(existing: Iterable[Dict], now: float) -> int:
+def _added_same_day(existing: Iterable[dict], now: float) -> int:
     """今夜（同一 UTC 日）已入账条数——G4 配额按「每夜」而非「每次运行」计。"""
-    day = datetime.fromtimestamp(float(now), tz=timezone.utc).date()
+    day = datetime.fromtimestamp(float(now), tz=UTC).date()
     count = 0
     for e in existing or []:
         if not isinstance(e, dict):
@@ -236,17 +236,17 @@ def _added_same_day(existing: Iterable[Dict], now: float) -> int:
         ts = _parse_iso(e.get("created_at"))
         if ts is None:
             continue
-        if datetime.fromtimestamp(ts, tz=timezone.utc).date() == day:
+        if datetime.fromtimestamp(ts, tz=UTC).date() == day:
             count += 1
     return count
 
 
 def gate_candidates(
-    candidates: Iterable[Dict],
-    existing: Iterable[Dict],
+    candidates: Iterable[dict],
+    existing: Iterable[dict],
     per_night: int = MAX_PER_NIGHT,
     already: int = 0,
-) -> Tuple[List[Dict], List[Dict]]:
+) -> tuple[list[dict], list[dict]]:
     """五道门 → (accepted, rejected)。rejected 每项带 `reason`，dry-run 逐条可打印。
 
     门序：G3 证据齐 → G1 复现 → G2 去重 → G4 配额；G5「只增不改」由 apply_accepted 保证。
@@ -255,8 +255,8 @@ def gate_candidates(
 
     seen = _existing_ids(existing)
     consumed = _consumed_rowids(existing)
-    accepted: List[Dict] = []
-    rejected: List[Dict] = []
+    accepted: list[dict] = []
+    rejected: list[dict] = []
     for cand in candidates or []:
         if not isinstance(cand, dict):
             rejected.append({"reason": "G3_evidence_missing", "candidate": cand})
@@ -300,17 +300,17 @@ def gate_candidates(
 
 # ── 写回（独立键 / 只增不改）────────────────────────────────────────────────
 def _iso(ts: float) -> str:
-    return datetime.fromtimestamp(float(ts), tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(float(ts), tz=UTC).isoformat()
 
 
-def _parse_iso(value: object) -> Optional[float]:
+def _parse_iso(value: object) -> float | None:
     try:
         return datetime.fromisoformat(str(value)).timestamp()
     except (TypeError, ValueError):
         return None
 
 
-def age_tier(entry: Dict, now: float) -> Tuple[str, float]:
+def age_tier(entry: dict, now: float) -> tuple[str, float]:
     """确定性老化：同一 (created_at, now) 恒得同一档（禁随机/禁墙钟抖动）。"""
     ts = _parse_iso(entry.get("created_at"))
     if ts is None:
@@ -323,7 +323,7 @@ def age_tier(entry: Dict, now: float) -> Tuple[str, float]:
     return ("stale", 0.3)
 
 
-def select_for_injection(rows: Iterable[Dict], now: float, limit: int = INJECT_LIMIT) -> List[Dict]:
+def select_for_injection(rows: Iterable[dict], now: float, limit: int = INJECT_LIMIT) -> list[dict]:
     """注入面选择：剔 stale（>28d），按 (importance × 老化权重) 降序，限 `limit` 条。
 
     注入读路径**禁写盘**（不更新 last_access）——写盘由夜间活跑单独负责。
@@ -344,11 +344,11 @@ def select_for_injection(rows: Iterable[Dict], now: float, limit: int = INJECT_L
     return [t[2] for t in scored[: int(limit)]]
 
 
-def ts_key(entry: Dict) -> float:
+def ts_key(entry: dict) -> float:
     return _parse_iso(entry.get("created_at")) or 0.0
 
 
-def apply_accepted(data: Dict, accepted: Iterable[Dict], now: float) -> int:
+def apply_accepted(data: dict, accepted: Iterable[dict], now: float) -> int:
     """把过门条目 append 进 `memory.learned_from_sessions`（只增不改）。
 
     - 独立键：不碰 kd/lp/bc 三数组（蒸馏每晚重写它们，混进去会被冲掉）。
@@ -381,7 +381,7 @@ def apply_accepted(data: Dict, accepted: Iterable[Dict], now: float) -> int:
 
 
 # ── 消费位状态 ──────────────────────────────────────────────────────────────
-def get_state(data: Dict) -> Dict:
+def get_state(data: dict) -> dict:
     memory = (data or {}).get("memory") if isinstance(data, dict) else None
     st = (memory or {}).get(STATE_KEY) if isinstance(memory, dict) else None
     if not isinstance(st, dict):
@@ -398,7 +398,7 @@ def get_state(data: Dict) -> Dict:
     }
 
 
-def set_state(data: Dict, cursor: int, last_run: Optional[str], sessions: int = 0) -> None:
+def set_state(data: dict, cursor: int, last_run: str | None, sessions: int = 0) -> None:
     """写状态三键；**已存在的月账键（month / month_spend）原样留住**。
 
     F1（2026-12-04 收尾整改）：修前此处整 dict 重建 ⇒ 每次 set_state 都顺手抹掉
@@ -419,7 +419,7 @@ def set_state(data: Dict, cursor: int, last_run: Optional[str], sessions: int = 
 
 
 
-def has_state(data: Dict) -> bool:
+def has_state(data: dict) -> bool:
     """`memory.session_reflect_state` 是否**真的存在**。
 
     与 `get_state()` 的分界（2026-12-04 D2 二次打回 · 判断件一）：
@@ -481,7 +481,7 @@ REDUCE_TMPL = """下面是同一夜多个会话各自提炼的判断层教训（
 """
 
 
-def build_map_prompt(session_id: str, session_file: str, rows: Sequence[Dict],
+def build_map_prompt(session_id: str, session_file: str, rows: Sequence[dict],
                      max_chars: int = 12000) -> str:
     lines = []
     used = 0
@@ -501,7 +501,7 @@ def build_map_prompt(session_id: str, session_file: str, rows: Sequence[Dict],
     )
 
 
-def build_reduce_prompt(candidates: Sequence[Dict]) -> str:
+def build_reduce_prompt(candidates: Sequence[dict]) -> str:
     import json as _json
 
     return REDUCE_TMPL.format(
@@ -509,7 +509,7 @@ def build_reduce_prompt(candidates: Sequence[Dict]) -> str:
     )
 
 
-def parse_lessons(content: str) -> List[Dict]:
+def parse_lessons(content: str) -> list[dict]:
     """剥 ``` 围栏 + 解析；解析失败返回 []（禁把坏 JSON 当 0 条教训静默吞掉——
     调用方据 `error` 字段告警，见 run()）。"""
     import json as _json
@@ -563,7 +563,7 @@ async def _post_chat(prompt: str, max_tokens: int, api_key: str, base_url: str):
             return await resp.json(), None
 
 
-def _resolve_creds() -> Tuple[str, str]:
+def _resolve_creds() -> tuple[str, str]:
     from agent.provider_registry import resolve_api_key_provider_credentials
 
     creds = resolve_api_key_provider_credentials("deepseek") or {}
@@ -572,7 +572,7 @@ def _resolve_creds() -> Tuple[str, str]:
     return key, base
 
 
-def call_llm(prompt: str, max_tokens: int = MAP_MAX_TOKENS) -> Tuple[str, Dict]:
+def call_llm(prompt: str, max_tokens: int = MAP_MAX_TOKENS) -> tuple[str, dict]:
     """同步封装（cron / 脚本用）。返回 (content, usage)；失败 content='' 且 usage.error 带原因。
 
     可观测性：错误不静默——`usage["error"]` 由 run() 汇总进报告的 `errors` 字段。
@@ -601,7 +601,7 @@ def call_llm(prompt: str, max_tokens: int = MAP_MAX_TOKENS) -> Tuple[str, Dict]:
     }
 
 
-def _llm_with_retry(prompt: str, max_tokens: int, llm) -> Tuple[str, Dict]:
+def _llm_with_retry(prompt: str, max_tokens: int, llm) -> tuple[str, dict]:
     """截断（finish_reason == 'length'）⇒ 预算翻倍重发**一次**。
 
     为什么必须重发：截断的 JSON 一定解析失败，若不重发，「输出预算不够」会被读成
@@ -623,12 +623,12 @@ def _llm_with_retry(prompt: str, max_tokens: int, llm) -> Tuple[str, Dict]:
     return content, usage
 
 
-def map_reduce_llm(groups: Dict[str, List[Dict]], llm=call_llm,
-                   session_file_fmt: str = "data/sessions/%s.jsonl") -> Tuple[List[Dict], Dict]:
+def map_reduce_llm(groups: dict[str, list[dict]], llm=call_llm,
+                   session_file_fmt: str = "data/sessions/%s.jsonl") -> tuple[list[dict], dict]:
     """map（逐会话）→ reduce（合并）。返回 (candidates, usage_stats)。"""
     stats = {"map_calls": 0, "reduce_calls": 0, "prompt_tokens": 0,
              "completion_tokens": 0, "errors": []}
-    partials: List[Dict] = []
+    partials: list[dict] = []
     for sid, rows in groups.items():
         prompt = build_map_prompt(sid, session_file_fmt % sid, rows)
         content, usage = _llm_with_retry(prompt, MAP_MAX_TOKENS, llm)
@@ -670,14 +670,14 @@ def _month_key(now: float) -> str:
     return datetime.fromtimestamp(float(now)).strftime("%Y-%m")
 
 
-def budget_allows(data: Dict, now: float, cost: float) -> bool:
+def budget_allows(data: dict, now: float, cost: float) -> bool:
     """月度预算闸：本月已花 + 本次估算 > 封顶 ⇒ False（调用方停写并回执）。"""
     st = ((data or {}).get("memory") or {}).get(STATE_KEY) or {}
     spent = float(st.get("month_spend") or 0.0) if st.get("month") == _month_key(now) else 0.0
     return spent + float(cost or 0.0) <= MONTH_BUDGET_CNY
 
 
-def record_spend(data: Dict, now: float, cost: float) -> None:
+def record_spend(data: dict, now: float, cost: float) -> None:
     memory = data.setdefault("memory", {})
     st = memory.get(STATE_KEY) if isinstance(memory.get(STATE_KEY), dict) else {}
     if st.get("month") != _month_key(now):
@@ -686,7 +686,7 @@ def record_spend(data: Dict, now: float, cost: float) -> None:
     memory[STATE_KEY] = st
 
 
-def notify_failure(report: Dict) -> Optional[str]:
+def notify_failure(report: dict) -> str | None:
     """失败出声：把本轮错误**追加**进 dream 的未解决告警件（同一份，不新造通道）。
 
     只 append、不覆盖（覆盖会抹掉 dream 自己的告警态证据）。返回写入路径或 None。
@@ -714,19 +714,19 @@ def notify_failure(report: Dict) -> Optional[str]:
 def run(
     db_path,
     persistent_path,
-    now: Optional[float] = None,
+    now: float | None = None,
     dry_run: bool = True,
     llm=None,
     limit: int = 4000,
     per_night: int = MAX_PER_NIGHT,
-    only_day: Optional[str] = None,
-) -> Dict:
+    only_day: str | None = None,
+) -> dict:
     """取数 → 剔噪 → 提炼 → 五道门 → （非 dry-run 且开关开）写回。"""
     import json
     import time
 
     now = float(now if now is not None else time.time())
-    report: Dict = {
+    report: dict = {
         "enabled": is_enabled(),
         "dry_run": bool(dry_run),
         "wrote": False,
@@ -744,7 +744,7 @@ def run(
         "cursor_before": 0,
         "cursor_after": 0,
     }
-    data: Dict = {}
+    data: dict = {}
     if os.path.isfile(str(persistent_path)):
         try:
             with open(persistent_path, "r", encoding="utf-8") as fh:
@@ -791,7 +791,7 @@ def run(
     report["cursor_after"] = next_cursor(raw, max(fetch_cursor, int(state["cursor"])))
 
     usage_stats = {"prompt_tokens": 0, "completion_tokens": 0, "errors": []}
-    candidates: List[Dict] = []
+    candidates: list[dict] = []
     if groups:
         candidates, usage_stats = map_reduce_llm(groups, llm=llm or call_llm)
     report["candidates"] = len(candidates)
@@ -844,7 +844,7 @@ def run(
     if not _target.exists():  # 首跑无文件：先落下空骨架（否则单写窗口拒绝在空库上开窗）
         _ps.save({"memory": {}}, path=_target)
 
-    def _mutate(live: Dict) -> None:
+    def _mutate(live: dict) -> None:
         report["added"] = apply_accepted(live, accepted, now=now)
         live_state = get_state(live)
         set_state(

@@ -39,11 +39,11 @@ class StrategyAction(Enum):
 class StrategyRule:
     """策略规则"""
     name: str
-    condition: Callable[[ClassifiedError, "StrategyContext"], bool]
-    actions: List[StrategyAction]
+    condition: Callable[[ClassifiedError, StrategyContext], bool]
+    actions: list[StrategyAction]
     priority: int = 0
     cooldown: float = 0.0
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -52,16 +52,16 @@ class StrategyContext:
     error: ClassifiedError
     attempt: int = 0
     total_retries: int = 3
-    available_credentials: List[str] = field(default_factory=list)
-    available_providers: List[str] = field(default_factory=list)
-    available_models: List[str] = field(default_factory=list)
+    available_credentials: list[str] = field(default_factory=list)
+    available_providers: list[str] = field(default_factory=list)
+    available_models: list[str] = field(default_factory=list)
     current_provider: str = ""
     current_model: str = ""
     current_credential: str = ""
     context_size: int = 0
     max_context_size: int = 200000
     last_action_time: float = 0.0
-    action_history: List[Tuple[float, StrategyAction]] = field(default_factory=list)
+    action_history: list[tuple[float, StrategyAction]] = field(default_factory=list)
     
     @property
     def retry_exhausted(self) -> bool:
@@ -81,17 +81,17 @@ class StrategyContext:
 @dataclass
 class StrategyResult:
     """策略匹配结果"""
-    matched_rules: List[str] = field(default_factory=list)
-    actions: List[StrategyAction] = field(default_factory=list)
-    suggested_provider: Optional[str] = None
-    suggested_model: Optional[str] = None
-    suggested_credential: Optional[str] = None
+    matched_rules: list[str] = field(default_factory=list)
+    actions: list[StrategyAction] = field(default_factory=list)
+    suggested_provider: str | None = None
+    suggested_model: str | None = None
+    suggested_credential: str | None = None
     backoff_seconds: float = 0.0
     should_compress: bool = False
     should_abort: bool = False
     confidence: float = 1.0
     
-    def add_action(self, action: StrategyAction) -> "StrategyResult":
+    def add_action(self, action: StrategyAction) -> StrategyResult:
         if action not in self.actions:
             self.actions.append(action)
         return self
@@ -167,9 +167,9 @@ GENERIC_RULES = [
 class StrategyMatcher:
     """策略匹配器"""
     
-    def __init__(self, custom_rules: Optional[List[StrategyRule]] = None, enable_provider_rules: bool = True):
-        self._rules: List[StrategyRule] = []
-        self._cooldown_tracker: Dict[str, float] = {}
+    def __init__(self, custom_rules: list[StrategyRule] | None = None, enable_provider_rules: bool = True):
+        self._rules: list[StrategyRule] = []
+        self._cooldown_tracker: dict[str, float] = {}
         
         for rule in GENERIC_RULES:
             self.add_rule(rule)
@@ -258,11 +258,11 @@ class StrategyMatcher:
     def clear_cooldowns(self) -> None:
         self._cooldown_tracker.clear()
     
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         return {"total_rules": len(self._rules), "active_cooldowns": len(self._cooldown_tracker)}
 
 
-_default_matcher: Optional[StrategyMatcher] = None
+_default_matcher: StrategyMatcher | None = None
 
 def get_matcher() -> StrategyMatcher:
     """获取默认策略匹配器（单例）"""
@@ -275,7 +275,7 @@ def reset_matcher() -> None:
     global _default_matcher
     _default_matcher = None
 
-def classify_and_match(error: Exception, *, provider: str = "", model: str = "", approx_tokens: int = 0, context_length: int = 200000, num_messages: int = 0, attempt: int = 0, total_retries: int = 3, available_credentials: Optional[List[str]] = None, available_providers: Optional[List[str]] = None, available_models: Optional[List[str]] = None, current_provider: str = "", current_model: str = "", current_credential: str = "", context_size: int = 0) -> Tuple[ClassifiedError, StrategyResult]:
+def classify_and_match(error: Exception, *, provider: str = "", model: str = "", approx_tokens: int = 0, context_length: int = 200000, num_messages: int = 0, attempt: int = 0, total_retries: int = 3, available_credentials: list[str] | None = None, available_providers: list[str] | None = None, available_models: list[str] | None = None, current_provider: str = "", current_model: str = "", current_credential: str = "", context_size: int = 0) -> tuple[ClassifiedError, StrategyResult]:
     """一步完成错误分类和策略匹配"""
     from .error_classifier import classify_api_error
     

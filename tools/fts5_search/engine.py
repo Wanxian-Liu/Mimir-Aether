@@ -94,7 +94,7 @@ def prepare_fts5_match_query(query: str) -> str:
 class SearchOptions:
     """搜索选项"""
     query: str
-    session_ids: Optional[List[str]] = None
+    session_ids: list[str] | None = None
     limit: int = DEFAULT_LIMIT
     offset: int = 0
     sort_by: str = "relevance"  # relevance | created | session
@@ -119,7 +119,7 @@ class SearchResult:
     session_id: str
     session_title: str = ""
     score: float = 0.0
-    matches: List[MatchSegment] = field(default_factory=list)
+    matches: list[MatchSegment] = field(default_factory=list)
     created_at: float = 0.0
     message_count: int = 0
     source: str = "cli"
@@ -128,7 +128,7 @@ class SearchResult:
 class SearchResponse:
     """搜索响应"""
     query: str
-    results: List[SearchResult]
+    results: list[SearchResult]
     total_matches: int
     took_ms: float
     cached: bool = False
@@ -150,12 +150,12 @@ class BM25Scorer:
         self.k1 = k1
         self.b = b
         self._avgdl = 0.0
-        self._doc_lengths: Dict[int, int] = {}
-        self._doc_freqs: Dict[str, int] = {}
-        self._doc_term_counts: Dict[int, Dict[str, int]] = {}
+        self._doc_lengths: dict[int, int] = {}
+        self._doc_freqs: dict[str, int] = {}
+        self._doc_term_counts: dict[int, dict[str, int]] = {}
         self._N = 0  # 文档总数
     
-    def index(self, doc_id: int, terms: List[str], doc_length: int) -> None:
+    def index(self, doc_id: int, terms: list[str], doc_length: int) -> None:
         """索引文档
         
         Args:
@@ -168,7 +168,7 @@ class BM25Scorer:
         self._avgdl = (self._avgdl * (self._N - 1) + doc_length) / self._N
         
         # 统计词频和文档频率
-        term_counts: Dict[str, int] = {}
+        term_counts: dict[str, int] = {}
         for term in terms:
             term_counts[term] = term_counts.get(term, 0) + 1
         
@@ -179,7 +179,7 @@ class BM25Scorer:
         for term in term_counts:
             self._doc_freqs[term] = self._doc_freqs.get(term, 0) + 1
     
-    def score(self, doc_id: int, query_terms: List[str]) -> float:
+    def score(self, doc_id: int, query_terms: list[str]) -> float:
         """计算文档的BM25评分
         
         Args:
@@ -245,7 +245,7 @@ class FTS5SearchEngine:
     
     def __init__(
         self,
-        db_path: Optional[str] = None,
+        db_path: str | None = None,
         wal_mode: bool = True,
         cache_ttl: int = CACHE_TTL_SECONDS,
     ):
@@ -264,7 +264,7 @@ class FTS5SearchEngine:
         self.db_path = db_path
         self.cache_ttl = cache_ttl
         self._bm25 = BM25Scorer()
-        self._conn: Optional[sqlite3.Connection] = None
+        self._conn: sqlite3.Connection | None = None
         self._init_database(wal_mode)
     
     def _init_database(self, wal_mode: bool) -> None:
@@ -488,7 +488,7 @@ class FTS5SearchEngine:
         else:
             self._record_index_status(UNIQUE_INDEX_STATUS_KEY, "ok")
 
-    def _duplicate_counts(self) -> Tuple[int, int]:
+    def _duplicate_counts(self) -> tuple[int, int]:
         """(重复组数, 超额行数)，口径 = GROUP BY session_id, content_hash 且 n>1。"""
         row = self._conn.execute(
             """SELECT COUNT(*), COALESCE(SUM(n - 1), 0) FROM (
@@ -553,9 +553,9 @@ class FTS5SearchEngine:
         session_id: str,
         role: str,
         content: str,
-        metadata: Optional[Dict] = None,
-        content_hash: Optional[str] = None,
-        created_at: Optional[float] = None,
+        metadata: dict | None = None,
+        content_hash: str | None = None,
+        created_at: float | None = None,
     ) -> int:
         """索引单条消息
         
@@ -629,7 +629,7 @@ class FTS5SearchEngine:
         
         return msg_id
     
-    def index_batch(self, messages: List[Dict[str, Any]]) -> int:
+    def index_batch(self, messages: list[dict[str, Any]]) -> int:
         """批量索引消息
         
         Args:
@@ -644,7 +644,7 @@ class FTS5SearchEngine:
         indexed = 0
         now = datetime.now().timestamp()
         # RS20：每个 session **实际插入**的行数（被唯一约束挡下的不计）
-        inserted_per_session: Dict[str, int] = {}
+        inserted_per_session: dict[str, int] = {}
         
         # 收集所有会话ID
         session_ids = set(m.get("session_id") for m in messages if m.get("session_id"))
@@ -791,7 +791,7 @@ class FTS5SearchEngine:
         self,
         query: str,
         options: SearchOptions,
-    ) -> List[SearchResult]:
+    ) -> list[SearchResult]:
         """执行FTS5搜索。
 
         W2：查询含 CJK ⇒ 走 trigram 影子表（中文子串可索引）；
@@ -802,7 +802,7 @@ class FTS5SearchEngine:
         table = "messages_fts"
         if contains_cjk(options.query) and self._trigram_available():
             table = TRIGRAM_TABLE_NAME
-        results: Dict[str, SearchResult] = {}
+        results: dict[str, SearchResult] = {}
 
         # W2：老 schema 的列名不同（timestamp / started_at）
         legacy = self._is_legacy_schema()
@@ -826,7 +826,7 @@ class FTS5SearchEngine:
             JOIN sessions s ON m.session_id = s.session_id
             WHERE {table} MATCH ?
         """
-        params: List[Any] = [query]
+        params: list[Any] = [query]
         
         if options.session_ids:
             placeholders = ','.join('?' * len(options.session_ids))
@@ -868,9 +868,9 @@ class FTS5SearchEngine:
         
         return list(results.values())
     
-    def _fallback_search(self, options: SearchOptions) -> List[SearchResult]:
+    def _fallback_search(self, options: SearchOptions) -> list[SearchResult]:
         """降级搜索（当FTS5不可用时）"""
-        results: Dict[str, SearchResult] = {}
+        results: dict[str, SearchResult] = {}
         
         sql = """
             SELECT 
@@ -886,7 +886,7 @@ class FTS5SearchEngine:
             JOIN sessions s ON m.session_id = s.session_id
             WHERE m.content LIKE ?
         """
-        params: List[Any] = [f"%{options.query}%"]
+        params: list[Any] = [f"%{options.query}%"]
         
         if options.session_ids:
             placeholders = ','.join('?' * len(options.session_ids))
@@ -922,9 +922,9 @@ class FTS5SearchEngine:
     
     def _score_results(
         self,
-        results: List[SearchResult],
+        results: list[SearchResult],
         query: str,
-    ) -> List[SearchResult]:
+    ) -> list[SearchResult]:
         """对结果进行评分"""
         # BM25评分已在查询时计算
         # 这里可以添加额外的评分逻辑
@@ -932,9 +932,9 @@ class FTS5SearchEngine:
     
     def _sort_results(
         self,
-        results: List[SearchResult],
+        results: list[SearchResult],
         sort_by: str,
-    ) -> List[SearchResult]:
+    ) -> list[SearchResult]:
         """排序结果"""
         if sort_by == "relevance":
             return sorted(results, key=lambda r: r.score, reverse=True)
@@ -946,9 +946,9 @@ class FTS5SearchEngine:
     
     def _highlight_results(
         self,
-        results: List[SearchResult],
+        results: list[SearchResult],
         query: str,
-    ) -> List[SearchResult]:
+    ) -> list[SearchResult]:
         """高亮匹配片段"""
         # 提取查询词
         terms = query.lower().split()
@@ -981,7 +981,7 @@ class FTS5SearchEngine:
         
         return results
     
-    def _get_cached(self, options: SearchOptions) -> Optional[SearchResponse]:
+    def _get_cached(self, options: SearchOptions) -> SearchResponse | None:
         """获取缓存的搜索结果"""
         query_hash = self._compute_query_hash(options)
         
@@ -1121,7 +1121,7 @@ class FTS5SearchEngine:
         """优化FTS5索引"""
         self._conn.execute("INSERT INTO messages_fts(messages_fts) VALUES('optimize')")
     
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取索引统计"""
         stats = {}
         
@@ -1169,14 +1169,14 @@ class FTS5SearchEngine:
 # 便捷函数
 # ============================================================================
 
-def create_engine(db_path: Optional[str] = None) -> FTS5SearchEngine:
+def create_engine(db_path: str | None = None) -> FTS5SearchEngine:
     """创建FTS5搜索引擎实例"""
     return FTS5SearchEngine(db_path=db_path)
 
 
 def quick_search(
     query: str,
-    db_path: Optional[str] = None,
+    db_path: str | None = None,
     limit: int = DEFAULT_LIMIT,
 ) -> SearchResponse:
     """快速搜索（便捷函数）"""

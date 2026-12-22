@@ -54,8 +54,8 @@ class MetricPoint:
     timestamp: float
     metric_name: str
     value: float
-    tags: Dict[str, str] = field(default_factory=dict)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    tags: dict[str, str] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -69,7 +69,7 @@ class Anomaly:
     current_value: float
     threshold: float
     recommendation: str = ""
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -77,8 +77,8 @@ class HealthReport:
     """健康报告"""
     status: HealthStatus
     timestamp: float
-    checks: Dict[str, Any] = field(default_factory=dict)
-    anomalies: List[Anomaly] = field(default_factory=list)
+    checks: dict[str, Any] = field(default_factory=dict)
+    anomalies: list[Anomaly] = field(default_factory=list)
     summary: str = ""
 
 
@@ -93,17 +93,17 @@ class MetricsCollector:
 
     def __init__(self, ttl_seconds: int = DEFAULT_TTL_SECONDS):
         self._ttl = ttl_seconds
-        self._metrics: Dict[str, Deque[MetricPoint]] = {}
-        self._counters: Dict[str, float] = {}
-        self._gauges: Dict[str, float] = {}
+        self._metrics: dict[str, deque[MetricPoint]] = {}
+        self._counters: dict[str, float] = {}
+        self._gauges: dict[str, float] = {}
         self._lock = threading.RLock()
 
     def record(
         self,
         metric_name: str,
         value: float,
-        tags: Optional[Dict[str, str]] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        tags: dict[str, str] | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """记录一个指标点"""
         with self._lock:
@@ -129,7 +129,7 @@ class MetricsCollector:
         with self._lock:
             self._gauges[metric_name] = value
 
-    def get_recent(self, metric_name: str, seconds: int = 300) -> List[MetricPoint]:
+    def get_recent(self, metric_name: str, seconds: int = 300) -> list[MetricPoint]:
         """获取最近N秒的指标数据"""
         with self._lock:
             cutoff = time.time() - seconds
@@ -180,7 +180,7 @@ class MetricsCollector:
         while queue and queue[0].timestamp < cutoff:
             queue.popleft()
 
-    def get_all_metrics(self) -> Dict[str, Any]:
+    def get_all_metrics(self) -> dict[str, Any]:
         """获取所有指标的摘要"""
         with self._lock:
             return {
@@ -217,21 +217,21 @@ class AnomalyThreshold:
 class AnomalyDetector:
     """基于配置的阈值检测异常行为"""
 
-    DEFAULT_THRESHOLDS: List[AnomalyThreshold] = []
+    DEFAULT_THRESHOLDS: list[AnomalyThreshold] = []
 
     def __init__(
         self,
-        thresholds: Optional[List[AnomalyThreshold]] = None,
-        custom_rules: Optional[List[Callable]] = None,
+        thresholds: list[AnomalyThreshold] | None = None,
+        custom_rules: list[Callable] | None = None,
     ):
         self._thresholds = thresholds or self.DEFAULT_THRESHOLDS.copy()
         self._custom_rules = custom_rules or []
-        self._cooldowns: Dict[str, float] = {}
+        self._cooldowns: dict[str, float] = {}
         self._lock = threading.RLock()
 
-    def detect(self, metrics: MetricsCollector) -> List[Anomaly]:
+    def detect(self, metrics: MetricsCollector) -> list[Anomaly]:
         """检测异常"""
-        anomalies: List[Anomaly] = []
+        anomalies: list[Anomaly] = []
         now = time.time()
 
         with self._lock:
@@ -292,7 +292,7 @@ class AnomalyDetector:
 class HealthCheck:
     """健康检查项"""
     name: str
-    check_fn: Callable[[None], Tuple[bool, str]]
+    check_fn: Callable[[None], tuple[bool, str]]
     required: bool = True
 
 
@@ -300,19 +300,19 @@ class HealthChecker:
     """执行定期健康检查"""
 
     def __init__(self):
-        self._checks: List[HealthCheck] = []
-        self._last_results: Dict[str, Tuple[bool, str]] = {}
+        self._checks: list[HealthCheck] = []
+        self._last_results: dict[str, tuple[bool, str]] = {}
         self._lock = threading.RLock()
 
-    def register(self, name: str, check_fn: Callable[[None], Tuple[bool, str]], required: bool = True) -> None:
+    def register(self, name: str, check_fn: Callable[[None], tuple[bool, str]], required: bool = True) -> None:
         """注册健康检查项"""
         with self._lock:
             self._checks.append(HealthCheck(name=name, check_fn=check_fn, required=required))
 
     def check_all(self) -> HealthReport:
         """执行所有健康检查"""
-        checks_results: Dict[str, Any] = {}
-        anomalies: List[Anomaly] = []
+        checks_results: dict[str, Any] = {}
+        anomalies: list[Anomaly] = []
         now = time.time()
 
         with self._lock:
@@ -338,7 +338,7 @@ class HealthChecker:
                 except Exception as e:
                     checks_results[check.name] = {
                         "healthy": False,
-                        "message": f"Check error: {str(e)}",
+                        "message": f"Check error: {e!s}",
                         "required": check.required,
                     }
                     self._last_results[check.name] = (False, str(e))
@@ -353,7 +353,7 @@ class HealthChecker:
         )
 
     @staticmethod
-    def _compute_status(results: Dict[str, Any]) -> HealthStatus:
+    def _compute_status(results: dict[str, Any]) -> HealthStatus:
         if not results:
             return HealthStatus.UNKNOWN
         required_unhealthy = 0
@@ -378,7 +378,7 @@ class MonitorCollector:
         self.detector = AnomalyDetector()
         self.health = HealthChecker()
 
-    def observe(self) -> Dict[str, Any]:
+    def observe(self) -> dict[str, Any]:
         """采集当前快照"""
         return {
             "name": self.name,
@@ -387,7 +387,7 @@ class MonitorCollector:
             "status": self.status,
         }
 
-    def detect_anomalies(self, snapshot: Optional[Dict[str, Any]] = None) -> List[Anomaly]:
+    def detect_anomalies(self, snapshot: dict[str, Any] | None = None) -> list[Anomaly]:
         """检测异常"""
         return self.detector.detect(self.metrics)
 
@@ -414,7 +414,7 @@ class MonitorCollector:
 # 全局单例
 # ============================================================================
 
-_global_collector: Optional[MonitorCollector] = None
+_global_collector: MonitorCollector | None = None
 _lock = threading.RLock()
 
 

@@ -167,7 +167,7 @@ def build_analysis_artifact_guidance() -> str:
 # R2 observation point (2026-09-12 · Hermes 审计裁决)：提示里**实际解析到**的
 # threshold / min_sample。按 (threshold, min_sample) 去重，避免每轮刷 gateway.log，
 # 同时一行解释 §十 记录的「盘上 tuned 与实例内不一致（0.31 vs 0.30）」。
-_TQ_LAST_RESOLVED: Optional[tuple] = None
+_TQ_LAST_RESOLVED: tuple | None = None
 
 
 def _log_tool_quality_resolution(
@@ -572,7 +572,7 @@ def strip_yaml_frontmatter(content: str) -> str:
     return content
 
 
-def _find_git_root(start: Path) -> Optional[Path]:
+def _find_git_root(start: Path) -> Path | None:
     """查找包含.git目录的父目录"""
     current = start.resolve()
     for parent in [current, *current.parents]:
@@ -623,7 +623,7 @@ def load_context_file(
 
 
 def build_context_files_prompt(
-    cwd: Optional[str] = None,
+    cwd: str | None = None,
     skip_soul: bool = False,
 ) -> str:
     """
@@ -818,7 +818,7 @@ def _iter_skill_files(skills_dir: Path) -> list:
     
     return skill_files
 
-def _extra_skills_dirs_from_env() -> List[Path]:
+def _extra_skills_dirs_from_env() -> list[Path]:
     """Optional colon-separated extra roots (see docs/MIMIR_RUNTIME_CONTRACT.md)."""
     raw = os.environ.get("EXTRA_SKILLS_DIRS", "").strip()
     if not raw:
@@ -827,7 +827,7 @@ def _extra_skills_dirs_from_env() -> List[Path]:
     return [Path(p.strip()).expanduser() for p in raw.split(sep) if p.strip()]
 
 
-def _resolve_default_skills_dirs() -> List[Path]:
+def _resolve_default_skills_dirs() -> list[Path]:
     """Skills roots for prompt injection: MimirAether-specific only.
 
     历史：之前扫描 ~/.openclaw/skills/ (156 skills) + mimiraether (28 skills)
@@ -838,7 +838,7 @@ def _resolve_default_skills_dirs() -> List[Path]:
     """
     from mimir_constants import get_mimir_home
 
-    dirs: List[Path] = [
+    dirs: list[Path] = [
         get_mimir_home() / "skills" / "mimiraether",
     ]
     dirs.extend(_extra_skills_dirs_from_env())
@@ -846,9 +846,9 @@ def _resolve_default_skills_dirs() -> List[Path]:
 
 
 def build_skills_system_prompt(
-    available_tools: Optional[Set[str]] = None,
-    available_toolsets: Optional[Set[str]] = None,
-    skills_dirs: Optional[List[str]] = None,
+    available_tools: set[str] | None = None,
+    available_toolsets: set[str] | None = None,
+    skills_dirs: list[str] | None = None,
 ) -> str:
     """
     构建技能索引system prompt（多目录扫描）
@@ -1039,7 +1039,7 @@ def _build_skills_manifest(skills_dirs: list) -> dict:
             manifest[key] = int(stat.st_mtime)
     return manifest
 
-def _load_skills_snapshot(skills_dirs: list) -> Optional[dict]:
+def _load_skills_snapshot(skills_dirs: list) -> dict | None:
     """加载skill快照（如果存在且有效）"""
     snapshot_path = _get_skills_snapshot_path()
     if not snapshot_path.exists():
@@ -1523,13 +1523,13 @@ def memory_injection_stats() -> dict:
 
 def build_system_prompt(
     model: str,
-    cwd: Optional[str] = None,
-    available_tools: Optional[Set[str]] = None,
-    available_toolsets: Optional[Set[str]] = None,
-    platform: Optional[str] = None,
+    cwd: str | None = None,
+    available_tools: set[str] | None = None,
+    available_toolsets: set[str] | None = None,
+    platform: str | None = None,
     include_skills: bool = True,
     include_context: bool = True,
-    skills_dirs: Optional[List[str]] = None,
+    skills_dirs: list[str] | None = None,
 ) -> str:
     """
     [DEPRECATED] 构建完整的system prompt（扁平字符串）。
@@ -1637,13 +1637,13 @@ def build_system_prompt(
 
 def build_system_prompt_parts(
     model: str,
-    cwd: Optional[str] = None,
-    available_tools: Optional[Set[str]] = None,
-    available_toolsets: Optional[Set[str]] = None,
-    platform: Optional[str] = None,
+    cwd: str | None = None,
+    available_tools: set[str] | None = None,
+    available_toolsets: set[str] | None = None,
+    platform: str | None = None,
     include_skills: bool = True,
     include_context: bool = True,
-    skills_dirs: Optional[List[str]] = None,
+    skills_dirs: list[str] | None = None,
 ) -> dict:
     """将系统提示拆分为三级以适应跨会话前缀缓存。
     
@@ -1785,7 +1785,7 @@ def _scan_context_content(content: str, filename: str) -> str:
     return content
 
 
-def _find_hermes_md(cwd: Path) -> Optional[Path]:
+def _find_hermes_md(cwd: Path) -> Path | None:
     """查找最近的.hermes.md或HERMES.md文件（Hermès兼容）"""
     stop_at = _find_git_root(cwd)
     current = cwd.resolve()
@@ -1822,7 +1822,7 @@ def _truncate_content(content: str, filename: str, max_chars: int = CONTEXT_FILE
     return head + marker + tail
 
 
-def load_soul_md() -> Optional[str]:
+def load_soul_md() -> str | None:
     """从MIMIRAETHER_HOME加载SOUL.md内容（Hermès兼容）"""
     try:
         # T110: 单一真源——走仓库根 mimir_constants；agent.mimir_constants 是遗留解析器
@@ -2001,8 +2001,8 @@ def _parse_skill_file(skill_file: Path) -> tuple[bool, dict, str]:
 
 def _skill_should_show(
     conditions: dict,
-    available_tools: "Optional[set[str]]" = None,
-    available_toolsets: "Optional[set[str]]" = None,
+    available_tools: "set[str] | None" = None,
+    available_toolsets: "set[str] | None" = None,
 ) -> bool:
     """如果skill的条件激活规则排除了它，返回False（Hermès兼容）"""
     if available_tools is None and available_toolsets is None:
@@ -2028,7 +2028,7 @@ def _skill_should_show(
     return True
 
 
-def build_nous_subscription_prompt(valid_tool_names: "Optional[set[str]]" = None) -> str:
+def build_nous_subscription_prompt(valid_tool_names: "set[str] | None" = None) -> str:
     """为system prompt构建紧凑的Nous订阅能力块（Hermès兼容）"""
     # MimirAether暂时不支持Nous订阅，保留接口但返回空
     return ""
@@ -2130,7 +2130,7 @@ This is the body content.
     from mimir_constants import get_skills_dir
 
     print(f"  Skills dir exists: {get_skills_dir()}")
-    print(f"  Cache cleared and rebuilt: OK")
+    print("  Cache cleared and rebuilt: OK")
     
     print("\n" + "=" * 60)
     print("测试完成")

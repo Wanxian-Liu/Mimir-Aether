@@ -14,7 +14,7 @@ MimirAether Usage Pricing - 用量与计费
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from decimal import Decimal
 from typing import Any, Dict, Literal, Optional, Tuple
 
@@ -50,7 +50,7 @@ class CanonicalUsage:
     cache_write_tokens: int = 0
     reasoning_tokens: int = 0
     request_count: int = 1
-    raw_usage: Optional[dict] = None
+    raw_usage: dict | None = None
 
     @property
     def prompt_tokens(self) -> int:
@@ -71,36 +71,36 @@ class BillingRoute:
 
 @dataclass(frozen=True)
 class PricingEntry:
-    input_cost_per_million: Optional[Decimal] = None
-    output_cost_per_million: Optional[Decimal] = None
-    cache_read_cost_per_million: Optional[Decimal] = None
-    cache_write_cost_per_million: Optional[Decimal] = None
-    request_cost: Optional[Decimal] = None
+    input_cost_per_million: Decimal | None = None
+    output_cost_per_million: Decimal | None = None
+    cache_read_cost_per_million: Decimal | None = None
+    cache_write_cost_per_million: Decimal | None = None
+    request_cost: Decimal | None = None
     source: CostSource = "none"
-    source_url: Optional[str] = None
-    pricing_version: Optional[str] = None
-    fetched_at: Optional[datetime] = None
+    source_url: str | None = None
+    pricing_version: str | None = None
+    fetched_at: datetime | None = None
 
 
 @dataclass(frozen=True)
 class CostResult:
-    amount_usd: Optional[Decimal]
+    amount_usd: Decimal | None
     status: CostStatus
     source: CostSource
     label: str
-    fetched_at: Optional[datetime] = None
-    pricing_version: Optional[str] = None
-    notes: Tuple[str, ...] = ()
+    fetched_at: datetime | None = None
+    pricing_version: str | None = None
+    notes: tuple[str, ...] = ()
 
 
-_UTC_NOW = lambda: datetime.now(timezone.utc)
+_UTC_NOW = lambda: datetime.now(UTC)
 
 
 # ============================================================================
 # 官方定价快照
 # ============================================================================
 
-_OFFICIAL_DOCS_PRICING: Dict[Tuple[str, str], PricingEntry] = {
+_OFFICIAL_DOCS_PRICING: dict[tuple[str, str], PricingEntry] = {
     # Anthropic
     ("anthropic", "claude-opus-4-20250514"): PricingEntry(
         input_cost_per_million=Decimal("15.00"),
@@ -193,7 +193,7 @@ _OFFICIAL_DOCS_PRICING: Dict[Tuple[str, str], PricingEntry] = {
 # 工具函数
 # ============================================================================
 
-def _to_decimal(value: Any) -> Optional[Decimal]:
+def _to_decimal(value: Any) -> Decimal | None:
     if value is None:
         return None
     try:
@@ -224,8 +224,8 @@ def _get_val(obj: Any, key: str, default: Any = None) -> Any:
 
 def resolve_billing_route(
     model_name: str,
-    provider: Optional[str] = None,
-    base_url: Optional[str] = None,
+    provider: str | None = None,
+    base_url: str | None = None,
 ) -> BillingRoute:
     provider_name = (provider or "").strip().lower()
     base = (base_url or "").strip().lower()
@@ -255,7 +255,7 @@ def resolve_billing_route(
     return BillingRoute(provider=provider_name or "unknown", model=model.split("/")[-1] if model else "", base_url=base_url or "", billing_mode="unknown")
 
 
-def _lookup_official_docs_pricing(route: BillingRoute) -> Optional[PricingEntry]:
+def _lookup_official_docs_pricing(route: BillingRoute) -> PricingEntry | None:
     return _OFFICIAL_DOCS_PRICING.get((route.provider, route.model.lower()))
 
 
@@ -265,10 +265,10 @@ def _lookup_official_docs_pricing(route: BillingRoute) -> Optional[PricingEntry]
 
 def get_pricing_entry(
     model_name: str,
-    provider: Optional[str] = None,
-    base_url: Optional[str] = None,
-    api_key: Optional[str] = None,
-) -> Optional[PricingEntry]:
+    provider: str | None = None,
+    base_url: str | None = None,
+    api_key: str | None = None,
+) -> PricingEntry | None:
     route = resolve_billing_route(model_name, provider=provider, base_url=base_url)
 
     if route.billing_mode == "subscription_included":
@@ -295,18 +295,18 @@ def _per_token_to_per_million(value: Any) -> Any:
 
 
 def _pricing_entry_from_metadata(
-    metadata: Dict[str, Dict[str, Any]],
+    metadata: dict[str, dict[str, Any]],
     model_id: str,
     *,
     source_url: str,
     pricing_version: str,
-) -> Optional[PricingEntry]:
+) -> PricingEntry | None:
     """从模型元数据构建定价条目（Hermès兼容，桩实现）"""
     # MimirAether暂不支持OpenRouter API定价
     return None
 
 
-def _openrouter_pricing_entry(route: Any) -> Optional[PricingEntry]:
+def _openrouter_pricing_entry(route: Any) -> PricingEntry | None:
     """获取OpenRouter路由的定价条目（Hermès兼容，桩实现）"""
     # MimirAether暂不支持OpenRouter API定价
     return None
@@ -319,8 +319,8 @@ def _openrouter_pricing_entry(route: Any) -> Optional[PricingEntry]:
 def normalize_usage(
     response_usage: Any,
     *,
-    provider: Optional[str] = None,
-    api_mode: Optional[str] = None,
+    provider: str | None = None,
+    api_mode: str | None = None,
 ) -> CanonicalUsage:
     """Normalize raw API response usage into canonical token buckets."""
     if not response_usage:
@@ -369,9 +369,9 @@ def estimate_usage_cost(
     model_name: str,
     usage: CanonicalUsage,
     *,
-    provider: Optional[str] = None,
-    base_url: Optional[str] = None,
-    api_key: Optional[str] = None,
+    provider: str | None = None,
+    base_url: str | None = None,
+    api_key: str | None = None,
 ) -> CostResult:
     route = resolve_billing_route(model_name, provider=provider, base_url=base_url)
 
@@ -418,9 +418,9 @@ def estimate_usage_cost(
 
 def has_known_pricing(
     model_name: str,
-    provider: Optional[str] = None,
-    base_url: Optional[str] = None,
-    api_key: Optional[str] = None,
+    provider: str | None = None,
+    base_url: str | None = None,
+    api_key: str | None = None,
 ) -> bool:
     """Check whether we have pricing data for this model+route."""
     route = resolve_billing_route(model_name, provider=provider, base_url=base_url)

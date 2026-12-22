@@ -55,7 +55,7 @@ WORK_MEMORY_KEYS = ("search-notes.md", "PROGRESS.md", "/tmp/", "run-log/",
                     "logs/", ".log", ".jsonl")
 
 
-def _tempdir_markers() -> Tuple[str, ...]:
+def _tempdir_markers() -> tuple[str, ...]:
     """运行期临时目录标记（带尾斜杠）——TMPDIR=/tmp 时返回空元组（静态标记已覆盖）。
 
     `tempfile.gettempdir()` = 本进程临时目录唯一真源（已含 TMPDIR 语义）；不用 realpath
@@ -74,12 +74,12 @@ def _tempdir_markers() -> Tuple[str, ...]:
     return (m,)
 
 
-def staging_markers() -> Tuple[str, ...]:
+def staging_markers() -> tuple[str, ...]:
     """staging 判据全集（静态 + 运行期临时目录）——分类判定唯一入口。"""
     return STAGING_MARKERS + _tempdir_markers()
 
 
-def work_memory_keys() -> Tuple[str, ...]:
+def work_memory_keys() -> tuple[str, ...]:
     """交付物排除项全集（静态 + 运行期临时目录）。"""
     return WORK_MEMORY_KEYS + _tempdir_markers()
 
@@ -215,7 +215,7 @@ def classify_tool(name: str, args_raw: str = "") -> str:
     return "readonly"
 
 
-def turn_kind(tool_names: List[str]) -> str:
+def turn_kind(tool_names: list[str]) -> str:
     """一轮的性质：write（含写）/ readonly（全只读）/ none（无工具调用）。"""
     if not tool_names:
         return "none"
@@ -233,7 +233,7 @@ def turn_deliverable_written(tcs):
     return False
 
 
-def readonly_streak(messages: List[Dict[str, Any]], max_scan: int = 40) -> int:
+def readonly_streak(messages: list[dict[str, Any]], max_scan: int = 40) -> int:
     """从尾往前数**连续「未产出交付物」轮数**（assistant 带 tool_calls 的轮次）。
 
     ★ P0-2（2026-10-07 · 治 10-05 审计 E4「阈值 4 · 实测 15」）计数语义修复：
@@ -262,8 +262,8 @@ def readonly_streak(messages: List[Dict[str, Any]], max_scan: int = 40) -> int:
     return streak
 
 
-def _norm_paths(raw: str) -> List[str]:
-    out: List[str] = []
+def _norm_paths(raw: str) -> list[str]:
+    out: list[str] = []
     for q in _PATH_RE.findall(raw or ""):
         if q and q not in out:
             out.append(q)
@@ -286,7 +286,7 @@ def is_deliverable_path(q: str) -> bool:
     return not any(k in _expand(q) for k in work_memory_keys())
 
 
-def write_targets(name: str, args_raw: str = "") -> List[str]:
+def write_targets(name: str, args_raw: str = "") -> list[str]:
     """该工具调用的**写目标**路径 —— 「写动作 × 目标路径」配对的唯一取路径入口。
 
     与 `_norm_paths()`（扫**整串** args）的区别：只认**写动作参数位**上的路径。
@@ -297,7 +297,7 @@ def write_targets(name: str, args_raw: str = "") -> List[str]:
     """
     n = (name or "").strip()
     raw = args_raw or ""
-    out: List[str] = []
+    out: list[str] = []
 
     def _add(q: str) -> None:
         if q and q not in out:
@@ -336,9 +336,9 @@ def write_targets(name: str, args_raw: str = "") -> List[str]:
     return out
 
 
-def staging_writes(messages: List[Dict[str, Any]]) -> List[str]:
+def staging_writes(messages: list[dict[str, Any]]) -> list[str]:
     """本 run 里**真实发生**的 staging 写盘路径（execute_code/terminal 内容级 + write_file/patch）。"""
-    found: List[str] = []
+    found: list[str] = []
     for m in messages or []:
         if not isinstance(m, dict) or m.get("role") != "assistant":
             continue
@@ -353,7 +353,7 @@ def staging_writes(messages: List[Dict[str, Any]]) -> List[str]:
     return found
 
 
-def deliverable_written(messages: List[Dict[str, Any]]) -> bool:
+def deliverable_written(messages: list[dict[str, Any]]) -> bool:
     """本 run 是否写过交付物（非 staging、非工作记忆）。"""
     for m in messages or []:
         if not isinstance(m, dict) or m.get("role") != "assistant":
@@ -368,7 +368,7 @@ def deliverable_written(messages: List[Dict[str, Any]]) -> bool:
     return False
 
 
-def infer_target(messages: List[Dict[str, Any]]) -> Optional[str]:
+def infer_target(messages: list[dict[str, Any]]) -> str | None:
     """从任务书（首条含卡路径的 user 消息）推断交付物目标卡——讨论卡优先。"""
     for m in messages or []:
         if not isinstance(m, dict) or m.get("role") != "user":
@@ -385,7 +385,7 @@ def infer_target(messages: List[Dict[str, Any]]) -> Optional[str]:
     return None
 
 
-def build_directive(streak: int, limit: int, staging: List[str], turn: int = 0,
+def build_directive(streak: int, limit: int, staging: list[str], turn: int = 0,
                     ignored: int = 0) -> str:
     """只读预算用尽时的硬指令（经 _read_gate_directive 安全通道注入）。
 
@@ -431,7 +431,7 @@ def own_draft_dir() -> Path:
     return home / "data" / "half_drafts"
 
 
-def _resolve_flush_target(suggested: str, task_id: str) -> Tuple[Path, str]:
+def _resolve_flush_target(suggested: str, task_id: str) -> tuple[Path, str]:
     """决定 flush 落点 —— 恒为**自有目录**；推断出的目标卡只降级为标签。
 
     为什么不让推断目标当落点（2026-10-11 根因，见 wiki 讨论卡）：
@@ -450,15 +450,15 @@ def _resolve_flush_target(suggested: str, task_id: str) -> Tuple[Path, str]:
     return own_draft_dir() / f"{_safe_id(task_id)}.md", src
 
 
-def flush_draft(draft_path: str, target_path: Optional[str], task_id: str,
-                turn: int = 0, reason: str = "") -> Dict[str, Any]:
+def flush_draft(draft_path: str, target_path: str | None, task_id: str,
+                turn: int = 0, reason: str = "") -> dict[str, Any]:
     """把 staging 草稿落成**半段交付物**（幂等：同一草稿第二次调用不重复追加）。
 
     落点恒为**自有目录**（mimir home 的 data/half_drafts/）；推断出的目标卡只降级为块内
     标签 suggested_target=，供人事后归位 —— **绝不**直接写入推断卡（2026-10-11 根因修复）。
     卡内已有本段标记 ⇒ 幂等跳过。回滚：MIMIR_EMPTY_RUN_GATE_FLUSH_MODE=legacy（旧行为，仅供对照）。
     """
-    out: Dict[str, Any] = {"flushed": False, "target": "", "chars": 0, "reason": "",
+    out: dict[str, Any] = {"flushed": False, "target": "", "chars": 0, "reason": "",
                            "target_source": "", "suggested_target": ""}
     src = Path(_expand(draft_path))
     if not src.exists() or not src.is_file():
@@ -498,18 +498,18 @@ class EmptyRunGate:
       - empty_content 出口前 / _finalize_exit：`flush()` ⇒ 带伤交付 + 一次补写机会。
     """
 
-    def __init__(self, task_id: str = "", limit: Optional[int] = None,
-                 force_writes: Optional[int] = None) -> None:
+    def __init__(self, task_id: str = "", limit: int | None = None,
+                 force_writes: int | None = None) -> None:
         self.task_id = task_id or "run"
         self.limit = int(limit if limit is not None else readonly_turn_limit())
         self.force_remaining = int(force_writes if force_writes is not None else max_force_writes())
         self.streak = 0
         self.directives_sent = 0
-        self.flushed_paths: List[str] = []
+        self.flushed_paths: list[str] = []
         self.ignored = 0          # 连续被忽略的指令数（P0-2 升级/硬限判据）
 
     # --- B 预防 ---
-    def tick(self, messages: List[Dict[str, Any]], turn: int = 0) -> Optional[str]:
+    def tick(self, messages: list[dict[str, Any]], turn: int = 0) -> str | None:
         """每轮调用：只读预算用尽 ⇒ 返回硬指令（否则 None）。"""
         self.streak = readonly_streak(messages)
         if self.streak < self.limit or deliverable_written(messages):
@@ -533,7 +533,7 @@ class EmptyRunGate:
         return classify_tool(name, raw) == "readonly"
 
     # --- A 止血 ---
-    def flush(self, messages: List[Dict[str, Any]], turn: int = 0, reason: str = "") -> List[Dict[str, Any]]:
+    def flush(self, messages: list[dict[str, Any]], turn: int = 0, reason: str = "") -> list[dict[str, Any]]:
         if deliverable_written(messages):
             return []
         results = []
@@ -551,7 +551,7 @@ class EmptyRunGate:
         self.force_remaining -= 1
         return True
 
-    def exit_directive(self, staging: List[str]) -> str:
+    def exit_directive(self, staging: list[str]) -> str:
         where = ("\n草稿已在：" + "、".join(staging)) if staging else ""
         return (
             "【空跑闸门·强制落盘】你正在以**空正文**结束，且本 run 交付物未写——"

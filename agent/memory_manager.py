@@ -117,7 +117,7 @@ class MemoryProvider(ABC):
         """
 
     @abstractmethod
-    def get_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_tool_schemas(self) -> list[dict[str, Any]]:
         """
         返回此provider暴露的工具schema列表
 
@@ -127,7 +127,7 @@ class MemoryProvider(ABC):
         如果没有工具返回空列表
         """
 
-    def handle_tool_call(self, tool_name: str, args: Dict[str, Any], **kwargs) -> str:
+    def handle_tool_call(self, tool_name: str, args: dict[str, Any], **kwargs) -> str:
         """处理工具调用"""
         return '{"error": "Not implemented"}'
 
@@ -141,11 +141,11 @@ class MemoryProvider(ABC):
         """每轮开始时调用"""
         pass
 
-    def on_session_end(self, messages: List[Dict[str, Any]]) -> None:
+    def on_session_end(self, messages: list[dict[str, Any]]) -> None:
         """会话结束时调用"""
         pass
 
-    def on_pre_compress(self, messages: List[Dict[str, Any]]) -> str:
+    def on_pre_compress(self, messages: list[dict[str, Any]]) -> str:
         """
         在上下文压缩前调用
 
@@ -164,7 +164,7 @@ class MemoryProvider(ABC):
         """
         pass
 
-    def get_config_schema(self) -> List[Dict[str, Any]]:
+    def get_config_schema(self) -> list[dict[str, Any]]:
         """
         返回此provider需要的配置字段
 
@@ -179,7 +179,7 @@ class MemoryProvider(ABC):
         """
         return []
 
-    def save_config(self, values: Dict[str, Any], hermes_home: str) -> None:
+    def save_config(self, values: dict[str, Any], hermes_home: str) -> None:
         """
         将非密钥配置写入provider的原生位置
 
@@ -210,8 +210,8 @@ class MemoryManager:
     """
 
     def __init__(self):
-        self._providers: List[MemoryProvider] = []
-        self._tool_to_provider: Dict[str, MemoryProvider] = {}
+        self._providers: list[MemoryProvider] = []
+        self._tool_to_provider: dict[str, MemoryProvider] = {}
         self._has_external: bool = False
 
     # -- 注册 ----------------------------------------------------
@@ -253,11 +253,11 @@ class MemoryManager:
         )
 
     @property
-    def providers(self) -> List[MemoryProvider]:
+    def providers(self) -> list[MemoryProvider]:
         """所有已注册的provider"""
         return list(self._providers)
 
-    def get_provider(self, name: str) -> Optional[MemoryProvider]:
+    def get_provider(self, name: str) -> MemoryProvider | None:
         """按名称获取provider"""
         for p in self._providers:
             if p.name == name:
@@ -332,7 +332,7 @@ class MemoryManager:
 
     # -- 会话生命周期 ----------------------------------------------
 
-    def on_session_end(self, messages: List[Dict[str, Any]]) -> None:
+    def on_session_end(self, messages: list[dict[str, Any]]) -> None:
         """会话结束时调用"""
         for provider in self._providers:
             try:
@@ -356,7 +356,7 @@ class MemoryManager:
 
     # -- 上下文压缩 -------------------------------------------------
 
-    def on_pre_compress(self, messages: List[Dict[str, Any]]) -> str:
+    def on_pre_compress(self, messages: list[dict[str, Any]]) -> str:
         """在上下文压缩前收集provider贡献"""
         parts = []
         for provider in self._providers:
@@ -373,14 +373,14 @@ class MemoryManager:
 
     # -- 工具分发 -------------------------------------------------
 
-    def get_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_tool_schemas(self) -> list[dict[str, Any]]:
         """获取所有provider的工具schema"""
         schemas = []
         for provider in self._providers:
             schemas.extend(provider.get_tool_schemas())
         return schemas
 
-    def get_all_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_all_tool_schemas(self) -> list[dict[str, Any]]:
         """收集所有provider的工具schema（Hermès卓容）"""
         schemas = []
         seen = set()
@@ -406,7 +406,7 @@ class MemoryManager:
         """检查是否有任何provider处理此工具（Hermès卓容）"""
         return tool_name in self._tool_to_provider
 
-    def handle_tool_call(self, tool_name: str, args: Dict[str, Any], **kwargs) -> str:
+    def handle_tool_call(self, tool_name: str, args: dict[str, Any], **kwargs) -> str:
         """分发工具调用到对应provider"""
         provider = self._tool_to_provider.get(tool_name)
         if provider is None:
@@ -503,7 +503,7 @@ class BuiltinMemoryProvider(MemoryProvider):
         # BuiltinMemoryProvider不做主动写入
         pass
 
-    def get_tool_schemas(self) -> List[Dict[str, Any]]:
+    def get_tool_schemas(self) -> list[dict[str, Any]]:
         # BuiltinMemoryProvider不暴露工具
         return []
 
@@ -570,7 +570,7 @@ if __name__ == "__main__":
         def sync_turn(self, user_content: str, assistant_content: str, *, session_id: str = "") -> None:
             pass
 
-        def get_tool_schemas(self) -> List[Dict[str, Any]]:
+        def get_tool_schemas(self) -> list[dict[str, Any]]:
             return []
 
     external1 = ExternalProvider()
@@ -625,7 +625,7 @@ if __name__ == "__main__":
         def sync_turn(self, user_content: str, assistant_content: str, *, session_id: str = "") -> None:
             CountingProvider.call_count += 1
 
-        def get_tool_schemas(self) -> List[Dict[str, Any]]:
+        def get_tool_schemas(self) -> list[dict[str, Any]]:
             return []
 
     CountingProvider.call_count = 0  # 重置

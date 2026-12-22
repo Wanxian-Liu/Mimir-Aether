@@ -122,7 +122,7 @@ _EVENT_SEQ_LOCK = threading.Lock()
 _NONCE_SEQ = itertools.count(1)
 
 
-def _emit_event(rec: Dict[str, Any]) -> None:
+def _emit_event(rec: dict[str, Any]) -> None:
     """追加一行事件（fail-open：账本坏了也不能阻断写入）。
 
     第 2 批：每条事件带**进程内单调 seq**，且「取号 + 写入」在同一把线程锁内完成
@@ -151,10 +151,10 @@ def _emit_event(rec: Dict[str, Any]) -> None:
 class _WriteLockState:
     def __init__(self) -> None:
         self.depth = 0
-        self.fd: Optional[int] = None
+        self.fd: int | None = None
         # 094c: in-band nonce identifies the locked inode (inode numbers are
         # reused on this filesystem, so st_ino alone cannot prove ownership).
-        self.nonce: Optional[str] = None
+        self.nonce: str | None = None
 
 
 _WRITE_LOCK_STATE = _WriteLockState()
@@ -180,7 +180,7 @@ def _write_lock_nonce() -> str:
     return f"{os.getpid()}:{time.time_ns()}:{next(_NONCE_SEQ)}"
 
 
-def _read_lock_file_token(path: Path) -> Optional[str]:
+def _read_lock_file_token(path: Path) -> str | None:
     """Token currently visible at *path* (None when the path is gone)."""
     try:
         with open(path, encoding="utf-8") as fh:
@@ -300,12 +300,12 @@ class _WriteLockGuard:
 
     def __init__(self) -> None:
         self._entered = False
-        self._t0: Optional[float] = None
-        self._hold_t0: Optional[float] = None
+        self._t0: float | None = None
+        self._hold_t0: float | None = None
         self._emitted_begin = False
-        self._nonce_seen: Optional[str] = None
+        self._nonce_seen: str | None = None
 
-    def __enter__(self) -> "_WriteLockGuard":
+    def __enter__(self) -> _WriteLockGuard:
         # RL-20261020-094 B3: the in-process wait needs a deadline too. A bare
         # acquire() blocks as long as another thread holds the RLock, silently
         # overrunning MIMIR_CHROMA_WRITE_LOCK_TIMEOUT_S (measured 1.80s against a
@@ -424,7 +424,7 @@ def _embedding_audit(event: str, detail: str, level: str = "error") -> None:
         logger.debug("embedding audit log write failed: %s", exc)
 
 
-_INDEX_FAILURE_COUNTS: Dict[str, int] = {}
+_INDEX_FAILURE_COUNTS: dict[str, int] = {}
 
 
 def _index_failure_path() -> Path:
@@ -433,7 +433,7 @@ def _index_failure_path() -> Path:
     return Path(get_mimir_home()) / "data" / "index_failure_counts.json"
 
 
-def index_failure_counts() -> Dict[str, Any]:
+def index_failure_counts() -> dict[str, Any]:
     """Read the on-disk index-failure counter (monitor-facing read path)."""
     try:
         with open(_index_failure_path(), encoding="utf-8") as fh:
@@ -525,7 +525,7 @@ class IndexedMessage:
     content: str
     source: str
     timestamp: float
-    tool_name: Optional[str] = None
+    tool_name: str | None = None
 
 
 def chroma_available() -> bool:
@@ -543,7 +543,7 @@ def message_doc_id(session_id: str, message_id: int) -> str:
     return f"{session_id}:{message_id}"
 
 
-def hash_embed_text(text: str, *, dim: int = DEFAULT_EMBED_DIM) -> List[float]:
+def hash_embed_text(text: str, *, dim: int = DEFAULT_EMBED_DIM) -> list[float]:
     """Deterministic offline embedding (tier0 / dev without ML deps)."""
     vec = [0.0] * dim
     if not text:
@@ -556,7 +556,7 @@ def hash_embed_text(text: str, *, dim: int = DEFAULT_EMBED_DIM) -> List[float]:
     return [v / norm for v in vec]
 
 
-def hash_embed_batch(texts: Sequence[str], *, dim: int = DEFAULT_EMBED_DIM) -> List[List[float]]:
+def hash_embed_batch(texts: Sequence[str], *, dim: int = DEFAULT_EMBED_DIM) -> list[list[float]]:
     return [hash_embed_text(t, dim=dim) for t in texts]
 
 
@@ -566,20 +566,20 @@ class HashEmbeddingFunction:
     def __init__(self, dim: int = DEFAULT_EMBED_DIM) -> None:
         self._dim = dim
 
-    def __call__(self, input: Sequence[str]) -> List[List[float]]:
+    def __call__(self, input: Sequence[str]) -> list[list[float]]:
         return hash_embed_batch(list(input), dim=self._dim)
 
-    def embed_query(self, input: Sequence[str]) -> List[List[float]]:
+    def embed_query(self, input: Sequence[str]) -> list[list[float]]:
         return self.__call__(input)
 
     def name(self) -> str:
         return "hash_embedding"
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         return {"dim": self._dim}
 
     @staticmethod
-    def build_from_config(config: Dict[str, Any]) -> "HashEmbeddingFunction":
+    def build_from_config(config: dict[str, Any]) -> HashEmbeddingFunction:
         return HashEmbeddingFunction(dim=int(config.get("dim", DEFAULT_EMBED_DIM)))
 
 
@@ -630,7 +630,7 @@ class LocalSentenceTransformerEmbeddingFunction:
                 f"local ST model {model_path} failed to load: {exc}"
             ) from exc
 
-    def __call__(self, input: Sequence[str]) -> List[List[float]]:
+    def __call__(self, input: Sequence[str]) -> list[list[float]]:
         import numpy as np
 
         vecs = self._model.encode(
@@ -644,27 +644,27 @@ class LocalSentenceTransformerEmbeddingFunction:
             return [v.tolist() for v in vecs]
         return [v.tolist() for v in vecs]
 
-    def embed_query(self, input: Sequence[str]) -> List[List[float]]:
+    def embed_query(self, input: Sequence[str]) -> list[list[float]]:
         return self.__call__(input)
 
     def name(self) -> str:
         return "local_sentence_transformer"
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         return {
             "model_path": self._model_path,
             "max_seq_length": self._max_seq_length,
         }
 
     @staticmethod
-    def build_from_config(config: Dict[str, Any]) -> "LocalSentenceTransformerEmbeddingFunction":
+    def build_from_config(config: dict[str, Any]) -> LocalSentenceTransformerEmbeddingFunction:
         return LocalSentenceTransformerEmbeddingFunction(
             model_path=str(config.get("model_path", "")),
             max_seq_length=int(config.get("max_seq_length", LocalSentenceTransformerEmbeddingFunction.DEFAULT_MAX_SEQ_LENGTH)),
         )
 
 
-def _build_embedding_function(model: Optional[str] = None):
+def _build_embedding_function(model: str | None = None):
     """Pick embedding backend: local ST model (e.g. bge-m3) when configured, else
     chromadb ST by name, else deterministic hash (tier0 / no ML deps)."""
     global _EMBED_RESOLVE_FAILURES
@@ -709,7 +709,7 @@ def _build_embedding_function(model: Optional[str] = None):
 #   ⇒ 生产每条查询必然降级为关键字（semantic_hits 逐行等于 like_hits 的成因）。
 # 修法：以 model 标识为键做进程内单例；负控（不同 model_path 不得串味）见
 #   tests/tools/test_embedding_function_cache.py
-_EF_CACHE: Dict[str, Any] = {}
+_EF_CACHE: dict[str, Any] = {}
 # 2026-11-20 B3-Y4: 锁改「导入时初始化」。旧写法是惰性 check-then-create
 #   （`if _EF_CACHE_LOCK is None: _EF_CACHE_LOCK = threading.Lock()`）——两线程
 #   同时首查可各建一把锁、各自进 with 后重复加载 bge-m3（14s / 2.2GB）。
@@ -719,7 +719,7 @@ _EF_CACHE: Dict[str, Any] = {}
 _EF_CACHE_LOCK = threading.Lock()
 
 
-def resolve_embedding_function(model: Optional[str] = None):
+def resolve_embedding_function(model: str | None = None):
     """Cached front-end for :func:`_build_embedding_function`.
 
     Loading bge-m3 costs ~14s and ~2.2GB; a fresh instance per query makes the
@@ -750,7 +750,7 @@ def clear_embedding_function_cache() -> None:
 # NOTE: prefix match only — substring match would kill legitimate conversation
 # that merely *mentions* these strings (e.g. a user asking what
 # "[Old tool output cleared ...]" means).
-_GARBAGE_PREFIXES: Tuple[str, ...] = (
+_GARBAGE_PREFIXES: tuple[str, ...] = (
     "抱歉,任务迭代次数已达上限",
     "抱歉,模型调用失败,请稍后重试",
     "(No response generated)",
@@ -759,7 +759,7 @@ _GARBAGE_PREFIXES: Tuple[str, ...] = (
 )
 
 
-def is_garbage_content(content: Optional[str]) -> bool:
+def is_garbage_content(content: str | None) -> bool:
     """True when content has no retrieval value (system errors / placeholders).
 
     Conservative prefix rules: never substring-match, so real conversation that
@@ -802,8 +802,8 @@ def iter_indexable_messages(db_path: Path) -> Iterator[IndexedMessage]:
         conn.close()
 
 
-def _message_metadata(msg: IndexedMessage) -> Dict[str, Any]:
-    meta: Dict[str, Any] = {
+def _message_metadata(msg: IndexedMessage) -> dict[str, Any]:
+    meta: dict[str, Any] = {
         "session_id": msg.session_id,
         "message_id": msg.message_id,
         "role": msg.role,
@@ -832,7 +832,7 @@ def _message_metadata(msg: IndexedMessage) -> Dict[str, Any]:
 _EMBED_OUTSIDE_LOCK_CHUNK = 32
 
 
-def _coerce_embeddings(raw: Any, expected: int) -> Optional[List[Any]]:
+def _coerce_embeddings(raw: Any, expected: int) -> list[Any] | None:
     """Return ``raw`` only if it is a well-formed embedding matrix.
 
     Well-formed = exactly ``expected`` rows, every row a non-empty sequence of
@@ -861,7 +861,7 @@ def _coerce_embeddings(raw: Any, expected: int) -> Optional[List[Any]]:
     return rows
 
 
-def _embed_outside_lock(collection: Any, documents: Sequence[str]) -> Optional[List[Any]]:
+def _embed_outside_lock(collection: Any, documents: Sequence[str]) -> list[Any] | None:
     """Pre-compute embeddings before taking the write lock.
 
     Returns None when the legacy in-lock path must be used (no usable EF, or EF
@@ -881,7 +881,7 @@ def _embed_outside_lock(collection: Any, documents: Sequence[str]) -> Optional[L
             type(ef).__name__ if ef is not None else "None",
         )
         return None
-    raw: List[Any] = []
+    raw: list[Any] = []
     try:
         for start in range(0, len(documents), _EMBED_OUTSIDE_LOCK_CHUNK):
             chunk = list(documents[start : start + _EMBED_OUTSIDE_LOCK_CHUNK])
@@ -923,7 +923,7 @@ def _upsert_batch(collection: Any, batch: Sequence[IndexedMessage]) -> int:
 
 
 def get_chroma_collection(
-    chroma_dir: Optional[Path] = None,
+    chroma_dir: Path | None = None,
     *,
     embedding_function: Any = None,
 ):
@@ -998,7 +998,7 @@ def upsert_indexed_messages(
         collection = _get_incremental_collection()
     batch_size = DEFAULT_BATCH_SIZE
     indexed = 0
-    batch: List[IndexedMessage] = []
+    batch: list[IndexedMessage] = []
     for msg in messages:
         batch.append(msg)
         if len(batch) >= batch_size:
@@ -1062,7 +1062,7 @@ def prune_session_chroma_orphans(
     *,
     collection: Any = None,
     dry_run: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Drop Chroma docs for one session whose SQLite source row no longer exists.
 
     Incremental transcript rewrites (``reindex_session_transcript`` with a warm
@@ -1078,7 +1078,7 @@ def prune_session_chroma_orphans(
 
     Returns a reading dict: ``chroma_docs`` / ``wanted`` / ``orphans`` / ``deleted``.
     """
-    out: Dict[str, Any] = {
+    out: dict[str, Any] = {
         "session_id": session_id,
         "chroma_docs": 0,
         "wanted": 0,
@@ -1143,7 +1143,7 @@ def sync_session_chroma_from_db(
         collection = _get_incremental_collection()
         if replace_existing:
             delete_session_chroma_documents(session_id, collection=collection)
-        batch: List[IndexedMessage] = []
+        batch: list[IndexedMessage] = []
         count = 0
         for msg in iter_indexable_messages(like_db_path):
             if msg.session_id != session_id:
@@ -1163,7 +1163,7 @@ def sync_session_chroma_from_db(
 def backfill_chroma_sessions(
     like_db_path: Path | str,
     *,
-    chroma_dir: Optional[Path] = None,
+    chroma_dir: Path | None = None,
     batch_size: int = DEFAULT_BATCH_SIZE,
     collection: Any = None,
     skip_existing: bool = True,
@@ -1192,7 +1192,7 @@ def backfill_chroma_sessions(
             logger.warning("skip_existing: 读取已有 doc id 失败，退回全量嵌入")
             have = set()
 
-    batch: List[IndexedMessage] = []
+    batch: list[IndexedMessage] = []
     for msg in iter_indexable_messages(like_db_path):
         if have and message_doc_id(msg.session_id, msg.message_id) in have:
             stats.messages_skipped += 1
@@ -1214,14 +1214,14 @@ def query_session_messages(
     query: str,
     *,
     limit: int = 5,
-    chroma_dir: Optional[Path] = None,
+    chroma_dir: Path | None = None,
     collection: Any = None,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Semantic query against session_messages (requires chromadb index)."""
     if collection is None:
         collection = get_chroma_collection(chroma_dir)
     result = collection.query(query_texts=[query], n_results=limit)
-    hits: List[Dict[str, Any]] = []
+    hits: list[dict[str, Any]] = []
     ids = (result.get("ids") or [[]])[0]
     documents = (result.get("documents") or [[]])[0]
     metadatas = (result.get("metadatas") or [[]])[0]

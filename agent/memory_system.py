@@ -16,7 +16,7 @@ class MemoryEntry:
     """记忆条目"""
     
     def __init__(self, key: str, value: Any, memory_type: str = 'fact',
-                 tags: Optional[List[str]] = None, ttl: Optional[int] = None):
+                 tags: list[str] | None = None, ttl: int | None = None):
         self.key = key
         self.value = value
         self.memory_type = memory_type
@@ -27,7 +27,7 @@ class MemoryEntry:
         self.access_count = 0
         self.last_accessed = self.created_at
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             'key': self.key,
             'value': self.value,
@@ -41,7 +41,7 @@ class MemoryEntry:
         }
     
     @classmethod
-    def from_dict(cls, data: Dict) -> 'MemoryEntry':
+    def from_dict(cls, data: dict) -> 'MemoryEntry':
         entry = cls(
             key=data['key'],
             value=data['value'],
@@ -69,7 +69,7 @@ class MemorySystem:
     WORKING_MAX = 100          # 工作记忆最大条目数
     AGING_INTERVAL = 100       # 老化检查间隔
     
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         if db_path is None:
             from mimir_constants import get_mimir_home
 
@@ -144,7 +144,7 @@ class MemorySystem:
         conn.commit()
     
     def store(self, key: str, value: Any, memory_type: str = 'fact',
-              tags: Optional[List[str]] = None, ttl: Optional[int] = None,
+              tags: list[str] | None = None, ttl: int | None = None,
               importance: float = 0.5) -> bool:
         """存储记忆"""
         memory_id = self._generate_id(key)
@@ -217,8 +217,8 @@ class MemorySystem:
         
         return cursor.rowcount > 0
     
-    def search(self, query: Optional[str] = None, tags: Optional[List[str]] = None,
-               memory_type: Optional[str] = None, limit: int = 50) -> List[Dict]:
+    def search(self, query: str | None = None, tags: list[str] | None = None,
+               memory_type: str | None = None, limit: int = 50) -> list[dict]:
         """搜索记忆"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -254,7 +254,7 @@ class MemorySystem:
         
         return results
     
-    def list_keys(self, memory_type: Optional[str] = None, pattern: Optional[str] = None) -> List[str]:
+    def list_keys(self, memory_type: str | None = None, pattern: str | None = None) -> list[str]:
         """列出记忆键"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -298,8 +298,8 @@ class MemorySystem:
             conn.commit()
             return True
     
-    def get_related(self, key: str, relation_type: Optional[str] = None, 
-                   limit: int = 10) -> List[Tuple[str, str, float]]:
+    def get_related(self, key: str, relation_type: str | None = None, 
+                   limit: int = 10) -> list[tuple[str, str, float]]:
         """获取关联记忆"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -321,7 +321,7 @@ class MemorySystem:
         cursor.execute(query, params)
         return [(row['to_key'], row['relation_type'], row['strength']) for row in cursor.fetchall()]
     
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """获取记忆统计"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -402,7 +402,7 @@ class MemorySystem:
         
         return deleted
     
-    def export_memories(self, memory_type: Optional[str] = None) -> List[Dict]:
+    def export_memories(self, memory_type: str | None = None) -> list[dict]:
         """导出记忆"""
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -425,7 +425,7 @@ class MemorySystem:
         
         return results
     
-    def import_memories(self, memories: List[Dict], overwrite: bool = True) -> int:
+    def import_memories(self, memories: list[dict], overwrite: bool = True) -> int:
         """导入记忆"""
         imported = 0
         

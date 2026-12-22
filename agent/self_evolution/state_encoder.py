@@ -29,8 +29,8 @@ PROTECTED_FILES = {
 class DependencyNode:
     """依赖节点"""
     file_path: str              # 相对 agent/ 的路径
-    imports: List[str] = field(default_factory=list)        # 导入的模块
-    imported_by: List[str] = field(default_factory=list)    # 被哪些模块导入
+    imports: list[str] = field(default_factory=list)        # 导入的模块
+    imported_by: list[str] = field(default_factory=list)    # 被哪些模块导入
     n_lines: int = 0
     has_tests: bool = False
 
@@ -39,11 +39,11 @@ class DependencyNode:
 class CodebaseState:
     """代码库状态 — JEPA框架中的 's[t]'"""
     timestamp: float
-    files: Dict[str, DependencyNode] = field(default_factory=dict)
-    call_graph: Dict[str, List[str]] = field(default_factory=dict)     # file → [files it calls]
-    reverse_call_graph: Dict[str, List[str]] = field(default_factory=dict)  # file → [files calling it]
-    constraint_map: Dict[str, List[str]] = field(default_factory=dict)     # constraint → files under it
-    tier0_status: Dict[str, str] = field(default_factory=dict)            # test_name → pass/fail
+    files: dict[str, DependencyNode] = field(default_factory=dict)
+    call_graph: dict[str, list[str]] = field(default_factory=dict)     # file → [files it calls]
+    reverse_call_graph: dict[str, list[str]] = field(default_factory=dict)  # file → [files calling it]
+    constraint_map: dict[str, list[str]] = field(default_factory=dict)     # constraint → files under it
+    tier0_status: dict[str, str] = field(default_factory=dict)            # test_name → pass/fail
     total_lines: int = 0
     total_files: int = 0
 
@@ -56,15 +56,15 @@ class StateEncoder:
     这里把 agent/ 目录编码为依赖图 + 约束图 + tier0状态。
     """
 
-    def __init__(self, agent_dir: Optional[str] = None):
+    def __init__(self, agent_dir: str | None = None):
         if agent_dir is None:
             agent_dir = str(Path(__file__).parent.parent)
         self.agent_dir = Path(agent_dir)
-        self._cached_state: Optional[CodebaseState] = None
+        self._cached_state: CodebaseState | None = None
         self._cached_at: float = 0
 
     # 模块级 tier0 缓存 — 跨实例共享
-    _tier0_module_cache: Optional[Dict[str, Any]] = None
+    _tier0_module_cache: dict[str, Any] | None = None
     _tier0_module_cache_at: float = 0
 
     def encode(self, force_refresh: bool = False, run_tier0: bool = False) -> CodebaseState:
@@ -120,9 +120,9 @@ class StateEncoder:
 
     # ── 内部方法 ──
 
-    def _scan_files(self) -> Dict[str, DependencyNode]:
+    def _scan_files(self) -> dict[str, DependencyNode]:
         """扫描 agent/ 下所有 .py 文件"""
-        nodes: Dict[str, DependencyNode] = {}
+        nodes: dict[str, DependencyNode] = {}
         for py_file in sorted(self.agent_dir.rglob("*.py")):
             rel_path = str(py_file.relative_to(self.agent_dir))
             try:
@@ -142,7 +142,7 @@ class StateEncoder:
             )
         return nodes
 
-    def _extract_imports(self, tree: ast.AST) -> List[str]:
+    def _extract_imports(self, tree: ast.AST) -> list[str]:
         """提取 Python 文件的所有导入"""
         imports = []
         for node in ast.walk(tree):
@@ -155,9 +155,9 @@ class StateEncoder:
                     imports.append(f"{module}.{alias.name}" if module else alias.name)
         return imports
 
-    def _build_call_graph(self, files: Dict[str, DependencyNode]) -> Dict[str, List[str]]:
+    def _build_call_graph(self, files: dict[str, DependencyNode]) -> dict[str, list[str]]:
         """构建 file → [files it imports from agent/] 调用图"""
-        graph: Dict[str, List[str]] = {}
+        graph: dict[str, list[str]] = {}
         for fpath, node in files.items():
             callers = []
             for imp in node.imports:
@@ -171,22 +171,22 @@ class StateEncoder:
             graph[fpath] = callers
         return graph
 
-    def _build_reverse_graph(self, call_graph: Dict[str, List[str]]) -> Dict[str, List[str]]:
+    def _build_reverse_graph(self, call_graph: dict[str, list[str]]) -> dict[str, list[str]]:
         """构建 reverse: file → [files calling it]"""
-        reverse: Dict[str, List[str]] = {k: [] for k in call_graph}
+        reverse: dict[str, list[str]] = {k: [] for k in call_graph}
         for caller, callees in call_graph.items():
             for callee in callees:
                 if callee in reverse:
                     reverse[callee].append(caller)
         return reverse
 
-    def _build_constraint_map(self, files: Dict[str, DependencyNode]) -> Dict[str, List[str]]:
+    def _build_constraint_map(self, files: dict[str, DependencyNode]) -> dict[str, list[str]]:
         """约束图：哪些文件受保护不能随意改动。
         
         文件列表来自模块级常量 PROTECTED_FILES（单源），
         cost.py 也从这里导入，避免双源不一致。
         """
-        constraints: Dict[str, List[str]] = {k: [] for k in PROTECTED_FILES}
+        constraints: dict[str, list[str]] = {k: [] for k in PROTECTED_FILES}
         constraints["test_protected"] = []
         constraints["high_fan_out"] = []  # 被很多文件依赖的（动态计算）
 
@@ -200,7 +200,7 @@ class StateEncoder:
 
         return constraints
 
-    def _read_tier0_status(self) -> Dict[str, str]:
+    def _read_tier0_status(self) -> dict[str, str]:
         """读取 tier0 基线状态 — 实际运行脚本，缓存 300s"""
         import subprocess
         now = time.time()
@@ -246,7 +246,7 @@ class StateEncoder:
 
     # ── 查询接口 ──
 
-    def get_dependents(self, file_path: str) -> List[str]:
+    def get_dependents(self, file_path: str) -> list[str]:
         """查询：改了 file_path 会影响哪些文件"""
         state = self.encode()
         direct = state.reverse_call_graph.get(file_path, [])
@@ -267,7 +267,7 @@ class StateEncoder:
         state = self.encode()
         return len(state.reverse_call_graph.get(file_path, []))
 
-    def get_constraint_violations(self, proposed_changes: List[str]) -> List[str]:
+    def get_constraint_violations(self, proposed_changes: list[str]) -> list[str]:
         """检查拟改文件是否违反约束"""
         state = self.encode()
         violations = []
