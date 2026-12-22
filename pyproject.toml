@@ -6,3 +6,11 @@ line-length = 120
 # 白名单：只放类型注解/字面量类安全规则。
 # 显式排除 F401 / I001 / UP035 —— import 相关规则会删掉 re-export 枢纽，见 docs/RUFF_FIX_BATCH1.md
 select = ["UP006", "UP045", "UP017", "UP037", "UP041", "F541", "RUF010", "UP024"]
+
+# F401 显式 ignore（不是「忘了选」）：本仓 re-export 密集，`from X import Y` 大量是
+# 故意做的对外枢纽，linter 分不清「死导入」与「再导出」。
+# 实证：第一批 `ruff --fix`（含 F401）删掉 re-export 枢纽，import 冒烟 306 → 14，已回滚。
+# AST 实测 1981 文件：1831 条 F401 中「有直接 `from <mod> import <name>` 引用者」= 0 条
+# （粗 grep 口径的 11 条白名单是同名符号跨模块误配的假象）。
+# 详见 docs/F401_CLEANUP_GATE1.md 闸四。
+ignore = ["F401"]
