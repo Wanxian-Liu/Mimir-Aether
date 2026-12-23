@@ -367,7 +367,7 @@ for _attempt in $(seq 1 $((RETRY_COUNT > 0 ? RETRY_COUNT + 1 : 1))); do
   set +e
   (
     if [ "$INCREMENTAL" = true ]; then
-      CHANGED_TEST_FILES=$(echo "$CHANGED_FILES" | grep -E '^(agent/test_|tests/).*\.py$' | tr '\n' ' ')
+      CHANGED_TEST_FILES=$(echo "$CHANGED_FILES" | grep -E '^(tests/agent/test_|tests/).*\.py$' | tr '\n' ' ')
       if [ -n "$CHANGED_TEST_FILES" ]; then
         echo "(incremental: running ${CHANGED_COUNT} changed test file(s))"
         _gate2_pytest $CHANGED_TEST_FILES
@@ -376,22 +376,22 @@ for _attempt in $(seq 1 $((RETRY_COUNT > 0 ? RETRY_COUNT + 1 : 1))); do
       fi
     else
 _gate2_pytest \
-  agent/test_agent_loop.py \
-  agent/test_agent_loop_edge.py \
-  agent/test_code_execution_tool_env.py \
-  agent/test_code_execution_remote_mock.py \
-  agent/test_code_execution_tool_schema.py \
-  agent/test_delegate_subagent_semantics.py \
-  agent/test_delegate_subagent_integration.py \
-  agent/test_skill_funcs.py \
-  agent/test_security_fencer_and_paths.py \
-  agent/test_turn_loop_budget.py \
-  agent/test_write_file_arg_repair.py \
-  agent/test_hermes_tool_name_align.py \
-  agent/test_cli_arg_boundaries.py \
+  tests/agent/test_agent_loop.py \
+  tests/agent/test_agent_loop_edge.py \
+  tests/agent/test_code_execution_tool_env.py \
+  tests/agent/test_code_execution_remote_mock.py \
+  tests/agent/test_code_execution_tool_schema.py \
+  tests/agent/test_delegate_subagent_semantics.py \
+  tests/agent/test_delegate_subagent_integration.py \
+  tests/agent/test_skill_funcs.py \
+  tests/agent/test_security_fencer_and_paths.py \
+  tests/agent/test_turn_loop_budget.py \
+  tests/agent/test_write_file_arg_repair.py \
+  tests/agent/test_hermes_tool_name_align.py \
+  tests/agent/test_cli_arg_boundaries.py \
   agent/test_m3_cli_quick_task_slice.py \
   agent/test_m3_api_chat_slice.py \
-  agent/test_e006_health_endpoint.py \
+  tests/agent/test_e006_health_endpoint.py \
   agent/test_m4_auxiliary_http_slice.py \
   agent/test_m5_kernel_replaceability_slice.py \
   agent/test_m5_entry_llm_injection_slice.py \
@@ -404,14 +404,14 @@ _gate2_pytest \
   agent/test_m5_entry_checkpoint_injection_slice.py \
   agent/test_m5_kernel_bundle_slice.py \
   agent/test_m5_gateway_session_db_slice.py \
-  agent/test_mimir_paths_resolution.py \
-  agent/test_recovery_mixin_code_errors.py \
-  agent/test_gateway_mixin_import_smoke.py \
-  agent/test_exec_mixin_imports.py \
+  tests/agent/test_mimir_paths_resolution.py \
+  tests/agent/test_recovery_mixin_code_errors.py \
+  tests/agent/test_gateway_mixin_import_smoke.py \
+  tests/agent/test_exec_mixin_imports.py \
   tests/agent/test_agent_loop_integration.py \
   tests/agent/test_agent_loop_edge.py \
-  agent/test_skill_evolution.py \
-  agent/test_self_evolution_jepa.py \
+  tests/agent/test_skill_evolution.py \
+  tests/agent/test_self_evolution_jepa.py \
   tests/agent/test_skill_evolution_smoke.py \
   tests/agent/test_self_evolution_smoke.py \
   tests/agent/test_e007_evolution_security.py \
@@ -529,7 +529,7 @@ _gate2_pytest \
   tests/agent/test_wm_voe_learning_p11.py \
   tests/agent/test_search_first_guard.py \
   tests/agent/test_verify_before_report_guard.py \
-  agent/test_persistent_store_akl.py \
+  tests/agent/test_persistent_store_akl.py \
   tests/agent/test_context_compressor_await.py \
   tests/agent/test_compress_threshold_source.py \
   tests/agent/test_run_context.py \
@@ -634,7 +634,7 @@ echo "=== Ralph Tier-1: Gate3 Core E2E (mocked LLM) ==="
 # A5（2026-09-18 · 刘哥批）: Gate3 失败名单同样留痕 —— 与 Gate2/N11 同一台账纪律：
 # -rf 强制打印 FAILED 名单 + 全文追加 logs/ralph-gate2-failures.txt（此前裸跑 pytest，偶发红名字丢失 = 等于没发生）。
 # 退出码经 _gate2_pytest 的 PIPESTATUS[0] 取真值，语义不变。
-_gate2_pytest agent/test_tier1_e2e_agent.py
+_gate2_pytest tests/agent/test_tier1_e2e_agent.py
 
 echo "=== Advisory: .openclaw literals (non-blocking) ==="
 python3 scripts/warn_openclaw_literals.py || true
