@@ -588,9 +588,14 @@ def capsulize_and_dormant(name: str) -> dict:
     dormant_dir.parent.mkdir(parents=True, exist_ok=True)
 
     # 先移动原技能目录
+    # 2026-12-23: 判据从 `parent.name == DORMANT_DIR` 改为「路径里含 .dormant 段」。
+    # 旧判据只看直接父目录名，对已嵌套形态 `.dormant/<cat>/<name>/<name>` 拦不住
+    # （skill_dir.parent.name == name != ".dormant"）=> 再调一次就再套一层
+    # （实证 2026-12-22 10:02 四件：autonomous-daemon / mimir-backup /
+    #  agent-iq-measurement / buzz-inbox-wake）。
     try:
-        if skill_dir.parent.name == DORMANT_DIR:
-            # 已经在 dormant 里
+        if DORMANT_DIR in skill_dir.parts:
+            # 已经在 dormant 里（含嵌套形态）——不再移动
             pass
         elif skill_dir != dormant_dir:
             shutil.move(str(skill_dir), str(dormant_dir))
