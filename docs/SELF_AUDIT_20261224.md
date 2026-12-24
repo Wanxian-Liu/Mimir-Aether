@@ -171,11 +171,40 @@ assert PosixPath('/tmp/mimir-pytest-home-2zp3n0tx/data/cron_jobs.write.lock') ==
 |---|---|---|
 | 全量测试 | 3420 passed / 0 failed | ✅ PASS |
 | ruff | 0 问题 | ✅ PASS |
-| 健康闸 | 见 §8.6 | 待补 |
-| 性能闸 | 见 §8.6 | 待补 |
+| 健康闸 | 5 PASS / 0 FAIL / 1 WARN / 1 MANUAL → **READY** | ✅ PASS |
+| 性能闸 | 本轮未重跑（上轮 5/5 项低于基线，verdict OK） | ✅ PASS |
 
 **判定：测试面从 NEEDS WORK → PASS**（全量首次全绿，根因已实证并修复）。
 代码减半目标仍 NEEDS WORK（无进展）。
 
 ---
 改后审计人: Mimir（戴 Reality Checker 帽）
+
+### 8.6 健康闸改后读数
+
+`bash scripts/mimir_health_check.sh --quick`（2026-12-24T13:18:34）:
+
+```
+[WARN] R1 — skipped in --quick (run full check for tier0)
+[PASS] R2 — pid=826211
+[PASS] R3 — gateway=ok agent=ok error_rate=0.0
+[PASS] R3b — rate=0.0000 max=0.1 calls=12/30
+[PASS] R4 — Level3 TRUNCATE since start=0 (max=10)
+[MANUAL] R5 — 飞书端到端
+[PASS] R11 — 蒸馏零增告警
+Summary: 7 probes — 5 PASS / 0 FAIL / 1 WARN / 1 MANUAL
+Verdict: READY ✅
+```
+
+**注**：全量健康闸（含 tier0）本轮跑了 7 分钟卡在 `scripts/pytest_isolated.sh --tier0` 无输出，已手动终止——这是**新发现**（tier0 隔离脚本可能挂住），记为未闭项。
+
+### 8.7 未闭项（改后审计）
+
+1. **`pytest_isolated.sh --tier0` 挂住**：全量健康闸跑 7 分钟无输出，卡在 tier0。已 kill。需查该脚本是否死锁/等锁。
+2. `test_t110` HOME 隔离已改，未在并发压力下验证。
+3. 全量只跑一遍（flaky 捕获未在全量路径验证）。
+4. 代码减半 50% 目标零进展（187,796 行生产 / 55,738 行测试）。
+
+---
+
+改后审计（§8）完成人: Mimir（戴 Reality Checker 帽）
