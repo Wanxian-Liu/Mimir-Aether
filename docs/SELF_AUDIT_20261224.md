@@ -123,3 +123,59 @@
 审计人: Mimir（戴 Reality Checker 帽）
 数据来源: 全部为本轮实测，命令与读数成对记录于上
 
+
+
+---
+
+## 8. 改后审计（2026-12-24 · 刘哥批「可以，但要改后审计」）
+
+### 8.1 本轮三笔改动
+
+| commit | 内容 |
+|---|---|
+| `d1c88e5` | `run_ralph_tier0.sh::_gate2_pytest` 加 flaky 捕获（首次红 → `--lf` 重跑失败子集；二遍全绿判 flaky 返回 0，仍红返回原 rc；回退开关 `MIMIR_FLAKY_CAPTURE=0`） |
+| `d477fae` | `tests/test_b3r1_impl_contract.py` 两条断言改 env 无关（根因：`cron.jobs`/`scheduler.jobs` 模块级常量 `_WRITE_LOCK_FILE`/`JOBS_FILE` 在各自首次 import 时绑定 `MIMIR_AETHER_HOME`，而 `conftest.py:54` 每用例 monkeypatch 到独立 tmp ⇒ 两模块绑到不同 tmp 路径） |
+| `1e3ce1b` | `tests/test_t110_soul_injector_truth_source.py` 正控/负控 HOME 隔离到 `tmp_path`（根因：`_clean_env()` 传真实 `Path.home()`，脚本 §2 断言 `got == Path.home()/.mimiraether` ⇒ 读真实 `~/.mimiraether` 现场状态 = 外部依赖） |
+
+### 8.2 改后读数
+
+| 面 | 改前 | 改后 |
+|---|---|---|
+| 全量 pytest | 2 failed / 3418 passed / 95 skipped | **3420 passed / 95 skipped / 0 failed**（297.54s） |
+| ruff | All checks passed! | All checks passed! |
+| 工作区 | — | clean（仅 `benchmarks/perf/results/_gate_tmp.json` 未跟踪，闸门临时件） |
+
+### 8.3 根因实证（不是推断）
+
+失败现场（`--lf` 重跑拿到）:
+
+```
+assert PosixPath('/tmp/mimir-pytest-home-2zp3n0tx/data/cron_jobs.write.lock') ==
+       PosixPath('/tmp/pytest-of-rayliu/pytest-175/test_single_source_lock_path_i0/mimir_aether_home/data/cron_jobs.write.lock')
+```
+
+- `cron.jobs._WRITE_LOCK_FILE` → `mimir-pytest-home-*`（**更早用例**的 env）
+- `scheduler.jobs._WRITE_LOCK_FILE` → `pytest-of-rayliu/pytest-175/...`（**本用例**的 tmp）
+
+⇒ 两个模块的 env 绑定时机不同 ⇒ 常量不等。**顺序依赖，非随机 flaky**。
+
+### 8.4 仍未闭
+
+1. `test_t110::test_smoke_script_positive_control` 已改 HOME 隔离，但**未在并发压力下验证**（单条 5 次全绿；全量 3420 全绿）
+2. 全量只跑一遍 —— flaky 捕获机制未在全量路径验证（机制本身有正控/负控/回退开关三向验证）
+3. 代码减半 50% 目标零进展（187,796 行生产 / 55,738 行测试）
+
+### 8.5 改后总判定
+
+| 面 | 读数 | 判定 |
+|---|---|---|
+| 全量测试 | 3420 passed / 0 failed | ✅ PASS |
+| ruff | 0 问题 | ✅ PASS |
+| 健康闸 | 见 §8.6 | 待补 |
+| 性能闸 | 见 §8.6 | 待补 |
+
+**判定：测试面从 NEEDS WORK → PASS**（全量首次全绿，根因已实证并修复）。
+代码减半目标仍 NEEDS WORK（无进展）。
+
+---
+改后审计人: Mimir（戴 Reality Checker 帽）
