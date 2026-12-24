@@ -1,0 +1,897 @@
+[
+ {
+  "lines": 2135,
+  "path": "gateway/command_handlers.py",
+  "mod": "command_handlers"
+ },
+ {
+  "lines": 1297,
+  "path": "skills/.dormant/productivity/maps/scripts/maps_client.py",
+  "mod": "maps_client"
+ },
+ {
+  "lines": 742,
+  "path": "environments/web_research_env.py",
+  "mod": "web_research_env"
+ },
+ {
+  "lines": 458,
+  "path": "scripts/moltbook_verify_solver.py",
+  "mod": "moltbook_verify_solver"
+ },
+ {
+  "lines": 422,
+  "path": "scripts/probe_attest_clusters.py",
+  "mod": "probe_attest_clusters"
+ },
+ {
+  "lines": 388,
+  "path": "tools/strategy_router.py",
+  "mod": "strategy_router"
+ },
+ {
+  "lines": 379,
+  "path": "scripts/god_apply_cli_split.py",
+  "mod": "god_apply_cli_split"
+ },
+ {
+  "lines": 374,
+  "path": "scripts/aggregator_bridge.py",
+  "mod": "aggregator_bridge"
+ },
+ {
+  "lines": 371,
+  "path": "scripts/p2/p2_recognition_filter.py",
+  "mod": "p2_recognition_filter"
+ },
+ {
+  "lines": 366,
+  "path": "scripts/watermark_reconcile.py",
+  "mod": "watermark_reconcile"
+ },
+ {
+  "lines": 337,
+  "path": "skills/.dormant/productivity/xlsx/scripts/xlsx_restructure.py",
+  "mod": "xlsx_restructure"
+ },
+ {
+  "lines": 324,
+  "path": "scripts/wiki_edge_matrix.py",
+  "mod": "wiki_edge_matrix"
+ },
+ {
+  "lines": 320,
+  "path": "scripts/chroma_backfill_full.py",
+  "mod": "chroma_backfill_full"
+ },
+ {
+  "lines": 312,
+  "path": "scripts/check_water_level.py",
+  "mod": "check_water_level"
+ },
+ {
+  "lines": 305,
+  "path": "scripts/brain_metrics_snapshot.py",
+  "mod": "brain_metrics_snapshot"
+ },
+ {
+  "lines": 300,
+  "path": "scripts/kb_extract.py",
+  "mod": "kb_extract"
+ },
+ {
+  "lines": 298,
+  "path": "scripts/f2c_sample_ledger.py",
+  "mod": "f2c_sample_ledger"
+ },
+ {
+  "lines": 298,
+  "path": "scripts/chroma_health_report.py",
+  "mod": "chroma_health_report"
+ },
+ {
+  "lines": 297,
+  "path": "scripts/format_bridge.py",
+  "mod": "format_bridge"
+ },
+ {
+  "lines": 291,
+  "path": "scripts/session_db_write_heartbeat.py",
+  "mod": "session_db_write_heartbeat"
+ },
+ {
+  "lines": 291,
+  "path": "scripts/dead_code_gate.py",
+  "mod": "dead_code_gate"
+ },
+ {
+  "lines": 289,
+  "path": "skills/.dormant/productivity/docx/scripts/docx_comments.py",
+  "mod": "docx_comments"
+ },
+ {
+  "lines": 283,
+  "path": "scripts/dream_contradiction_probe.py",
+  "mod": "dream_contradiction_probe"
+ },
+ {
+  "lines": 273,
+  "path": "scripts/inbox_state_audit.py",
+  "mod": "inbox_state_audit"
+ },
+ {
+  "lines": 263,
+  "path": "skills/.dormant/productivity/xlsx/scripts/xlsx_edit.py",
+  "mod": "xlsx_edit"
+ },
+ {
+  "lines": 259,
+  "path": "skills/.dormant/productivity/xlsx/scripts/xlsx_create.py",
+  "mod": "xlsx_create"
+ },
+ {
+  "lines": 245,
+  "path": "scripts/god_apply_router_split.py",
+  "mod": "god_apply_router_split"
+ },
+ {
+  "lines": 236,
+  "path": "scripts/contradiction_dedup_probe.py",
+  "mod": "contradiction_dedup_probe"
+ },
+ {
+  "lines": 235,
+  "path": "scripts/check_rename_refs.py",
+  "mod": "check_rename_refs"
+ },
+ {
+  "lines": 233,
+  "path": "scripts/inbox_health.py",
+  "mod": "inbox_health"
+ },
+ {
+  "lines": 225,
+  "path": "scripts/cron_chain_health.py",
+  "mod": "cron_chain_health"
+ },
+ {
+  "lines": 223,
+  "path": "scripts/delegate_ledger_smoke.py",
+  "mod": "delegate_ledger_smoke"
+ },
+ {
+  "lines": 222,
+  "path": "skills/.dormant/skills/mimiraether-physics-reasoner/test_cost_module.py",
+  "mod": "test_cost_module"
+ },
+ {
+  "lines": 222,
+  "path": "skills/.dormant/root/mimiraether-physics-reasoner/test_cost_module.py",
+  "mod": "test_cost_module"
+ },
+ {
+  "lines": 208,
+  "path": "scripts/p1_3_autofix.py",
+  "mod": "p1_3_autofix"
+ },
+ {
+  "lines": 200,
+  "path": "skills/.dormant/skills/mimiraether-physics-reasoner/test_planner.py",
+  "mod": "test_planner"
+ },
+ {
+  "lines": 198,
+  "path": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+  "mod": "test_grain4"
+ },
+ {
+  "lines": 198,
+  "path": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+  "mod": "test_grain4"
+ },
+ {
+  "lines": 196,
+  "path": "scripts/rl094_drills.py",
+  "mod": "rl094_drills"
+ },
+ {
+  "lines": 195,
+  "path": "scripts/x1c_purge_dryrun.py",
+  "mod": "x1c_purge_dryrun"
+ },
+ {
+  "lines": 195,
+  "path": "scripts/check_receipt_selflimit.py",
+  "mod": "check_receipt_selflimit"
+ },
+ {
+  "lines": 190,
+  "path": "scripts/ledger_receipt_backfill.py",
+  "mod": "ledger_receipt_backfill"
+ },
+ {
+  "lines": 189,
+  "path": "scripts/memory_distill_reconcile.py",
+  "mod": "memory_distill_reconcile"
+ },
+ {
+  "lines": 187,
+  "path": "scripts/skills_dormant_audit.py",
+  "mod": "skills_dormant_audit"
+ },
+ {
+  "lines": 187,
+  "path": "scripts/run_distillation_standalone.py",
+  "mod": "run_distillation_standalone"
+ },
+ {
+  "lines": 182,
+  "path": "scripts/moltbook_hand_calc.py",
+  "mod": "moltbook_hand_calc"
+ },
+ {
+  "lines": 181,
+  "path": "scripts/cron_backfill_disable_reasons.py",
+  "mod": "cron_backfill_disable_reasons"
+ },
+ {
+  "lines": 179,
+  "path": "scripts/p4b_fm_migrate.py",
+  "mod": "p4b_fm_migrate"
+ },
+ {
+  "lines": 179,
+  "path": "scripts/migrate_capsules.py",
+  "mod": "migrate_capsules"
+ },
+ {
+  "lines": 177,
+  "path": "skills/.dormant/productivity/docx/scripts/docx_create.py",
+  "mod": "docx_create"
+ },
+ {
+  "lines": 177,
+  "path": "scripts/check_feishu_delivery_visibility.py",
+  "mod": "check_feishu_delivery_visibility"
+ },
+ {
+  "lines": 175,
+  "path": "scripts/f2_drill.py",
+  "mod": "f2_drill"
+ },
+ {
+  "lines": 173,
+  "path": "scripts/memory_prune_dryrun.py",
+  "mod": "memory_prune_dryrun"
+ },
+ {
+  "lines": 169,
+  "path": "scripts/distill_direct.py",
+  "mod": "distill_direct"
+ },
+ {
+  "lines": 168,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_form_layout.py",
+  "mod": "pdf_form_layout"
+ },
+ {
+  "lines": 167,
+  "path": "skills/.dormant/skills/mimiraether-physics-reasoner/test_pbd_v1.py",
+  "mod": "test_pbd_v1"
+ },
+ {
+  "lines": 167,
+  "path": "skills/.dormant/root/mimiraether-physics-reasoner/test_pbd_v1.py",
+  "mod": "test_pbd_v1"
+ },
+ {
+  "lines": 166,
+  "path": "scripts/skill_prompt_budget.py",
+  "mod": "skill_prompt_budget"
+ },
+ {
+  "lines": 166,
+  "path": "scripts/probes/empty_run_gate_independent_verify.py",
+  "mod": "empty_run_gate_independent_verify"
+ },
+ {
+  "lines": 166,
+  "path": "scripts/audit_skill_usage.py",
+  "mod": "audit_skill_usage"
+ },
+ {
+  "lines": 164,
+  "path": "scripts/probes/f1_graceful_stop_probe.py",
+  "mod": "f1_graceful_stop_probe"
+ },
+ {
+  "lines": 162,
+  "path": "agent/memory_archive.py",
+  "mod": "memory_archive"
+ },
+ {
+  "lines": 160,
+  "path": "skills/.dormant/productivity/xlsx/scripts/xlsx_read.py",
+  "mod": "xlsx_read"
+ },
+ {
+  "lines": 159,
+  "path": "scripts/iq_weight_recompute.py",
+  "mod": "iq_weight_recompute"
+ },
+ {
+  "lines": 157,
+  "path": "scripts/legacy/capsule/step3_append_generate_and_evaluate.py",
+  "mod": "step3_append_generate_and_evaluate"
+ },
+ {
+  "lines": 156,
+  "path": "skills/.dormant/productivity/docx/scripts/docx_validate.py",
+  "mod": "docx_validate"
+ },
+ {
+  "lines": 155,
+  "path": "scripts/verify_update_drift.py",
+  "mod": "verify_update_drift"
+ },
+ {
+  "lines": 153,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_read.py",
+  "mod": "pdf_read"
+ },
+ {
+  "lines": 151,
+  "path": "scripts/session_aggregator.py",
+  "mod": "session_aggregator"
+ },
+ {
+  "lines": 150,
+  "path": "scripts/fix_bfamily_contradiction.py",
+  "mod": "fix_bfamily_contradiction"
+ },
+ {
+  "lines": 149,
+  "path": "skills/.dormant/productivity/docx/scripts/docx_read.py",
+  "mod": "docx_read"
+ },
+ {
+  "lines": 149,
+  "path": "scripts/contradiction_family_probe.py",
+  "mod": "contradiction_family_probe"
+ },
+ {
+  "lines": 148,
+  "path": "scripts/check_card_author.py",
+  "mod": "check_card_author"
+ },
+ {
+  "lines": 147,
+  "path": "skills/.dormant/productivity/docx/scripts/docx_revisions.py",
+  "mod": "docx_revisions"
+ },
+ {
+  "lines": 146,
+  "path": "scripts/append_inbox_processed.py",
+  "mod": "append_inbox_processed"
+ },
+ {
+  "lines": 145,
+  "path": "skills/.dormant/skills/mimiraether-physics-reasoner/test_baseline_v2.py",
+  "mod": "test_baseline_v2"
+ },
+ {
+  "lines": 145,
+  "path": "skills/.dormant/root/mimiraether-physics-reasoner/test_baseline_v2.py",
+  "mod": "test_baseline_v2"
+ },
+ {
+  "lines": 145,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_make_form.py",
+  "mod": "pdf_make_form"
+ },
+ {
+  "lines": 143,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_stamp.py",
+  "mod": "pdf_stamp"
+ },
+ {
+  "lines": 141,
+  "path": "scripts/p1_3_35_fix.py",
+  "mod": "p1_3_35_fix"
+ },
+ {
+  "lines": 141,
+  "path": "scripts/p1_3_34_fix.py",
+  "mod": "p1_3_34_fix"
+ },
+ {
+  "lines": 139,
+  "path": "scripts/probes/empty_content_diagnosis.py",
+  "mod": "empty_content_diagnosis"
+ },
+ {
+  "lines": 139,
+  "path": "scripts/memory_lifecycle_report.py",
+  "mod": "memory_lifecycle_report"
+ },
+ {
+  "lines": 135,
+  "path": "skills/.dormant/skills/mimiraether-physics-reasoner/test_pbd_v2.py",
+  "mod": "test_pbd_v2"
+ },
+ {
+  "lines": 135,
+  "path": "skills/.dormant/root/mimiraether-physics-reasoner/test_pbd_v2.py",
+  "mod": "test_pbd_v2"
+ },
+ {
+  "lines": 134,
+  "path": "scripts/iqevo_41_staging_write.py",
+  "mod": "iqevo_41_staging_write"
+ },
+ {
+  "lines": 133,
+  "path": "scripts/skill_surface_census.py",
+  "mod": "skill_surface_census"
+ },
+ {
+  "lines": 131,
+  "path": "skills/.dormant/productivity/powerpoint/scripts/pptx_read.py",
+  "mod": "pptx_read"
+ },
+ {
+  "lines": 131,
+  "path": "scripts/fix_capsule.py",
+  "mod": "fix_capsule"
+ },
+ {
+  "lines": 131,
+  "path": "scripts/audit_skills_auto_load.py",
+  "mod": "audit_skills_auto_load"
+ },
+ {
+  "lines": 130,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_create.py",
+  "mod": "pdf_create"
+ },
+ {
+  "lines": 128,
+  "path": "scripts/o2-extract-candidates.py",
+  "mod": "o2-extract-candidates"
+ },
+ {
+  "lines": 127,
+  "path": "scripts/verify_skills_sync_drift.py",
+  "mod": "verify_skills_sync_drift"
+ },
+ {
+  "lines": 126,
+  "path": "scripts/check_inbox_ledger_lag.py",
+  "mod": "check_inbox_ledger_lag"
+ },
+ {
+  "lines": 120,
+  "path": "scripts/check_dir_perms.py",
+  "mod": "check_dir_perms"
+ },
+ {
+  "lines": 119,
+  "path": "scripts/ledger_downgrade_annotate.py",
+  "mod": "ledger_downgrade_annotate"
+ },
+ {
+  "lines": 118,
+  "path": "scripts/legacy/capsule/migrate_capsules_batch.py",
+  "mod": "migrate_capsules_batch"
+ },
+ {
+  "lines": 118,
+  "path": "scripts/export_mimir_trajectory.py",
+  "mod": "export_mimir_trajectory"
+ },
+ {
+  "lines": 115,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_meta.py",
+  "mod": "pdf_meta"
+ },
+ {
+  "lines": 113,
+  "path": "scripts/replay_session_index.py",
+  "mod": "replay_session_index"
+ },
+ {
+  "lines": 111,
+  "path": "skills/.dormant/productivity/xlsx/scripts/xlsx_recalc.py",
+  "mod": "xlsx_recalc"
+ },
+ {
+  "lines": 109,
+  "path": "scripts/gate_b_auto_evolve_pilot.py",
+  "mod": "gate_b_auto_evolve_pilot"
+ },
+ {
+  "lines": 109,
+  "path": "scripts/analyze_run_sha1_dupes.py",
+  "mod": "analyze_run_sha1_dupes"
+ },
+ {
+  "lines": 108,
+  "path": "scripts/ledger_c_class_scan.py",
+  "mod": "ledger_c_class_scan"
+ },
+ {
+  "lines": 107,
+  "path": "scripts/check_step_type_assertion.py",
+  "mod": "check_step_type_assertion"
+ },
+ {
+  "lines": 104,
+  "path": "skills/.dormant/productivity/xlsx/scripts/csv_to_xlsx.py",
+  "mod": "csv_to_xlsx"
+ },
+ {
+  "lines": 104,
+  "path": "scripts/probes/empty_run_gate_budget_differential.py",
+  "mod": "empty_run_gate_budget_differential"
+ },
+ {
+  "lines": 103,
+  "path": "scripts/repro_session_reflect_overwrite.py",
+  "mod": "repro_session_reflect_overwrite"
+ },
+ {
+  "lines": 103,
+  "path": "scripts/plugin-check.py",
+  "mod": "plugin-check"
+ },
+ {
+  "lines": 103,
+  "path": "scripts/link_audit.py",
+  "mod": "link_audit"
+ },
+ {
+  "lines": 102,
+  "path": "scripts/verify_history_window_logic.py",
+  "mod": "verify_history_window_logic"
+ },
+ {
+  "lines": 100,
+  "path": "scripts/wave6_collect_evidence.py",
+  "mod": "wave6_collect_evidence"
+ },
+ {
+  "lines": 99,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_page_image.py",
+  "mod": "pdf_page_image"
+ },
+ {
+  "lines": 97,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_fill_form.py",
+  "mod": "pdf_fill_form"
+ },
+ {
+  "lines": 94,
+  "path": "skills/.dormant/skills/mimiraether-physics-reasoner/test_llm_wm_bridge.py",
+  "mod": "test_llm_wm_bridge"
+ },
+ {
+  "lines": 94,
+  "path": "skills/.dormant/root/mimiraether-physics-reasoner/test_llm_wm_bridge.py",
+  "mod": "test_llm_wm_bridge"
+ },
+ {
+  "lines": 94,
+  "path": "agent/self_evolution/test_voe.py",
+  "mod": "test_voe"
+ },
+ {
+  "lines": 93,
+  "path": "skills/.dormant/productivity/powerpoint/scripts/pptx_render.py",
+  "mod": "pptx_render"
+ },
+ {
+  "lines": 92,
+  "path": "scripts/probe_attribution_coverage.py",
+  "mod": "probe_attribution_coverage"
+ },
+ {
+  "lines": 90,
+  "path": "scripts/probes/f3_water_level_arms.py",
+  "mod": "f3_water_level_arms"
+ },
+ {
+  "lines": 89,
+  "path": "scripts/p1_3_pi_run.py",
+  "mod": "p1_3_pi_run"
+ },
+ {
+  "lines": 89,
+  "path": "scripts/check_glance_receipt.py",
+  "mod": "check_glance_receipt"
+ },
+ {
+  "lines": 88,
+  "path": "skills/.dormant/productivity/powerpoint/scripts/pptx_from_template.py",
+  "mod": "pptx_from_template"
+ },
+ {
+  "lines": 87,
+  "path": "scripts/wiki_naming_unify_18_assert.py",
+  "mod": "wiki_naming_unify_18_assert"
+ },
+ {
+  "lines": 87,
+  "path": "scripts/verify_history_window_real.py",
+  "mod": "verify_history_window_real"
+ },
+ {
+  "lines": 85,
+  "path": "scripts/q8_verify_skills_hub_do_list.py",
+  "mod": "q8_verify_skills_hub_do_list"
+ },
+ {
+  "lines": 85,
+  "path": "scripts/check_closed_loop_local.py",
+  "mod": "check_closed_loop_local"
+ },
+ {
+  "lines": 85,
+  "path": "gateway/builtin_hooks/boot_md.py",
+  "mod": "boot_md"
+ },
+ {
+  "lines": 84,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_split.py",
+  "mod": "pdf_split"
+ },
+ {
+  "lines": 83,
+  "path": "scripts/skills_injection_probe.py",
+  "mod": "skills_injection_probe"
+ },
+ {
+  "lines": 82,
+  "path": "scripts/smoke_startup_chain.py",
+  "mod": "smoke_startup_chain"
+ },
+ {
+  "lines": 78,
+  "path": "scripts/verify_s4_behavior_watch_budget.py",
+  "mod": "verify_s4_behavior_watch_budget"
+ },
+ {
+  "lines": 78,
+  "path": "scripts/scan_secret_patterns.py",
+  "mod": "scan_secret_patterns"
+ },
+ {
+  "lines": 77,
+  "path": "scripts/mimir-daemon.py",
+  "mod": "mimir-daemon"
+ },
+ {
+  "lines": 77,
+  "path": "scripts/_t1_probe_tmp.py",
+  "mod": "_t1_probe_tmp"
+ },
+ {
+  "lines": 76,
+  "path": "scripts/resume_index.py",
+  "mod": "resume_index"
+ },
+ {
+  "lines": 75,
+  "path": "tools/tool_search_tool.py",
+  "mod": "tool_search_tool"
+ },
+ {
+  "lines": 74,
+  "path": "scripts/inject_v1.1_step1.py",
+  "mod": "inject_v1.1_step1"
+ },
+ {
+  "lines": 73,
+  "path": "scripts/taskloop_target.py",
+  "mod": "taskloop_target"
+ },
+ {
+  "lines": 73,
+  "path": "heartbeat/log_beat.py",
+  "mod": "log_beat"
+ },
+ {
+  "lines": 72,
+  "path": "scripts/fix_cross_session.py",
+  "mod": "fix_cross_session"
+ },
+ {
+  "lines": 71,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_secure.py",
+  "mod": "pdf_secure"
+ },
+ {
+  "lines": 71,
+  "path": "scripts/a3_patch_core_loop.py",
+  "mod": "a3_patch_core_loop"
+ },
+ {
+  "lines": 70,
+  "path": "skills/.dormant/productivity/docx/scripts/docx_template.py",
+  "mod": "docx_template"
+ },
+ {
+  "lines": 69,
+  "path": "skills/.dormant/productivity/xlsx/scripts/xlsx_to_csv.py",
+  "mod": "xlsx_to_csv"
+ },
+ {
+  "lines": 68,
+  "path": "scripts/legacy/capsule/eval_capsule_gdi.py",
+  "mod": "eval_capsule_gdi"
+ },
+ {
+  "lines": 67,
+  "path": "scripts/legacy/capsule/gen_and_score.py",
+  "mod": "gen_and_score"
+ },
+ {
+  "lines": 66,
+  "path": "scripts/rebuild_trigram_index.py",
+  "mod": "rebuild_trigram_index"
+ },
+ {
+  "lines": 63,
+  "path": "scripts/wiki_index_frontmatter_probe.py",
+  "mod": "wiki_index_frontmatter_probe"
+ },
+ {
+  "lines": 63,
+  "path": "scripts/seed_ops_gateway_single_instance_anchor.py",
+  "mod": "seed_ops_gateway_single_instance_anchor"
+ },
+ {
+  "lines": 63,
+  "path": "scripts/archive_signal_bridge.py",
+  "mod": "archive_signal_bridge"
+ },
+ {
+  "lines": 62,
+  "path": "scripts/run_capsule_loop.py",
+  "mod": "run_capsule_loop"
+ },
+ {
+  "lines": 60,
+  "path": "scripts/q10_verify_skills_cli.py",
+  "mod": "q10_verify_skills_cli"
+ },
+ {
+  "lines": 60,
+  "path": "scripts/probes/memory_autocompact_trigger_probe.py",
+  "mod": "memory_autocompact_trigger_probe"
+ },
+ {
+  "lines": 58,
+  "path": "scripts/check_next_session.py",
+  "mod": "check_next_session"
+ },
+ {
+  "lines": 58,
+  "path": "agent/provider_profile.py",
+  "mod": "provider_profile"
+ },
+ {
+  "lines": 56,
+  "path": "scripts/synthetic_strategy.py",
+  "mod": "synthetic_strategy"
+ },
+ {
+  "lines": 56,
+  "path": "scripts/fix_parse_layer.py",
+  "mod": "fix_parse_layer"
+ },
+ {
+  "lines": 53,
+  "path": "scripts/wiki_index_snapshot_probe.py",
+  "mod": "wiki_index_snapshot_probe"
+ },
+ {
+  "lines": 53,
+  "path": "scripts/probes/f4_dispatch_unpack_repro.py",
+  "mod": "f4_dispatch_unpack_repro"
+ },
+ {
+  "lines": 51,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_watermark.py",
+  "mod": "pdf_watermark"
+ },
+ {
+  "lines": 50,
+  "path": "skills/.dormant/productivity/pdf/scripts/pdf_merge.py",
+  "mod": "pdf_merge"
+ },
+ {
+  "lines": 50,
+  "path": "scripts/run_target_loop.py",
+  "mod": "run_target_loop"
+ },
+ {
+  "lines": 48,
+  "path": "scripts/probe_p0_unknown_log.py",
+  "mod": "probe_p0_unknown_log"
+ },
+ {
+  "lines": 47,
+  "path": "scripts/legacy/capsule/diag_capsule.py",
+  "mod": "diag_capsule"
+ },
+ {
+  "lines": 46,
+  "path": "scripts/session_reflect_dryrun.py",
+  "mod": "session_reflect_dryrun"
+ },
+ {
+  "lines": 41,
+  "path": "scripts/print_hermes_cli_imports.py",
+  "mod": "print_hermes_cli_imports"
+ },
+ {
+  "lines": 39,
+  "path": "benchmarks/perf/_twindiff.py",
+  "mod": "_twindiff"
+ },
+ {
+  "lines": 38,
+  "path": "scripts/check_restored_constraint_count.py",
+  "mod": "check_restored_constraint_count"
+ },
+ {
+  "lines": 38,
+  "path": "scripts/check_ralph_tier0_paths.py",
+  "mod": "check_ralph_tier0_paths"
+ },
+ {
+  "lines": 36,
+  "path": "scripts/verify-learning-kp.py",
+  "mod": "verify-learning-kp"
+ },
+ {
+  "lines": 36,
+  "path": "scripts/run_dream_distillation.py",
+  "mod": "run_dream_distillation"
+ },
+ {
+  "lines": 35,
+  "path": "scripts/dual_db_probe.py",
+  "mod": "dual_db_probe"
+ },
+ {
+  "lines": 33,
+  "path": "scripts/verify_delegate_access.py",
+  "mod": "verify_delegate_access"
+ },
+ {
+  "lines": 25,
+  "path": "scripts/chroma_docs_count.py",
+  "mod": "chroma_docs_count"
+ },
+ {
+  "lines": 23,
+  "path": "scripts/verify_todo_wiring.py",
+  "mod": "verify_todo_wiring"
+ },
+ {
+  "lines": 20,
+  "path": "benchmarks/perf/module_map_probe.py",
+  "mod": "module_map_probe"
+ },
+ {
+  "lines": 6,
+  "path": "scripts/_tmp_check_env.py",
+  "mod": "_tmp_check_env"
+ },
+ {
+  "lines": 4,
+  "path": "scripts/_t1_deadcode_selftest.py",
+  "mod": "_t1_deadcode_selftest"
+ }
+]
