@@ -1,0 +1,4147 @@
+{
+  "dups": {
+    "_agent_home": [
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 19,
+        "lines": 14
+      },
+      {
+        "file": "optional-skills/productivity/telephony/scripts/telephony.py",
+        "line": 59,
+        "lines": 14
+      }
+    ],
+    "_api_log": [
+      {
+        "file": "api_service.py",
+        "line": 447,
+        "lines": 11
+      },
+      {
+        "file": "gateway/platforms/api_server.py",
+        "line": 371,
+        "lines": 10
+      }
+    ],
+    "_append_audit": [
+      {
+        "file": "agent/auto_tuner.py",
+        "line": 34,
+        "lines": 6
+      },
+      {
+        "file": "agent/decision_compressor_policy.py",
+        "line": 295,
+        "lines": 8
+      }
+    ],
+    "_atomic_write_json": [
+      {
+        "file": "cron/jobs.py",
+        "line": 131,
+        "lines": 20
+      },
+      {
+        "file": "docs/archive/world-model-20260803/wm_voe_learning.py",
+        "line": 174,
+        "lines": 4
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 116,
+        "lines": 17
+      }
+    ],
+    "_atomic_write_text": [
+      {
+        "file": "scripts/state_engine.py",
+        "line": 635,
+        "lines": 10
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 365,
+        "lines": 30
+      }
+    ],
+    "_audit_log_path": [
+      {
+        "file": "agent/exec_mixin.py",
+        "line": 36,
+        "lines": 11
+      },
+      {
+        "file": "agent/run_context.py",
+        "line": 479,
+        "lines": 8
+      }
+    ],
+    "_build_capsule_html": [
+      {
+        "file": "scripts/legacy/capsule/mimircore_tool.py",
+        "line": 122,
+        "lines": 48
+      },
+      {
+        "file": "scripts/migrate_capsules.py",
+        "line": 27,
+        "lines": 48
+      }
+    ],
+    "_build_skills_manifest": [
+      {
+        "file": "agent/prompt_builder.py",
+        "line": 1050,
+        "lines": 13
+      },
+      {
+        "file": "agent/skill_utils.py",
+        "line": 650,
+        "lines": 11
+      }
+    ],
+    "_build_snapshot_entry": [
+      {
+        "file": "agent/prompt_builder.py",
+        "line": 1964,
+        "lines": 28
+      },
+      {
+        "file": "agent/skill_utils.py",
+        "line": 705,
+        "lines": 20
+      }
+    ],
+    "_capsule_publish_filename": [
+      {
+        "file": "scripts/legacy/capsule/mimircore_tool.py",
+        "line": 118,
+        "lines": 2
+      },
+      {
+        "file": "scripts/migrate_capsules.py",
+        "line": 82,
+        "lines": 2
+      }
+    ],
+    "_cmd_list": [
+      {
+        "file": "mimir_cli/pairing.py",
+        "line": 33,
+        "lines": 31
+      },
+      {
+        "file": "mimir_cli/webhook.py",
+        "line": 185,
+        "lines": 20
+      }
+    ],
+    "_coerce_bool": [
+      {
+        "file": "agent/smart_model_routing.py",
+        "line": 46,
+        "lines": 7
+      },
+      {
+        "file": "gateway/config.py",
+        "line": 50,
+        "lines": 13
+      },
+      {
+        "file": "gateway/platforms/weixin.py",
+        "line": 844,
+        "lines": 16
+      }
+    ],
+    "_compress_cooldown": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 132,
+        "lines": 13
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 112,
+        "lines": 13
+      }
+    ],
+    "_config_path": [
+      {
+        "file": "optional-skills/productivity/telephony/scripts/telephony.py",
+        "line": 107,
+        "lines": 2
+      },
+      {
+        "file": "tools/approval.py",
+        "line": 360,
+        "lines": 5
+      }
+    ],
+    "_count_skills": [
+      {
+        "file": "mimir_cli/dump.py",
+        "line": 85,
+        "lines": 9
+      },
+      {
+        "file": "mimir_cli/profiles.py",
+        "line": 395,
+        "lines": 10
+      }
+    ],
+    "_create_skill": [
+      {
+        "file": "skills/skills_loader.py",
+        "line": 432,
+        "lines": 13
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 401,
+        "lines": 55
+      }
+    ],
+    "_current_custom_base_url": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 906,
+        "lines": 3
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 196,
+        "lines": 4
+      }
+    ],
+    "_current_reasoning_effort": [
+      {
+        "file": "mimir_cli/model_wizard.py",
+        "line": 977,
+        "lines": 5
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 118,
+        "lines": 5
+      }
+    ],
+    "_default_ledger": [
+      {
+        "file": "scripts/append_inbox_processed.py",
+        "line": 30,
+        "lines": 17
+      },
+      {
+        "file": "scripts/check_inbox_ledger_lag.py",
+        "line": 25,
+        "lines": 24
+      },
+      {
+        "file": "scripts/probe_attest_clusters.py",
+        "line": 261,
+        "lines": 8
+      }
+    ],
+    "_delete_skill": [
+      {
+        "file": "skills/skills_loader.py",
+        "line": 517,
+        "lines": 11
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 594,
+        "lines": 18
+      }
+    ],
+    "_edit_skill": [
+      {
+        "file": "skills/skills_loader.py",
+        "line": 466,
+        "lines": 12
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 458,
+        "lines": 31
+      }
+    ],
+    "_emit": [
+      {
+        "file": "agent/tool_event_emitter.py",
+        "line": 101,
+        "lines": 6
+      },
+      {
+        "file": "scripts/action_gate.py",
+        "line": 470,
+        "lines": 7
+      }
+    ],
+    "_enabled": [
+      {
+        "file": "agent/hook_observe.py",
+        "line": 39,
+        "lines": 7
+      },
+      {
+        "file": "agent/tool_call_cache.py",
+        "line": 38,
+        "lines": 7
+      }
+    ],
+    "_env_int": [
+      {
+        "file": "agent/run_health.py",
+        "line": 70,
+        "lines": 5
+      },
+      {
+        "file": "tools/tirith_security.py",
+        "line": 58,
+        "lines": 8
+      }
+    ],
+    "_error": [
+      {
+        "file": "mimir_cli/mcp_config.py",
+        "line": 49,
+        "lines": 2
+      },
+      {
+        "file": "tools/send_message_tool.py",
+        "line": 46,
+        "lines": 3
+      }
+    ],
+    "_estimate_tokens": [
+      {
+        "file": "agent/context_references.py",
+        "line": 111,
+        "lines": 3
+      },
+      {
+        "file": "agent/delegation_guard.py",
+        "line": 97,
+        "lines": 9
+      }
+    ],
+    "_expand": [
+      {
+        "file": "agent/empty_run_gate.py",
+        "line": 273,
+        "lines": 2
+      },
+      {
+        "file": "scripts/run_mech_checks.py",
+        "line": 78,
+        "lines": 5
+      }
+    ],
+    "_extract_attachments": [
+      {
+        "file": "gateway/platforms/email.py",
+        "line": 161,
+        "lines": 58
+      },
+      {
+        "file": "mcp_serve.py",
+        "line": 105,
+        "lines": 29
+      }
+    ],
+    "_extract_text": [
+      {
+        "file": "acp_adapter/server.py",
+        "line": 73,
+        "lines": 18
+      },
+      {
+        "file": "gateway/platforms/weixin.py",
+        "line": 862,
+        "lines": 27
+      }
+    ],
+    "_get": [
+      {
+        "file": "skills/.dormant/research/polymarket/scripts/polymarket.py",
+        "line": 27,
+        "lines": 12
+      },
+      {
+        "file": "tools/browser_camofox.py",
+        "line": 218,
+        "lines": 6
+      }
+    ],
+    "_get_config": [
+      {
+        "file": "gateway/platforms/weixin.py",
+        "line": 447,
+        "lines": 19
+      },
+      {
+        "file": "tools/homeassistant_tool.py",
+        "line": 31,
+        "lines": 6
+      }
+    ],
+    "_get_config_path": [
+      {
+        "file": "tools/browser_tool.py",
+        "line": 99,
+        "lines": 3
+      },
+      {
+        "file": "tools/env_passthrough.py",
+        "line": 96,
+        "lines": 5
+      }
+    ],
+    "_get_mimiraether_home": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 54,
+        "lines": 3
+      },
+      {
+        "file": "tools/browser_tool.py",
+        "line": 75,
+        "lines": 5
+      }
+    ],
+    "_get_named_custom_provider": [
+      {
+        "file": "agent/runtime_provider.py",
+        "line": 16,
+        "lines": 53
+      },
+      {
+        "file": "mimir_cli/runtime_provider.py",
+        "line": 262,
+        "lines": 104
+      }
+    ],
+    "_get_provider": [
+      {
+        "file": "tools/transcription_tools.py",
+        "line": 169,
+        "lines": 81
+      },
+      {
+        "file": "tools/tts_tool.py",
+        "line": 128,
+        "lines": 3
+      }
+    ],
+    "_get_unit": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/solver.py",
+        "line": 259,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/solver.py",
+        "line": 259,
+        "lines": 2
+      }
+    ],
+    "_git": [
+      {
+        "file": "scripts/check_rename_refs.py",
+        "line": 35,
+        "lines": 7
+      },
+      {
+        "file": "scripts/who_did.py",
+        "line": 140,
+        "lines": 5
+      }
+    ],
+    "_handle_read_file": [
+      {
+        "file": "tools/builtin.py",
+        "line": 109,
+        "lines": 41
+      },
+      {
+        "file": "tools/file_tools.py",
+        "line": 819,
+        "lines": 6
+      }
+    ],
+    "_handle_write_file": [
+      {
+        "file": "tools/builtin.py",
+        "line": 152,
+        "lines": 24
+      },
+      {
+        "file": "tools/file_tools.py",
+        "line": 827,
+        "lines": 3
+      }
+    ],
+    "_has_openai_audio_backend": [
+      {
+        "file": "tools/transcription_tools.py",
+        "line": 118,
+        "lines": 7
+      },
+      {
+        "file": "tools/tts_tool.py",
+        "line": 767,
+        "lines": 3
+      }
+    ],
+    "_headers": [
+      {
+        "file": "gateway/platforms/weixin.py",
+        "line": 172,
+        "lines": 12
+      },
+      {
+        "file": "optional-skills/mcp/fastmcp/templates/api_wrapper.py",
+        "line": 17,
+        "lines": 5
+      },
+      {
+        "file": "optional-skills/productivity/canvas/scripts/canvas_api.py",
+        "line": 46,
+        "lines": 2
+      }
+    ],
+    "_hermes_home": [
+      {
+        "file": "mimir_cli/webhook.py",
+        "line": 29,
+        "lines": 3
+      },
+      {
+        "file": "optional-skills/productivity/telephony/scripts/telephony.py",
+        "line": 99,
+        "lines": 2
+      }
+    ],
+    "_hhmm": [
+      {
+        "file": "gateway/conn_downtime.py",
+        "line": 124,
+        "lines": 2
+      },
+      {
+        "file": "gateway/conn_report.py",
+        "line": 30,
+        "lines": 4
+      }
+    ],
+    "_home": [
+      {
+        "file": "agent/run_health.py",
+        "line": 81,
+        "lines": 8
+      },
+      {
+        "file": "gateway/exit_record.py",
+        "line": 22,
+        "lines": 21
+      },
+      {
+        "file": "gateway/inbox_claim_gate.py",
+        "line": 55,
+        "lines": 2
+      },
+      {
+        "file": "scripts/state_engine.py",
+        "line": 30,
+        "lines": 4
+      },
+      {
+        "file": "scripts/state_watchdog.py",
+        "line": 63,
+        "lines": 3
+      }
+    ],
+    "_http_get_json": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 80,
+        "lines": 17
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 74,
+        "lines": 17
+      }
+    ],
+    "_install_compress_attribution": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 260,
+        "lines": 10
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 240,
+        "lines": 10
+      }
+    ],
+    "_is_blocked_device": [
+      {
+        "file": "tools/builtin.py",
+        "line": 40,
+        "lines": 8
+      },
+      {
+        "file": "tools/file_tools.py",
+        "line": 81,
+        "lines": 17
+      }
+    ],
+    "_is_termux_environment": [
+      {
+        "file": "tools/browser_tool.py",
+        "line": 89,
+        "lines": 4
+      },
+      {
+        "file": "tools/voice_mode.py",
+        "line": 52,
+        "lines": 4
+      }
+    ],
+    "_iso": [
+      {
+        "file": "agent/session_reflect.py",
+        "line": 302,
+        "lines": 2
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 46,
+        "lines": 2
+      }
+    ],
+    "_last_user_text": [
+      {
+        "file": "agent/auto_retrospective.py",
+        "line": 40,
+        "lines": 5
+      },
+      {
+        "file": "agent/verify_before_report_guard.py",
+        "line": 52,
+        "lines": 5
+      }
+    ],
+    "_load": [
+      {
+        "file": "gateway/conn_downtime.py",
+        "line": 34,
+        "lines": 8
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 58,
+        "lines": 11
+      },
+      {
+        "file": "scripts/check_cron_hygiene.py",
+        "line": 489,
+        "lines": 10
+      },
+      {
+        "file": "scripts/check_persistent_invariants.py",
+        "line": 119,
+        "lines": 2
+      },
+      {
+        "file": "scripts/strategy_capsule.py",
+        "line": 9,
+        "lines": 2
+      }
+    ],
+    "_load_config": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 58,
+        "lines": 8
+      },
+      {
+        "file": "tools/browser_camofox.py",
+        "line": 42,
+        "lines": 7
+      },
+      {
+        "file": "tools/browser_tool.py",
+        "line": 116,
+        "lines": 30
+      },
+      {
+        "file": "tools/code_execution_tool.py",
+        "line": 1378,
+        "lines": 8
+      },
+      {
+        "file": "tools/delegate_tool.py",
+        "line": 1221,
+        "lines": 23
+      }
+    ],
+    "_load_env": [
+      {
+        "file": "acp_adapter/entry.py",
+        "line": 39,
+        "lines": 13
+      },
+      {
+        "file": "subagent_bridge.py",
+        "line": 55,
+        "lines": 13
+      }
+    ],
+    "_load_skills_snapshot": [
+      {
+        "file": "agent/prompt_builder.py",
+        "line": 1064,
+        "lines": 17
+      },
+      {
+        "file": "agent/skill_utils.py",
+        "line": 663,
+        "lines": 16
+      }
+    ],
+    "_load_snapshots": [
+      {
+        "file": "tools/environments/modal.py",
+        "line": 40,
+        "lines": 2
+      },
+      {
+        "file": "tools/environments/singularity.py",
+        "line": 65,
+        "lines": 2
+      }
+    ],
+    "_load_state": [
+      {
+        "file": "optional-skills/productivity/telephony/scripts/telephony.py",
+        "line": 173,
+        "lines": 12
+      },
+      {
+        "file": "tools/session_search_indexer.py",
+        "line": 306,
+        "lines": 7
+      }
+    ],
+    "_main": [
+      {
+        "file": "agent/compress_cooldown.py",
+        "line": 349,
+        "lines": 16
+      },
+      {
+        "file": "agent/verification_ledger.py",
+        "line": 340,
+        "lines": 26
+      },
+      {
+        "file": "gateway/stack_dump.py",
+        "line": 311,
+        "lines": 11
+      },
+      {
+        "file": "scripts/state_event_log.py",
+        "line": 179,
+        "lines": 40
+      }
+    ],
+    "_mimir_home": [
+      {
+        "file": "agent/dream_memory.py",
+        "line": 223,
+        "lines": 7
+      },
+      {
+        "file": "scripts/audit_send_paths.py",
+        "line": 28,
+        "lines": 15
+      },
+      {
+        "file": "scripts/b7_index_check.py",
+        "line": 46,
+        "lines": 15
+      },
+      {
+        "file": "scripts/check_cron_hygiene.py",
+        "line": 162,
+        "lines": 2
+      },
+      {
+        "file": "scripts/check_fts_idempotency.py",
+        "line": 25,
+        "lines": 14
+      },
+      {
+        "file": "scripts/check_legacy_test_collection.py",
+        "line": 47,
+        "lines": 8
+      },
+      {
+        "file": "scripts/check_persistent_invariants.py",
+        "line": 49,
+        "lines": 14
+      },
+      {
+        "file": "scripts/chroma_health_report.py",
+        "line": 88,
+        "lines": 11
+      },
+      {
+        "file": "scripts/wiki_quality_report.py",
+        "line": 493,
+        "lines": 16
+      }
+    ],
+    "_model_config_dict": [
+      {
+        "file": "mimir_cli/nous_subscription.py",
+        "line": 74,
+        "lines": 7
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 38,
+        "lines": 7
+      }
+    ],
+    "_normalize_aux_provider": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 107,
+        "lines": 17
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 49,
+        "lines": 14
+      }
+    ],
+    "_normalize_chat_content": [
+      {
+        "file": "api_service.py",
+        "line": 50,
+        "lines": 22
+      },
+      {
+        "file": "gateway/platforms/api_server.py",
+        "line": 65,
+        "lines": 56
+      }
+    ],
+    "_normalize_messages": [
+      {
+        "file": "agent/search_first_guard.py",
+        "line": 107,
+        "lines": 24
+      },
+      {
+        "file": "agent/skill_scenario_router.py",
+        "line": 177,
+        "lines": 15
+      }
+    ],
+    "_now": [
+      {
+        "file": "gateway/session.py",
+        "line": 95,
+        "lines": 3
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 42,
+        "lines": 2
+      }
+    ],
+    "_now_iso": [
+      {
+        "file": "optional-skills/security/oss-forensics/scripts/evidence-store.py",
+        "line": 51,
+        "lines": 2
+      },
+      {
+        "file": "scripts/run_mech_checks.py",
+        "line": 66,
+        "lines": 2
+      }
+    ],
+    "_os_home": [
+      {
+        "file": "scripts/buzz_send.py",
+        "line": 44,
+        "lines": 17
+      },
+      {
+        "file": "scripts/wiki_quality_report.py",
+        "line": 47,
+        "lines": 8
+      }
+    ],
+    "_out": [
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 87,
+        "lines": 3
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/youtube_quiz.py",
+        "line": 14,
+        "lines": 3
+      }
+    ],
+    "_page_size": [
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_form_layout.py",
+        "line": 46,
+        "lines": 6
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_make_form.py",
+        "line": 44,
+        "lines": 6
+      }
+    ],
+    "_parse_frontmatter": [
+      {
+        "file": "agent/skill_curator.py",
+        "line": 48,
+        "lines": 11
+      },
+      {
+        "file": "skills/skills_loader.py",
+        "line": 52,
+        "lines": 19
+      }
+    ],
+    "_parse_iso": [
+      {
+        "file": "agent/session_reflect.py",
+        "line": 306,
+        "lines": 5
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 50,
+        "lines": 2
+      }
+    ],
+    "_parse_timestamp": [
+      {
+        "file": "agent/credential_pool.py",
+        "line": 375,
+        "lines": 21
+      },
+      {
+        "file": "tools/managed_tool_gateway.py",
+        "line": 51,
+        "lines": 13
+      },
+      {
+        "file": "tools/session_search_indexer.py",
+        "line": 21,
+        "lines": 11
+      }
+    ],
+    "_parse_ts": [
+      {
+        "file": "agent/persistent_store.py",
+        "line": 331,
+        "lines": 11
+      },
+      {
+        "file": "cron/delivery_alerts.py",
+        "line": 135,
+        "lines": 6
+      },
+      {
+        "file": "scripts/backfill_state_db_from_jsonl.py",
+        "line": 27,
+        "lines": 15
+      },
+      {
+        "file": "scripts/check_cron_hygiene.py",
+        "line": 166,
+        "lines": 11
+      },
+      {
+        "file": "scripts/chroma_health_report.py",
+        "line": 101,
+        "lines": 11
+      },
+      {
+        "file": "scripts/iq_reeval_ready_probe.py",
+        "line": 90,
+        "lines": 9
+      }
+    ],
+    "_parse_write_file_arguments_string": [
+      {
+        "file": "agent/core_loop.py",
+        "line": 160,
+        "lines": 4
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/core_loop.py",
+        "line": 162,
+        "lines": 4
+      }
+    ],
+    "_patch_skill": [
+      {
+        "file": "skills/skills_loader.py",
+        "line": 480,
+        "lines": 35
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 491,
+        "lines": 101
+      }
+    ],
+    "_pool_runtime_api_key": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 217,
+        "lines": 7
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 131,
+        "lines": 6
+      }
+    ],
+    "_pool_runtime_base_url": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 226,
+        "lines": 12
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 139,
+        "lines": 11
+      }
+    ],
+    "_prepend_vendor": [
+      {
+        "file": "agent/model_normalize.py",
+        "line": 57,
+        "lines": 15
+      },
+      {
+        "file": "mimir_cli/model_normalize.py",
+        "line": 266,
+        "lines": 24
+      }
+    ],
+    "_preview": [
+      {
+        "file": "scripts/report_template.py",
+        "line": 88,
+        "lines": 3
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-prompt-armory/adapters.py",
+        "line": 72,
+        "lines": 3
+      }
+    ],
+    "_prompt": [
+      {
+        "file": "mimir_cli/mcp_config.py",
+        "line": 65,
+        "lines": 3
+      },
+      {
+        "file": "mimir_cli/memory_setup.py",
+        "line": 39,
+        "lines": 15
+      }
+    ],
+    "_quarantine_corrupt": [
+      {
+        "file": "cron/jobs.py",
+        "line": 153,
+        "lines": 9
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 135,
+        "lines": 7
+      }
+    ],
+    "_quarantine_corrupt_log": [
+      {
+        "file": "scheduler/tasks/auto_self_evolution.py",
+        "line": 172,
+        "lines": 9
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve.py",
+        "line": 240,
+        "lines": 9
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 308,
+        "lines": 9
+      }
+    ],
+    "_read_main_model": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 798,
+        "lines": 19
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 166,
+        "lines": 14
+      }
+    ],
+    "_read_main_provider": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 819,
+        "lines": 35
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 182,
+        "lines": 12
+      }
+    ],
+    "_read_tail": [
+      {
+        "file": "agent/experience_buffer.py",
+        "line": 164,
+        "lines": 6
+      },
+      {
+        "file": "mimir_cli/logs.py",
+        "line": 251,
+        "lines": 27
+      }
+    ],
+    "_reconfigure_stdio": [
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_create.py",
+        "line": 26,
+        "lines": 6
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_make_form.py",
+        "line": 36,
+        "lines": 6
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_read.py",
+        "line": 12,
+        "lines": 6
+      }
+    ],
+    "_remove_file": [
+      {
+        "file": "skills/skills_loader.py",
+        "line": 545,
+        "lines": 15
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 666,
+        "lines": 40
+      }
+    ],
+    "_require_tty": [
+      {
+        "file": "mimir_cli/main.py",
+        "line": 53,
+        "lines": 15
+      },
+      {
+        "file": "mimir_cli/main_dispatch.py",
+        "line": 7,
+        "lines": 9
+      }
+    ],
+    "_reset_agent_manager": [
+      {
+        "file": "agent/test_m3_api_chat_slice.py",
+        "line": 30,
+        "lines": 4
+      },
+      {
+        "file": "agent/test_m5_entry_checkpoint_injection_slice.py",
+        "line": 26,
+        "lines": 10
+      },
+      {
+        "file": "agent/test_m5_entry_llm_injection_slice.py",
+        "line": 69,
+        "lines": 10
+      },
+      {
+        "file": "agent/test_m5_entry_session_injection_slice.py",
+        "line": 30,
+        "lines": 10
+      },
+      {
+        "file": "agent/test_m5_entry_tool_injection_slice.py",
+        "line": 69,
+        "lines": 10
+      },
+      {
+        "file": "agent/test_m5_kernel_bundle_slice.py",
+        "line": 31,
+        "lines": 10
+      }
+    ],
+    "_reset_for_tests": [
+      {
+        "file": "gateway/exit_watchdog.py",
+        "line": 167,
+        "lines": 3
+      },
+      {
+        "file": "gateway/stack_dump.py",
+        "line": 297,
+        "lines": 12
+      }
+    ],
+    "_resolve_api_model_name": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 24,
+        "lines": 24
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 23,
+        "lines": 24
+      }
+    ],
+    "_resolve_openai_audio_client_config": [
+      {
+        "file": "tools/transcription_tools.py",
+        "line": 643,
+        "lines": 23
+      },
+      {
+        "file": "tools/tts_tool.py",
+        "line": 749,
+        "lines": 16
+      }
+    ],
+    "_resolve_summary_max_output": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 112,
+        "lines": 11
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 92,
+        "lines": 11
+      }
+    ],
+    "_rpc_call": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 99,
+        "lines": 32
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 93,
+        "lines": 32
+      }
+    ],
+    "_run": [
+      {
+        "file": "scripts/who_did.py",
+        "line": 136,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-prompt-armory/adapters.py",
+        "line": 35,
+        "lines": 7
+      }
+    ],
+    "_run_async": [
+      {
+        "file": "model_tools.py",
+        "line": 105,
+        "lines": 15
+      },
+      {
+        "file": "tools/homeassistant_tool.py",
+        "line": 207,
+        "lines": 15
+      }
+    ],
+    "_run_format_key": [
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_edit.py",
+        "line": 81,
+        "lines": 5
+      },
+      {
+        "file": "skills/.dormant/productivity/powerpoint/scripts/pptx_edit.py",
+        "line": 57,
+        "lines": 6
+      }
+    ],
+    "_run_tag": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 147,
+        "lines": 11
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 127,
+        "lines": 11
+      }
+    ],
+    "_safe_id": [
+      {
+        "file": "agent/empty_run_gate.py",
+        "line": 412,
+        "lines": 2
+      },
+      {
+        "file": "gateway/platforms/weixin.py",
+        "line": 123,
+        "lines": 7
+      }
+    ],
+    "_save": [
+      {
+        "file": "gateway/conn_downtime.py",
+        "line": 44,
+        "lines": 11
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 71,
+        "lines": 14
+      },
+      {
+        "file": "scripts/strategy_capsule.py",
+        "line": 11,
+        "lines": 2
+      }
+    ],
+    "_save_snapshots": [
+      {
+        "file": "tools/environments/modal.py",
+        "line": 44,
+        "lines": 2
+      },
+      {
+        "file": "tools/environments/singularity.py",
+        "line": 69,
+        "lines": 2
+      }
+    ],
+    "_save_state": [
+      {
+        "file": "optional-skills/productivity/telephony/scripts/telephony.py",
+        "line": 187,
+        "lines": 5
+      },
+      {
+        "file": "tools/session_search_indexer.py",
+        "line": 315,
+        "lines": 11
+      }
+    ],
+    "_seed": [
+      {
+        "file": "scripts/iq_reeval_ready_probe.py",
+        "line": 244,
+        "lines": 11
+      },
+      {
+        "file": "scripts/x1c_purge_dryrun.py",
+        "line": 93,
+        "lines": 6
+      }
+    ],
+    "_select_pool_entry": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 201,
+        "lines": 14
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 114,
+        "lines": 15
+      }
+    ],
+    "_set_reasoning_effort": [
+      {
+        "file": "mimir_cli/model_wizard.py",
+        "line": 983,
+        "lines": 6
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 125,
+        "lines": 6
+      }
+    ],
+    "_setup_dingtalk": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2140,
+        "lines": 4
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1949,
+        "lines": 4
+      }
+    ],
+    "_setup_email": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2128,
+        "lines": 4
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1937,
+        "lines": 4
+      }
+    ],
+    "_setup_feishu": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2330,
+        "lines": 170
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1955,
+        "lines": 4
+      }
+    ],
+    "_setup_signal": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2502,
+        "lines": 112
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1931,
+        "lines": 4
+      }
+    ],
+    "_setup_sms": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2134,
+        "lines": 4
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1943,
+        "lines": 4
+      }
+    ],
+    "_setup_wecom": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2146,
+        "lines": 4
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1961,
+        "lines": 4
+      }
+    ],
+    "_setup_weixin": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2203,
+        "lines": 125
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1925,
+        "lines": 4
+      }
+    ],
+    "_setup_whatsapp": [
+      {
+        "file": "mimir_cli/gateway.py",
+        "line": 2121,
+        "lines": 5
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 1907,
+        "lines": 16
+      }
+    ],
+    "_sha256": [
+      {
+        "file": "optional-skills/security/oss-forensics/scripts/evidence-store.py",
+        "line": 55,
+        "lines": 2
+      },
+      {
+        "file": "scripts/dedupe_fts_messages.py",
+        "line": 47,
+        "lines": 6
+      },
+      {
+        "file": "scripts/run_mech_checks.py",
+        "line": 74,
+        "lines": 2
+      }
+    ],
+    "_start_cron_ticker": [
+      {
+        "file": "gateway/cron_mixin.py",
+        "line": 1326,
+        "lines": 64
+      },
+      {
+        "file": "gateway/run.py",
+        "line": 976,
+        "lines": 58
+      }
+    ],
+    "_state_path": [
+      {
+        "file": "gateway/conn_downtime.py",
+        "line": 27,
+        "lines": 5
+      },
+      {
+        "file": "optional-skills/productivity/telephony/scripts/telephony.py",
+        "line": 111,
+        "lines": 2
+      },
+      {
+        "file": "tools/session_search_indexer.py",
+        "line": 287,
+        "lines": 9
+      }
+    ],
+    "_strip_inline_comment": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 340,
+        "lines": 14
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 320,
+        "lines": 14
+      }
+    ],
+    "_strip_vendor_prefix": [
+      {
+        "file": "mimir_cli/model_normalize.py",
+        "line": 156,
+        "lines": 15
+      },
+      {
+        "file": "mimir_cli/models.py",
+        "line": 1169,
+        "lines": 6
+      }
+    ],
+    "_target_to_symbol": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/solver.py",
+        "line": 237,
+        "lines": 3
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/solver.py",
+        "line": 237,
+        "lines": 3
+      }
+    ],
+    "_target_to_symbol_name": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/solver.py",
+        "line": 242,
+        "lines": 15
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/solver.py",
+        "line": 242,
+        "lines": 15
+      }
+    ],
+    "_title_slug": [
+      {
+        "file": "scripts/legacy/capsule/mimircore_tool.py",
+        "line": 113,
+        "lines": 3
+      },
+      {
+        "file": "scripts/migrate_capsules.py",
+        "line": 77,
+        "lines": 3
+      }
+    ],
+    "_to_openai_base_url": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 184,
+        "lines": 15
+      },
+      {
+        "file": "agent/auxiliary_client_new.py",
+        "line": 152,
+        "lines": 8
+      }
+    ],
+    "_token_label": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 322,
+        "lines": 6
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 225,
+        "lines": 5
+      }
+    ],
+    "_validate_file_path": [
+      {
+        "file": "tools/checkpoint_manager.py",
+        "line": 91,
+        "lines": 18
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 326,
+        "lines": 26
+      }
+    ],
+    "_warn_once": [
+      {
+        "file": "agent/experience_buffer.py",
+        "line": 65,
+        "lines": 7
+      },
+      {
+        "file": "agent/verification_ledger.py",
+        "line": 92,
+        "lines": 6
+      }
+    ],
+    "_wiki": [
+      {
+        "file": "scripts/state_engine.py",
+        "line": 36,
+        "lines": 3
+      },
+      {
+        "file": "scripts/state_watchdog.py",
+        "line": 68,
+        "lines": 3
+      }
+    ],
+    "_with_summary_prefix": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 1354,
+        "lines": 13
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 1334,
+        "lines": 13
+      }
+    ],
+    "_write_file": [
+      {
+        "file": "skills/skills_loader.py",
+        "line": 530,
+        "lines": 13
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 614,
+        "lines": 50
+      }
+    ],
+    "_write_skills_snapshot": [
+      {
+        "file": "agent/prompt_builder.py",
+        "line": 1082,
+        "lines": 15
+      },
+      {
+        "file": "agent/skill_utils.py",
+        "line": 681,
+        "lines": 22
+      }
+    ],
+    "alert_path": [
+      {
+        "file": "agent/run_health.py",
+        "line": 95,
+        "lines": 2
+      },
+      {
+        "file": "scripts/check_run_health_alerts.py",
+        "line": 67,
+        "lines": 2
+      }
+    ],
+    "analyze": [
+      {
+        "file": "agent/self_evolution/__init__.py",
+        "line": 35,
+        "lines": 27
+      },
+      {
+        "file": "scripts/post_measure_coverage.py",
+        "line": 109,
+        "lines": 24
+      },
+      {
+        "file": "scripts/probe_attest_clusters.py",
+        "line": 240,
+        "lines": 19
+      }
+    ],
+    "analyze_gaps": [
+      {
+        "file": "scheduler/tasks/auto_self_evolution.py",
+        "line": 38,
+        "lines": 30
+      },
+      {
+        "file": "skills/.dormant/mimiraether/mimiraether-self_evolution/__init__.py",
+        "line": 106,
+        "lines": 4
+      }
+    ],
+    "append_ledger": [
+      {
+        "file": "scripts/check_water_level.py",
+        "line": 153,
+        "lines": 9
+      },
+      {
+        "file": "scripts/f2c_sample_ledger.py",
+        "line": 240,
+        "lines": 26
+      }
+    ],
+    "apply_effective_window_cap": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 380,
+        "lines": 38
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 360,
+        "lines": 38
+      }
+    ],
+    "apply_evolution": [
+      {
+        "file": "scheduler/tasks/learn_and_evolve.py",
+        "line": 176,
+        "lines": 8
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 173,
+        "lines": 23
+      }
+    ],
+    "apply_ipv4_preference": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 239,
+        "lines": 27
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 205,
+        "lines": 40
+      }
+    ],
+    "audit": [
+      {
+        "file": "docs/phase0/search_first_audit.py",
+        "line": 136,
+        "lines": 70
+      },
+      {
+        "file": "tools/chroma_event_audit.py",
+        "line": 115,
+        "lines": 101
+      }
+    ],
+    "build_nudge_message": [
+      {
+        "file": "agent/intent_action_guard.py",
+        "line": 125,
+        "lines": 9
+      },
+      {
+        "file": "agent/search_first_guard.py",
+        "line": 223,
+        "lines": 6
+      },
+      {
+        "file": "agent/verify_before_report_guard.py",
+        "line": 318,
+        "lines": 13
+      }
+    ],
+    "call": [
+      {
+        "file": "scripts/probes/empty_content_diagnosis.py",
+        "line": 86,
+        "lines": 34
+      },
+      {
+        "file": "scripts/probes/empty_run_gate_budget_differential.py",
+        "line": 34,
+        "lines": 3
+      }
+    ],
+    "call_deepseek": [
+      {
+        "file": "precipitate.py",
+        "line": 57,
+        "lines": 34
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 103,
+        "lines": 35
+      }
+    ],
+    "call_llm": [
+      {
+        "file": "agent/auxiliary_client.py",
+        "line": 2285,
+        "lines": 172
+      },
+      {
+        "file": "agent/session_reflect.py",
+        "line": 575,
+        "lines": 27
+      },
+      {
+        "file": "scripts/run_distillation_standalone.py",
+        "line": 73,
+        "lines": 33
+      }
+    ],
+    "check_energy_conservation": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/world_model.py",
+        "line": 287,
+        "lines": 47
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/world_model.py",
+        "line": 287,
+        "lines": 47
+      }
+    ],
+    "check_heartbeat": [
+      {
+        "file": "scripts/run_mech_checks.py",
+        "line": 291,
+        "lines": 24
+      },
+      {
+        "file": "scripts/state_watchdog.py",
+        "line": 242,
+        "lines": 15
+      }
+    ],
+    "classify": [
+      {
+        "file": "scripts/check_card_author.py",
+        "line": 55,
+        "lines": 39
+      },
+      {
+        "file": "scripts/iq_reeval_ready_probe.py",
+        "line": 366,
+        "lines": 12
+      },
+      {
+        "file": "scripts/x1c_purge_dryrun.py",
+        "line": 75,
+        "lines": 9
+      },
+      {
+        "file": "skills/.dormant/mimiraether/mimiraether-capsule-factory/classifier.py",
+        "line": 583,
+        "lines": 3
+      },
+      {
+        "file": "tools/chroma_guard.py",
+        "line": 189,
+        "lines": 33
+      }
+    ],
+    "clear_skills_system_prompt_cache": [
+      {
+        "file": "agent/prompt_builder.py",
+        "line": 761,
+        "lines": 10
+      },
+      {
+        "file": "agent/skill_utils.py",
+        "line": 727,
+        "lines": 10
+      }
+    ],
+    "close_execution_pipeline": [
+      {
+        "file": "agent/execution_pipeline.py",
+        "line": 175,
+        "lines": 84
+      },
+      {
+        "file": "agent/execution_pipeline_sessions.py",
+        "line": 111,
+        "lines": 9
+      }
+    ],
+    "cmd_backup": [
+      {
+        "file": "mimir_cli/main.py",
+        "line": 706,
+        "lines": 8
+      },
+      {
+        "file": "scripts/state_engine.py",
+        "line": 413,
+        "lines": 5
+      }
+    ],
+    "cmd_delete": [
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 289,
+        "lines": 10
+      },
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_edit.py",
+        "line": 69,
+        "lines": 5
+      }
+    ],
+    "cmd_import": [
+      {
+        "file": "mimir_cli/main.py",
+        "line": 715,
+        "lines": 4
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 250,
+        "lines": 37
+      }
+    ],
+    "cmd_list": [
+      {
+        "file": "mimir_cli/plugins_cmd.py",
+        "line": 539,
+        "lines": 58
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 204,
+        "lines": 8
+      },
+      {
+        "file": "scripts/state_engine.py",
+        "line": 400,
+        "lines": 11
+      }
+    ],
+    "cmd_price": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 915,
+        "lines": 35
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 614,
+        "lines": 23
+      },
+      {
+        "file": "skills/.dormant/research/polymarket/scripts/polymarket.py",
+        "line": 169,
+        "lines": 9
+      }
+    ],
+    "cmd_setup": [
+      {
+        "file": "mimir_cli/main.py",
+        "line": 646,
+        "lines": 4
+      },
+      {
+        "file": "mimir_cli/memory_setup.py",
+        "line": 221,
+        "lines": 132
+      }
+    ],
+    "cmd_stats": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 334,
+        "lines": 42
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 236,
+        "lines": 42
+      },
+      {
+        "file": "optional-skills/productivity/memento-flashcards/scripts/memento_cards.py",
+        "line": 214,
+        "lines": 24
+      }
+    ],
+    "cmd_status": [
+      {
+        "file": "mimir_cli/main.py",
+        "line": 671,
+        "lines": 4
+      },
+      {
+        "file": "mimir_cli/memory_setup.py",
+        "line": 384,
+        "lines": 55
+      }
+    ],
+    "cmd_token": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 603,
+        "lines": 54
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 451,
+        "lines": 42
+      }
+    ],
+    "cmd_tx": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 498,
+        "lines": 99
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 396,
+        "lines": 49
+      }
+    ],
+    "cmd_update": [
+      {
+        "file": "mimir_cli/plugins_cmd.py",
+        "line": 401,
+        "lines": 52
+      },
+      {
+        "file": "mimir_cli/update_command.py",
+        "line": 946,
+        "lines": 495
+      }
+    ],
+    "cmd_wallet": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 382,
+        "lines": 110
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 284,
+        "lines": 106
+      }
+    ],
+    "cmd_whales": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 872,
+        "lines": 37
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 548,
+        "lines": 60
+      }
+    ],
+    "collect": [
+      {
+        "file": "scripts/b7_index_check.py",
+        "line": 68,
+        "lines": 14
+      },
+      {
+        "file": "scripts/b9_weekly_metrics.py",
+        "line": 37,
+        "lines": 44
+      },
+      {
+        "file": "scripts/check_card_author.py",
+        "line": 96,
+        "lines": 16
+      }
+    ],
+    "collision_1d": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 79,
+        "lines": 9
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 79,
+        "lines": 9
+      }
+    ],
+    "collision_2d": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 90,
+        "lines": 9
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 90,
+        "lines": 9
+      }
+    ],
+    "compress_conversation": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 1373,
+        "lines": 17
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 1353,
+        "lines": 17
+      }
+    ],
+    "convert": [
+      {
+        "file": "gateway/html_to_feishu_card.py",
+        "line": 394,
+        "lines": 43
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/extract_marker.py",
+        "line": 19,
+        "lines": 32
+      }
+    ],
+    "convert_or_fallback": [
+      {
+        "file": "gateway/html_to_feishu_card.py",
+        "line": 439,
+        "lines": 18
+      },
+      {
+        "file": "gateway/md_to_feishu_card.py",
+        "line": 208,
+        "lines": 18
+      }
+    ],
+    "create_custom_toolset": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 396,
+        "lines": 12
+      },
+      {
+        "file": "toolsets.py",
+        "line": 590,
+        "lines": 20
+      }
+    ],
+    "display_mimir_home": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 133,
+        "lines": 11
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 133,
+        "lines": 3
+      }
+    ],
+    "enabled": [
+      {
+        "file": "agent/auto_retrospective.py",
+        "line": 23,
+        "lines": 2
+      },
+      {
+        "file": "agent/compress_cooldown.py",
+        "line": 74,
+        "lines": 5
+      }
+    ],
+    "ensure_dirs": [
+      {
+        "file": "cron/jobs.py",
+        "line": 168,
+        "lines": 3
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 150,
+        "lines": 3
+      }
+    ],
+    "extract_images": [
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_read.py",
+        "line": 84,
+        "lines": 11
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/extract_pymupdf.py",
+        "line": 39,
+        "lines": 16
+      }
+    ],
+    "extract_text": [
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_read.py",
+        "line": 31,
+        "lines": 12
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/extract_pymupdf.py",
+        "line": 15,
+        "lines": 8
+      }
+    ],
+    "fetch_prices": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 268,
+        "lines": 23
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 175,
+        "lines": 23
+      }
+    ],
+    "fmt": [
+      {
+        "file": "deploy/data-surface/buzz_inbox_claim.py",
+        "line": 154,
+        "lines": 3
+      },
+      {
+        "file": "scripts/measure_wiki_edges.py",
+        "line": 355,
+        "lines": 7
+      }
+    ],
+    "free_fall": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 32,
+        "lines": 8
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 32,
+        "lines": 8
+      }
+    ],
+    "gate_enabled": [
+      {
+        "file": "agent/empty_run_gate.py",
+        "line": 122,
+        "lines": 3
+      },
+      {
+        "file": "agent/probe_attest.py",
+        "line": 55,
+        "lines": 2
+      },
+      {
+        "file": "gateway/wake_gate.py",
+        "line": 113,
+        "lines": 6
+      }
+    ],
+    "generate_evolution_code": [
+      {
+        "file": "scheduler/tasks/learn_and_evolve.py",
+        "line": 165,
+        "lines": 10
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 146,
+        "lines": 26
+      }
+    ],
+    "get_all_toolsets": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 369,
+        "lines": 10
+      },
+      {
+        "file": "toolsets.py",
+        "line": 530,
+        "lines": 23
+      }
+    ],
+    "get_config": [
+      {
+        "file": "mimir_cli/model_config/loader.py",
+        "line": 189,
+        "lines": 3
+      },
+      {
+        "file": "mimir_cli/web_server.py",
+        "line": 447,
+        "lines": 4
+      }
+    ],
+    "get_config_path": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 96,
+        "lines": 3
+      },
+      {
+        "file": "agent/skill_utils.py",
+        "line": 168,
+        "lines": 8
+      },
+      {
+        "file": "mimir_cli/config.py",
+        "line": 221,
+        "lines": 3
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 330,
+        "lines": 3
+      },
+      {
+        "file": "mimiraether_constants.py",
+        "line": 20,
+        "lines": 3
+      }
+    ],
+    "get_due_jobs": [
+      {
+        "file": "cron/jobs.py",
+        "line": 554,
+        "lines": 21
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 223,
+        "lines": 30
+      }
+    ],
+    "get_engine": [
+      {
+        "file": "agent/self_evolution/engine.py",
+        "line": 415,
+        "lines": 6
+      },
+      {
+        "file": "skills/.dormant/mimiraether/mimiraether-capsule-factory/classifier.py",
+        "line": 576,
+        "lines": 6
+      }
+    ],
+    "get_env_path": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 101,
+        "lines": 3
+      },
+      {
+        "file": "mimir_cli/config.py",
+        "line": 225,
+        "lines": 3
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 568,
+        "lines": 3
+      }
+    ],
+    "get_hermes_home": [
+      {
+        "file": "mimir_constants.py",
+        "line": 118,
+        "lines": 3
+      },
+      {
+        "file": "mimiraether_constants.py",
+        "line": 13,
+        "lines": 3
+      }
+    ],
+    "get_mimir_chroma_dir": [
+      {
+        "file": "mimir_constants.py",
+        "line": 102,
+        "lines": 9
+      },
+      {
+        "file": "tools/chroma_session_indexer.py",
+        "line": 586,
+        "lines": 4
+      }
+    ],
+    "get_mimir_dir": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 82,
+        "lines": 12
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 125,
+        "lines": 7
+      }
+    ],
+    "get_mimir_home": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 25,
+        "lines": 8
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 12,
+        "lines": 21
+      }
+    ],
+    "get_model_info": [
+      {
+        "file": "agent/models_dev.py",
+        "line": 508,
+        "lines": 9
+      },
+      {
+        "file": "mimir_cli/web_server.py",
+        "line": 474,
+        "lines": 74
+      }
+    ],
+    "get_optional_skills_dir": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 67,
+        "lines": 13
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 139,
+        "lines": 8
+      }
+    ],
+    "get_persistent_path": [
+      {
+        "file": "agent/memory_write_facade.py",
+        "line": 20,
+        "lines": 2
+      },
+      {
+        "file": "agent/persistent_store.py",
+        "line": 173,
+        "lines": 2
+      }
+    ],
+    "get_project_root": [
+      {
+        "file": "mimir_cli/config.py",
+        "line": 229,
+        "lines": 3
+      },
+      {
+        "file": "mimir_cli/uninstall.py",
+        "line": 29,
+        "lines": 3
+      }
+    ],
+    "get_skills_dir": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 62,
+        "lines": 3
+      },
+      {
+        "file": "agent/skill_utils.py",
+        "line": 159,
+        "lines": 7
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 563,
+        "lines": 3
+      }
+    ],
+    "get_stats": [
+      {
+        "file": "agent/server.py",
+        "line": 219,
+        "lines": 11
+      },
+      {
+        "file": "agent/tool_call_cache.py",
+        "line": 68,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/mimiraether/mimiraether-capsule-factory/classifier.py",
+        "line": 603,
+        "lines": 3
+      }
+    ],
+    "get_subprocess_home": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 146,
+        "lines": 14
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 313,
+        "lines": 15
+      }
+    ],
+    "get_tool_functions": [
+      {
+        "file": "scripts/legacy/capsule/mimircore_tool.py",
+        "line": 537,
+        "lines": 3
+      },
+      {
+        "file": "tools/builtin.py",
+        "line": 400,
+        "lines": 3
+      }
+    ],
+    "get_toolset": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 270,
+        "lines": 29
+      },
+      {
+        "file": "toolsets.py",
+        "line": 419,
+        "lines": 13
+      }
+    ],
+    "get_toolset_info": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 410,
+        "lines": 16
+      },
+      {
+        "file": "toolsets.py",
+        "line": 614,
+        "lines": 25
+      }
+    ],
+    "get_toolset_names": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 381,
+        "lines": 4
+      },
+      {
+        "file": "toolsets.py",
+        "line": 555,
+        "lines": 12
+      }
+    ],
+    "guard_enabled": [
+      {
+        "file": "agent/intent_action_guard.py",
+        "line": 38,
+        "lines": 6
+      },
+      {
+        "file": "agent/search_first_guard.py",
+        "line": 49,
+        "lines": 6
+      },
+      {
+        "file": "agent/verify_before_report_guard.py",
+        "line": 26,
+        "lines": 3
+      }
+    ],
+    "health_check": [
+      {
+        "file": "cron/cron_check.py",
+        "line": 306,
+        "lines": 11
+      },
+      {
+        "file": "optional-skills/mcp/fastmcp/templates/api_wrapper.py",
+        "line": 33,
+        "lines": 4
+      }
+    ],
+    "inclined_plane": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 101,
+        "lines": 11
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 101,
+        "lines": 11
+      }
+    ],
+    "infer": [
+      {
+        "file": "skills/.dormant/productivity/xlsx/scripts/csv_to_xlsx.py",
+        "line": 34,
+        "lines": 17
+      },
+      {
+        "file": "skills/.dormant/productivity/xlsx/scripts/xlsx_edit.py",
+        "line": 57,
+        "lines": 17
+      }
+    ],
+    "install_attribution_on_ancestor_handler": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 284,
+        "lines": 17
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 264,
+        "lines": 17
+      }
+    ],
+    "install_compress_attribution_on": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 242,
+        "lines": 16
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 222,
+        "lines": 16
+      }
+    ],
+    "is_container": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 190,
+        "lines": 26
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 283,
+        "lines": 26
+      }
+    ],
+    "is_termux": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 221,
+        "lines": 12
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 249,
+        "lines": 8
+      }
+    ],
+    "is_wsl": [
+      {
+        "file": "agent/mimir_constants.py",
+        "line": 169,
+        "lines": 16
+      },
+      {
+        "file": "mimir_constants.py",
+        "line": 262,
+        "lines": 16
+      }
+    ],
+    "isolate_checkpoints": [
+      {
+        "file": "agent/test_m3_api_chat_slice.py",
+        "line": 23,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m3_cli_quick_task_slice.py",
+        "line": 23,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m5_entry_checkpoint_injection_slice.py",
+        "line": 19,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m5_entry_llm_injection_slice.py",
+        "line": 23,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m5_entry_session_injection_slice.py",
+        "line": 23,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m5_entry_tool_injection_slice.py",
+        "line": 23,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m5_kernel_bundle_slice.py",
+        "line": 24,
+        "lines": 5
+      }
+    ],
+    "ledger_path": [
+      {
+        "file": "agent/run_health.py",
+        "line": 91,
+        "lines": 2
+      },
+      {
+        "file": "agent/verification_ledger.py",
+        "line": 61,
+        "lines": 17
+      },
+      {
+        "file": "scripts/check_water_level.py",
+        "line": 149,
+        "lines": 2
+      },
+      {
+        "file": "scripts/wiki_wake_scan.py",
+        "line": 105,
+        "lines": 20
+      }
+    ],
+    "list_templates": [
+      {
+        "file": "optional-skills/creative/meme-generation/scripts/generate_meme.py",
+        "line": 387,
+        "lines": 10
+      },
+      {
+        "file": "optional-skills/mcp/fastmcp/scripts/scaffold_fastmcp.py",
+        "line": 16,
+        "lines": 2
+      }
+    ],
+    "load": [
+      {
+        "file": "agent/persistent_store.py",
+        "line": 424,
+        "lines": 3
+      },
+      {
+        "file": "scripts/probes/empty_run_gate_budget_differential.py",
+        "line": 26,
+        "lines": 6
+      }
+    ],
+    "load_config": [
+      {
+        "file": "mimir_cli/config.py",
+        "line": 2443,
+        "lines": 25
+      },
+      {
+        "file": "mimir_cli/model_config/loader.py",
+        "line": 185,
+        "lines": 3
+      },
+      {
+        "file": "scripts/legacy/capsule/gen_and_score.py",
+        "line": 18,
+        "lines": 3
+      }
+    ],
+    "load_env": [
+      {
+        "file": "mimir_cli/config.py",
+        "line": 2596,
+        "lines": 27
+      },
+      {
+        "file": "scripts/probes/empty_content_diagnosis.py",
+        "line": 30,
+        "lines": 10
+      }
+    ],
+    "load_jobs": [
+      {
+        "file": "cron/cron_check.py",
+        "line": 59,
+        "lines": 8
+      },
+      {
+        "file": "cron/jobs.py",
+        "line": 173,
+        "lines": 26
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 154,
+        "lines": 28
+      }
+    ],
+    "load_ledger": [
+      {
+        "file": "scripts/probe_attest_clusters.py",
+        "line": 135,
+        "lines": 32
+      },
+      {
+        "file": "skills/.dormant/research/grounded-citations/scripts/sources.py",
+        "line": 88,
+        "lines": 10
+      }
+    ],
+    "load_state": [
+      {
+        "file": "scheduler/tasks/learn_and_evolve.py",
+        "line": 55,
+        "lines": 6
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 68,
+        "lines": 5
+      }
+    ],
+    "log": [
+      {
+        "file": "scheduler/tasks/auto_self_evolution.py",
+        "line": 27,
+        "lines": 3
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve.py",
+        "line": 52,
+        "lines": 2
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 65,
+        "lines": 2
+      }
+    ],
+    "log_line": [
+      {
+        "file": "deploy/data-surface/buzz_inbox_claim.py",
+        "line": 51,
+        "lines": 7
+      },
+      {
+        "file": "scripts/wiki_wake_scan.py",
+        "line": 406,
+        "lines": 8
+      }
+    ],
+    "managed_nous_tools_enabled": [
+      {
+        "file": "mimiraether_constants.py",
+        "line": 24,
+        "lines": 4
+      },
+      {
+        "file": "tools/tool_backend_helpers.py",
+        "line": 16,
+        "lines": 3
+      }
+    ],
+    "mark_job_run": [
+      {
+        "file": "cron/jobs.py",
+        "line": 577,
+        "lines": 33
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 254,
+        "lines": 24
+      }
+    ],
+    "match_formula": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/formulas/mechanics.py",
+        "line": 315,
+        "lines": 50
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/formulas/mechanics.py",
+        "line": 315,
+        "lines": 50
+      }
+    ],
+    "measure": [
+      {
+        "file": "scripts/check_window_parity.py",
+        "line": 84,
+        "lines": 18
+      },
+      {
+        "file": "scripts/measure_wiki_edges.py",
+        "line": 304,
+        "lines": 49
+      }
+    ],
+    "migrator": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 20,
+        "lines": 10
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 20,
+        "lines": 10
+      }
+    ],
+    "mimir_home": [
+      {
+        "file": "scripts/check_dir_perms.py",
+        "line": 28,
+        "lines": 8
+      },
+      {
+        "file": "scripts/check_run_health_alerts.py",
+        "line": 51,
+        "lines": 14
+      }
+    ],
+    "normalize": [
+      {
+        "file": "agent/persistent_normalize.py",
+        "line": 215,
+        "lines": 14
+      },
+      {
+        "file": "scripts/contradiction_family_probe.py",
+        "line": 33,
+        "lines": 2
+      },
+      {
+        "file": "scripts/wiki_quality_report.py",
+        "line": 97,
+        "lines": 9
+      }
+    ],
+    "normalize_model_for_provider": [
+      {
+        "file": "agent/model_normalize.py",
+        "line": 9,
+        "lines": 31
+      },
+      {
+        "file": "mimir_cli/model_normalize.py",
+        "line": 296,
+        "lines": 107
+      }
+    ],
+    "normalize_provider": [
+      {
+        "file": "mimir_cli/models.py",
+        "line": 1119,
+        "lines": 9
+      },
+      {
+        "file": "mimir_cli/providers.py",
+        "line": 281,
+        "lines": 8
+      }
+    ],
+    "now": [
+      {
+        "file": "cron/cron_check.py",
+        "line": 41,
+        "lines": 3
+      },
+      {
+        "file": "cron/jobs.py",
+        "line": 164,
+        "lines": 2
+      }
+    ],
+    "observe": [
+      {
+        "file": "agent/hook_observe.py",
+        "line": 67,
+        "lines": 39
+      },
+      {
+        "file": "agent/probe_attest.py",
+        "line": 191,
+        "lines": 8
+      }
+    ],
+    "parse_args": [
+      {
+        "file": "cron/cron_check.py",
+        "line": 346,
+        "lines": 37
+      },
+      {
+        "file": "optional-skills/migration/openclaw-migration/scripts/openclaw_to_hermes.py",
+        "line": 2641,
+        "lines": 46
+      }
+    ],
+    "parse_cards": [
+      {
+        "file": "scripts/state_engine.py",
+        "line": 141,
+        "lines": 24
+      },
+      {
+        "file": "scripts/state_watchdog.py",
+        "line": 98,
+        "lines": 31
+      }
+    ],
+    "parse_pages": [
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_page_image.py",
+        "line": 19,
+        "lines": 18
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_split.py",
+        "line": 10,
+        "lines": 17
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_stamp.py",
+        "line": 23,
+        "lines": 17
+      }
+    ],
+    "pendulum": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 58,
+        "lines": 19
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 58,
+        "lines": 19
+      }
+    ],
+    "predict": [
+      {
+        "file": "agent/intent_predictor.py",
+        "line": 88,
+        "lines": 20
+      },
+      {
+        "file": "docs/archive/world-model-20260803/world_model_spike.py",
+        "line": 224,
+        "lines": 38
+      },
+      {
+        "file": "scripts/x1c_purge_dryrun.py",
+        "line": 47,
+        "lines": 26
+      }
+    ],
+    "print_header": [
+      {
+        "file": "mimir_cli/cli_output.py",
+        "line": 36,
+        "lines": 3
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 152,
+        "lines": 4
+      }
+    ],
+    "print_json": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 199,
+        "lines": 2
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 160,
+        "lines": 2
+      }
+    ],
+    "projectile": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 42,
+        "lines": 14
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 42,
+        "lines": 14
+      }
+    ],
+    "prompt": [
+      {
+        "file": "mimir_cli/cli_output.py",
+        "line": 44,
+        "lines": 26
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 196,
+        "lines": 19
+      }
+    ],
+    "prompt_yes_no": [
+      {
+        "file": "mimir_cli/cli_output.py",
+        "line": 72,
+        "lines": 7
+      },
+      {
+        "file": "mimir_cli/setup.py",
+        "line": 267,
+        "lines": 22
+      }
+    ],
+    "q": [
+      {
+        "file": "scripts/b9_weekly_metrics.py",
+        "line": 30,
+        "lines": 5
+      },
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_comments.py",
+        "line": 40,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_revisions.py",
+        "line": 40,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/productivity/docx/tests/test_docx_skill.py",
+        "line": 242,
+        "lines": 2
+      }
+    ],
+    "quality_outcome_for": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 2249,
+        "lines": 19
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 2039,
+        "lines": 19
+      }
+    ],
+    "query": [
+      {
+        "file": "optional-skills/mcp/fastmcp/templates/database_server.py",
+        "line": 64,
+        "lines": 10
+      },
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 272,
+        "lines": 6
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 272,
+        "lines": 6
+      }
+    ],
+    "rc_for": [
+      {
+        "file": "scripts/check_run_health_alerts.py",
+        "line": 266,
+        "lines": 10
+      },
+      {
+        "file": "scripts/check_water_level.py",
+        "line": 204,
+        "lines": 3
+      }
+    ],
+    "read_records": [
+      {
+        "file": "agent/probe_attest.py",
+        "line": 111,
+        "lines": 15
+      },
+      {
+        "file": "agent/verification_ledger.py",
+        "line": 151,
+        "lines": 20
+      },
+      {
+        "file": "gateway/exit_record.py",
+        "line": 228,
+        "lines": 21
+      }
+    ],
+    "read_text": [
+      {
+        "file": "optional-skills/migration/openclaw-migration/scripts/openclaw_to_hermes.py",
+        "line": 304,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_read.py",
+        "line": 28,
+        "lines": 7
+      }
+    ],
+    "record": [
+      {
+        "file": "agent/auto_retrospective.py",
+        "line": 47,
+        "lines": 24
+      },
+      {
+        "file": "heartbeat/soft_beat.py",
+        "line": 18,
+        "lines": 12
+      }
+    ],
+    "redact_key": [
+      {
+        "file": "mimir_cli/config.py",
+        "line": 2896,
+        "lines": 7
+      },
+      {
+        "file": "mimir_cli/status.py",
+        "line": 29,
+        "lines": 7
+      }
+    ],
+    "refresh_nous_oauth_from_state": [
+      {
+        "file": "agent/credential_pool.py",
+        "line": 1925,
+        "lines": 108
+      },
+      {
+        "file": "mimir_cli/auth.py",
+        "line": 203,
+        "lines": 3
+      }
+    ],
+    "remove_wrapper_script": [
+      {
+        "file": "mimir_cli/profiles.py",
+        "line": 325,
+        "lines": 13
+      },
+      {
+        "file": "mimir_cli/uninstall.py",
+        "line": 100,
+        "lines": 20
+      }
+    ],
+    "repo_root": [
+      {
+        "file": "scripts/check_scripts_syntax.py",
+        "line": 80,
+        "lines": 3
+      },
+      {
+        "file": "scripts/who_did.py",
+        "line": 147,
+        "lines": 3
+      }
+    ],
+    "report": [
+      {
+        "file": "heartbeat/capability_snapshot.py",
+        "line": 260,
+        "lines": 45
+      },
+      {
+        "file": "optional-skills/research/drug-discovery/scripts/ro5_screen.py",
+        "line": 26,
+        "lines": 5
+      }
+    ],
+    "resolve": [
+      {
+        "file": "scripts/b7_index_check.py",
+        "line": 91,
+        "lines": 19
+      },
+      {
+        "file": "scripts/dead_code_gate.py",
+        "line": 88,
+        "lines": 20
+      },
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_revisions.py",
+        "line": 96,
+        "lines": 6
+      }
+    ],
+    "resolve_api_key_provider_credentials": [
+      {
+        "file": "agent/provider_registry.py",
+        "line": 104,
+        "lines": 25
+      },
+      {
+        "file": "mimir_cli/auth.py",
+        "line": 118,
+        "lines": 6
+      }
+    ],
+    "resolve_effective_window_cap": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 356,
+        "lines": 22
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 336,
+        "lines": 22
+      }
+    ],
+    "resolve_external_process_provider_credentials": [
+      {
+        "file": "agent/provider_registry.py",
+        "line": 133,
+        "lines": 7
+      },
+      {
+        "file": "mimir_cli/auth.py",
+        "line": 125,
+        "lines": 3
+      }
+    ],
+    "resolve_multiple_toolsets": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 336,
+        "lines": 6
+      },
+      {
+        "file": "toolsets.py",
+        "line": 494,
+        "lines": 17
+      }
+    ],
+    "resolve_runtime_provider": [
+      {
+        "file": "agent/runtime_provider.py",
+        "line": 71,
+        "lines": 72
+      },
+      {
+        "file": "mimir_cli/runtime_provider.py",
+        "line": 649,
+        "lines": 242
+      }
+    ],
+    "resolve_threshold_percent": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 420,
+        "lines": 33
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 400,
+        "lines": 33
+      }
+    ],
+    "resolve_threshold_tokens": [
+      {
+        "file": "agent/context_compressor.py",
+        "line": 455,
+        "lines": 49
+      },
+      {
+        "file": "scripts/migrations/20260917_h2_cross_run/pre/context_compressor.py",
+        "line": 435,
+        "lines": 49
+      }
+    ],
+    "resolve_token_name": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 303,
+        "lines": 17
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 210,
+        "lines": 13
+      }
+    ],
+    "resolve_toolset": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 301,
+        "lines": 33
+      },
+      {
+        "file": "toolsets.py",
+        "line": 434,
+        "lines": 58
+      }
+    ],
+    "rpc_batch": [
+      {
+        "file": "optional-skills/blockchain/base/scripts/base_client.py",
+        "line": 166,
+        "lines": 16
+      },
+      {
+        "file": "optional-skills/blockchain/solana/scripts/solana_client.py",
+        "line": 131,
+        "lines": 23
+      }
+    ],
+    "run_eval": [
+      {
+        "file": "scripts/legacy/capsule/eval_capsule_gdi.py",
+        "line": 39,
+        "lines": 23
+      },
+      {
+        "file": "scripts/legacy/capsule/gen_and_score.py",
+        "line": 41,
+        "lines": 23
+      },
+      {
+        "file": "scripts/task_loop.py",
+        "line": 89,
+        "lines": 30
+      }
+    ],
+    "run_raw": [
+      {
+        "file": "skills/.dormant/productivity/docx/tests/test_docx_skill.py",
+        "line": 246,
+        "lines": 5
+      },
+      {
+        "file": "skills/.dormant/productivity/powerpoint/tests/test_powerpoint_skill.py",
+        "line": 265,
+        "lines": 5
+      }
+    ],
+    "run_selftest": [
+      {
+        "file": "agent/verify_before_report_guard.py",
+        "line": 509,
+        "lines": 36
+      },
+      {
+        "file": "scripts/check_persistent_invariants.py",
+        "line": 260,
+        "lines": 7
+      }
+    ],
+    "save": [
+      {
+        "file": "agent/persistent_store.py",
+        "line": 429,
+        "lines": 4
+      },
+      {
+        "file": "precipitate.py",
+        "line": 93,
+        "lines": 8
+      }
+    ],
+    "save_config": [
+      {
+        "file": "mimir_cli/config.py",
+        "line": 2567,
+        "lines": 27
+      },
+      {
+        "file": "scripts/strategy_target.py",
+        "line": 30,
+        "lines": 3
+      }
+    ],
+    "save_evolution_log": [
+      {
+        "file": "scheduler/tasks/auto_self_evolution.py",
+        "line": 119,
+        "lines": 51
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 244,
+        "lines": 62
+      }
+    ],
+    "save_jobs": [
+      {
+        "file": "cron/cron_check.py",
+        "line": 69,
+        "lines": 15
+      },
+      {
+        "file": "cron/jobs.py",
+        "line": 201,
+        "lines": 8
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 183,
+        "lines": 13
+      }
+    ],
+    "save_state": [
+      {
+        "file": "scheduler/tasks/learn_and_evolve.py",
+        "line": 62,
+        "lines": 5
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 74,
+        "lines": 28
+      }
+    ],
+    "scan_file": [
+      {
+        "file": "scripts/audit_send_paths.py",
+        "line": 127,
+        "lines": 34
+      },
+      {
+        "file": "tools/skills_guard.py",
+        "line": 583,
+        "lines": 64
+      }
+    ],
+    "scenario": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 20,
+        "lines": 6
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py",
+        "line": 20,
+        "lines": 6
+      }
+    ],
+    "search": [
+      {
+        "file": "optional-skills/health/fitness-nutrition/scripts/nutrition_search.py",
+        "line": 25,
+        "lines": 14
+      },
+      {
+        "file": "skills/.dormant/research/arxiv/arxiv/scripts/search_arxiv.py",
+        "line": 20,
+        "lines": 60
+      },
+      {
+        "file": "skills/.dormant/research/arxiv/scripts/search_arxiv.py",
+        "line": 20,
+        "lines": 60
+      }
+    ],
+    "sha256_file": [
+      {
+        "file": "optional-skills/migration/openclaw-migration/scripts/openclaw_to_hermes.py",
+        "line": 296,
+        "lines": 6
+      },
+      {
+        "file": "scripts/check_shell_anchor.py",
+        "line": 40,
+        "lines": 10
+      },
+      {
+        "file": "scripts/state_engine.py",
+        "line": 184,
+        "lines": 3
+      }
+    ],
+    "should_block_text_only_finish": [
+      {
+        "file": "agent/intent_action_guard.py",
+        "line": 84,
+        "lines": 39
+      },
+      {
+        "file": "agent/search_first_guard.py",
+        "line": 205,
+        "lines": 16
+      }
+    ],
+    "signal_handler": [
+      {
+        "file": "scheduler/tasks/learn_and_evolve.py",
+        "line": 43,
+        "lines": 5
+      },
+      {
+        "file": "scheduler/tasks/learn_and_evolve_8h.py",
+        "line": 54,
+        "lines": 4
+      }
+    ],
+    "skill_manage": [
+      {
+        "file": "skills/skills_loader.py",
+        "line": 562,
+        "lines": 63
+      },
+      {
+        "file": "tools/skill_manager_tool.py",
+        "line": 712,
+        "lines": 59
+      }
+    ],
+    "skills_command": [
+      {
+        "file": "mimir_cli/skills_config.py",
+        "line": 127,
+        "lines": 53
+      },
+      {
+        "file": "mimir_cli/skills_hub.py",
+        "line": 158,
+        "lines": 21
+      }
+    ],
+    "solver": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 15,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 15,
+        "lines": 2
+      }
+    ],
+    "start_gateway": [
+      {
+        "file": "gateway/cron_mixin.py",
+        "line": 1392,
+        "lines": 113
+      },
+      {
+        "file": "gateway/run.py",
+        "line": 1036,
+        "lines": 395
+      }
+    ],
+    "state_path": [
+      {
+        "file": "agent/compress_cooldown.py",
+        "line": 102,
+        "lines": 7
+      },
+      {
+        "file": "agent/run_health.py",
+        "line": 99,
+        "lines": 2
+      }
+    ],
+    "status": [
+      {
+        "file": "gateway/exit_watchdog.py",
+        "line": 154,
+        "lines": 11
+      },
+      {
+        "file": "gateway/stack_dump.py",
+        "line": 285,
+        "lines": 10
+      }
+    ],
+    "strip_code": [
+      {
+        "file": "scripts/measure_wiki_edges.py",
+        "line": 111,
+        "lines": 5
+      },
+      {
+        "file": "scripts/wiki_quality_report.py",
+        "line": 119,
+        "lines": 17
+      }
+    ],
+    "summarize": [
+      {
+        "file": "gateway/exit_record.py",
+        "line": 325,
+        "lines": 16
+      },
+      {
+        "file": "gateway/work_status.py",
+        "line": 41,
+        "lines": 12
+      },
+      {
+        "file": "scripts/check_run_health_alerts.py",
+        "line": 175,
+        "lines": 49
+      },
+      {
+        "file": "scripts/task_loop.py",
+        "line": 226,
+        "lines": 21
+      }
+    ],
+    "test_adaptive_speed": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 122,
+        "lines": 12
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 122,
+        "lines": 12
+      }
+    ],
+    "test_adaptive_stability": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 89,
+        "lines": 12
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 89,
+        "lines": 12
+      }
+    ],
+    "test_adaptive_vs_fixed": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 103,
+        "lines": 17
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 103,
+        "lines": 17
+      }
+    ],
+    "test_backward_compat": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 136,
+        "lines": 13
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 136,
+        "lines": 13
+      }
+    ],
+    "test_compute_energy_free_fall": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 37,
+        "lines": 19
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 37,
+        "lines": 19
+      }
+    ],
+    "test_compute_energy_static_body": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 58,
+        "lines": 11
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 58,
+        "lines": 11
+      }
+    ],
+    "test_e2e_system2_to_system1": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 163,
+        "lines": 29
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 163,
+        "lines": 29
+      }
+    ],
+    "test_elastic_collision": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 68,
+        "lines": 12
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 68,
+        "lines": 12
+      }
+    ],
+    "test_energy_timeseries_basic": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 71,
+        "lines": 16
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 71,
+        "lines": 16
+      }
+    ],
+    "test_free_fall_velocity": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 34,
+        "lines": 13
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 34,
+        "lines": 13
+      }
+    ],
+    "test_inclined_plane_accel": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 51,
+        "lines": 13
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 51,
+        "lines": 13
+      }
+    ],
+    "test_memory_buffer": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 9,
+        "lines": 14
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 9,
+        "lines": 14
+      }
+    ],
+    "test_memory_state_window": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 25,
+        "lines": 10
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 25,
+        "lines": 10
+      }
+    ],
+    "test_missing_method_not_port": [
+      {
+        "file": "agent/test_m5_kernel_replaceability_slice.py",
+        "line": 40,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m5_session_restore_port_slice.py",
+        "line": 23,
+        "lines": 5
+      },
+      {
+        "file": "agent/test_m5_tool_port_slice.py",
+        "line": 38,
+        "lines": 5
+      }
+    ],
+    "test_multi_body_energy": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 165,
+        "lines": 16
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 165,
+        "lines": 16
+      }
+    ],
+    "test_projectile_range": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 100,
+        "lines": 13
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 100,
+        "lines": 13
+      }
+    ],
+    "test_reset_clears_memory": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 151,
+        "lines": 12
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py",
+        "line": 151,
+        "lines": 12
+      }
+    ],
+    "test_skill_migrator_basic": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 117,
+        "lines": 23
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 117,
+        "lines": 23
+      }
+    ],
+    "test_skill_migrator_no_cache_for_diff_params": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 142,
+        "lines": 6
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 142,
+        "lines": 6
+      }
+    ],
+    "test_skill_migrator_stats": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 150,
+        "lines": 9
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 150,
+        "lines": 9
+      }
+    ],
+    "test_spring_period": [
+      {
+        "file": "skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 84,
+        "lines": 12
+      },
+      {
+        "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
+        "line": 84,
+        "lines": 12
+      }
+    ],
+    "tick": [
+      {
+        "file": "cron/scheduler.py",
+        "line": 59,
+        "lines": 59
+      },
+      {
+        "file": "scripts/state_watchdog.py",
+        "line": 160,
+        "lines": 80
+      }
+    ],
+    "validate": [
+      {
+        "file": "skills/.dormant/productivity/docx/scripts/docx_validate.py",
+        "line": 54,
+        "lines": 89
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/scripts/pdf_form_layout.py",
+        "line": 69,
+        "lines": 31
+      }
+    ],
+    "validate_toolset": [
+      {
+        "file": "tools/toolsets.py",
+        "line": 387,
+        "lines": 7
+      },
+      {
+        "file": "toolsets.py",
+        "line": 571,
+        "lines": 17
+      }
+    ],
+    "verdict": [
+      {
+        "file": "scripts/check_water_level.py",
+        "line": 134,
+        "lines": 13
+      },
+      {
+        "file": "tools/chroma_event_audit.py",
+        "line": 221,
+        "lines": 36
+      }
+    ],
+    "workdir": [
+      {
+        "file": "skills/.dormant/productivity/docx/tests/test_docx_skill.py",
+        "line": 52,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/productivity/pdf/tests/test_pdf_skill.py",
+        "line": 26,
+        "lines": 2
+      },
+      {
+        "file": "skills/.dormant/productivity/powerpoint/tests/test_powerpoint_skill.py",
+        "line": 32,
+        "lines": 2
+      }
+    ],
+    "write_claim": [
+      {
+        "file": "deploy/data-surface/buzz_inbox_claim.py",
+        "line": 99,
+        "lines": 10
+      },
+      {
+        "file": "scripts/wiki_wake_scan.py",
+        "line": 331,
+        "lines": 5
+      }
+    ],
+    "write_json": [
+      {
+        "file": "skills/.dormant/productivity/powerpoint/tests/test_powerpoint_skill.py",
+        "line": 26,
+        "lines": 3
+      },
+      {
+        "file": "tools/wave6_evidence.py",
+        "line": 260,
+        "lines": 6
+      }
+    ],
+    "write_window": [
+      {
+        "file": "agent/persistent_store.py",
+        "line": 81,
+        "lines": 66
+      },
+      {
+        "file": "cron/jobs.py",
+        "line": 95,
+        "lines": 34
+      },
+      {
+        "file": "scheduler/jobs.py",
+        "line": 80,
+        "lines": 34
+      }
+    ]
+  },
+  "meta": {
+    "excluded_entry_names": [
+      "main",
+      "selftest",
+      "_selftest",
+      "run",
+      "check",
+      "scan",
+      "evaluate",
+      "render"
+    ],
+    "files": 705,
+    "lines": 269596,
+    "mergeable_lines": 4838,
+    "names": 310,
+    "ref": "62e1c00bbdc0",
+    "sha": "62e1c00bbdc08c053b3a37e5b575c48ef1481899"
+  }
+}
