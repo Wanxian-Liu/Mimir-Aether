@@ -1,0 +1,102 @@
+[
+ {
+  "lines": 297,
+  "path": "scripts/format_bridge.py",
+  "mod": "format_bridge"
+ },
+ {
+  "lines": 283,
+  "path": "scripts/dream_contradiction_probe.py",
+  "mod": "dream_contradiction_probe"
+ },
+ {
+  "lines": 245,
+  "path": "scripts/god_apply_router_split.py",
+  "mod": "god_apply_router_split"
+ },
+ {
+  "lines": 236,
+  "path": "scripts/contradiction_dedup_probe.py",
+  "mod": "contradiction_dedup_probe"
+ },
+ {
+  "lines": 225,
+  "path": "scripts/cron_chain_health.py",
+  "mod": "cron_chain_health"
+ },
+ {
+  "lines": 223,
+  "path": "scripts/delegate_ledger_smoke.py",
+  "mod": "delegate_ledger_smoke"
+ },
+ {
+  "lines": 208,
+  "path": "scripts/p1_3_autofix.py",
+  "mod": "p1_3_autofix"
+ },
+ {
+  "lines": 195,
+  "path": "scripts/check_receipt_selflimit.py",
+  "mod": "check_receipt_selflimit"
+ },
+ {
+  "lines": 187,
+  "path": "scripts/skills_dormant_audit.py",
+  "mod": "skills_dormant_audit"
+ },
+ {
+  "lines": 182,
+  "path": "scripts/moltbook_hand_calc.py",
+  "mod": "moltbook_hand_calc"
+ },
+ {
+  "lines": 181,
+  "path": "scripts/cron_backfill_disable_reasons.py",
+  "mod": "cron_backfill_disable_reasons"
+ },
+ {
+  "lines": 179,
+  "path": "scripts/p4b_fm_migrate.py",
+  "mod": "p4b_fm_migrate"
+ },
+ {
+  "lines": 177,
+  "path": "scripts/check_feishu_delivery_visibility.py",
+  "mod": "check_feishu_delivery_visibility"
+ },
+ {
+  "lines": 175,
+  "path": "scripts/f2_drill.py",
+  "mod": "f2_drill"
+ },
+ {
+  "lines": 173,
+  "path": "scripts/memory_prune_dryrun.py",
+  "mod": "memory_prune_dryrun"
+ },
+ {
+  "lines": 169,
+  "path": "scripts/distill_direct.py",
+  "mod": "distill_direct"
+ },
+ {
+  "lines": 166,
+  "path": "scripts/skill_prompt_budget.py",
+  "mod": "skill_prompt_budget"
+ },
+ {
+  "lines": 166,
+  "path": "scripts/probes/empty_run_gate_independent_verify.py",
+  "mod": "empty_run_gate_independent_verify"
+ },
+ {
+  "lines": 166,
+  "path": "scripts/audit_skill_usage.py",
+  "mod": "audit_skill_usage"
+ },
+ {
+  "lines": 164,
+  "path": "scripts/probes/f1_graceful_stop_probe.py",
+  "mod": "f1_graceful_stop_probe"
+ }
+]

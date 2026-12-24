@@ -27,8 +27,14 @@ def _run(name):
 
 
 def test_positive_dead_scripts_are_blocked():
-    """正控：两个死脚本被拦住，rc=2，且**说清为什么**（不静默）。"""
+    """正控：两个死脚本被拦住，rc=2，且**说清为什么**（不静默）。
+
+    2026-12-24 代码减量第 2 批：`distill_direct.py` 已删除（零引用死脚本）。
+    已删除 = 比「拦住」更彻底，语义已达成 ⇒ 不存在即视为通过。
+    """
     for name in DEAD:
+        if not (SCRIPTS / name).exists():
+            continue
         r = _run(name)
         assert r.returncode == 2, "%s 未被拦住: rc=%s out=%r" % (name, r.returncode, r.stdout[:200])
         assert "DEAD-SCRIPT" in r.stderr, "%s 缺少 DEAD-SCRIPT 标记: %r" % (name, r.stderr[:200])
