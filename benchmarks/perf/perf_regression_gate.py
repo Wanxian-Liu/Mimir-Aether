@@ -30,6 +30,8 @@ def main() -> int:
     ap.add_argument("--threshold", type=float, default=20.0,
                     help="p50 退化容忍百分比（默认 20）")
     ap.add_argument("--iters", type=int, default=10)
+    ap.add_argument("--rounds", type=int, default=3,
+                    help="重复采样轮数，取 p50 的中位数（默认 3）——压机器噪声")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -44,14 +46,29 @@ def main() -> int:
 
     out = HERE / "results" / "_gate_tmp.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    rc = subprocess.run(
-        [sys.executable, str(HARNESS), "--iters", str(args.iters), "--json", str(out)],
-        cwd=str(HERE.parent.parent), capture_output=True, text=True,
-    )
-    if rc.returncode != 0:
-        print("ERROR: harness rc=%d %s" % (rc.returncode, rc.stderr[-200:]), file=sys.stderr)
-        return 3
-    cur = json.loads(out.read_text(encoding="utf-8")).get("handlers", {})
+
+    # 2026-12-24: 单次采样假红实证 —— H1 的 p50 在 1.02~2.45ms 间抖动，
+    # 5 次单轮采样里 2 次报 REGRESS（+68%），中位数 1.23ms 低于基线 1.46ms。
+    # 修法：跑 rounds 轮，逐环节取 p50 的中位数再比基线（噪声下取中位数收敛）。
+    samples: dict[str, list[float]] = {}
+    for _ in range(max(1, args.rounds)):
+        rc = subprocess.run(
+            [sys.executable, str(HARNESS), "--iters", str(args.iters), "--json", str(out)],
+            cwd=str(HERE.parent.parent), capture_output=True, text=True,
+        )
+        if rc.returncode != 0:
+            print("ERROR: harness rc=%d %s" % (rc.returncode, rc.stderr[-200:]), file=sys.stderr)
+            return 3
+        h = json.loads(out.read_text(encoding="utf-8")).get("handlers", {})
+        for k, v in h.items():
+            if "p50" in v:
+                samples.setdefault(k, []).append(v["p50"])
+    cur = {}
+    for k, vs in samples.items():
+        vs_sorted = sorted(vs)
+        n = len(vs_sorted)
+        med = vs_sorted[n // 2] if n % 2 else (vs_sorted[n // 2 - 1] + vs_sorted[n // 2]) / 2
+        cur[k] = {"p50": med, "rounds": n}
 
     rows = []
     regressed = []
@@ -82,7 +99,7 @@ def main() -> int:
                       "delta_pct": p} for n, b, c, v, p in rows],
         }, ensure_ascii=False, indent=2))
     else:
-        print("=== 性能回归闸 (threshold=%.0f%%, iters=%d) ===" % (args.threshold, args.iters))
+        print("=== 性能回归闸 (threshold=%.0f%%, iters=%d, rounds=%d) ===" % (args.threshold, args.iters, args.rounds))
         for n, b, c, v, p in rows:
             if c is None:
                 print("  %-28s baseline=%8.3fms  current=  MISSING  %s" % (n, b, v))
