@@ -353,12 +353,40 @@ _GATE2_OK=false
 # 做法：Gate2 三处 pytest 统一走本函数：显式 -rf（强制打印 FAILED 名单，避免 pytest 默认 -r 版本漂移）
 #       + 全文追加到 logs/ralph-gate2-failures.txt（logs/ 已在 .gitignore；只追加不覆盖）。
 # 退出码语义不变：脚本顶部 set -o pipefail ⇒ 管道取 pytest 的退出码，用 PIPESTATUS[0] 取真值。
+# --- 2026-12-24 Mimir: flaky 捕获（跑两遍，第二遍仍红才算真红）--------------------
+# 为什么：2026-12-24 自我审计发现全量 pytest 有 3 条**不可复现**的失败
+#   （test_b3r1_impl_contract 2 条 + test_t110_soul_injector_truth_source 1 条）。
+#   单文件连跑 3 次 13 passed · `pytest --lf` 重跑 none · 161 文件全 prefix 不复现。
+#   根因不是源码缺陷，是**测试面不可信**：红时分不清「真缺陷」还是「偶发」，
+#   绿时同样分不清 => 测试信号本身失去判据价值（详见 docs/TEST_FLAKY_CAPTURE.md）。
+# 做法：首次跑红时，用 `--lf`（lastfailed）**只重跑失败的那些**：
+#   - 第二遍全绿 => 判 flaky，记入 logs/ralph-flaky.txt，**返回 0**（不阻断门禁）
+#   - 第二遍仍红 => 真失败，返回原退出码（门禁照常判红）
+# 为什么用 --lf 而不是整条命令重跑：只重跑失败子集，成本 ≈ 失败条数而非全量 3418 条。
+# 可关：MIMIR_FLAKY_CAPTURE=0（回退到旧行为：一遍定生死）
+# 台账：logs/ralph-flaky.txt（只追加不覆盖；logs/ 已在 .gitignore）
 _gate2_pytest() {
   mkdir -p "$ROOT_DIR/logs"
   local _ledger="$ROOT_DIR/logs/ralph-gate2-failures.txt"
   echo "[$(date -Iseconds)] === Gate2 pytest: $*" >> "$_ledger"
   python3 -m pytest -q -rf --tb=line "$@" 2>&1 | tee -a "$_ledger"
-  return "${PIPESTATUS[0]}"
+  local _rc="${PIPESTATUS[0]}"
+  if [ "$_rc" -eq 0 ] || [ "${MIMIR_FLAKY_CAPTURE:-1}" != "1" ]; then
+    return "$_rc"
+  fi
+  # 首次红 => 用 --lf 只重跑失败子集
+  local _flaky_ledger="$ROOT_DIR/logs/ralph-flaky.txt"
+  echo "[$(date -Iseconds)] === flaky-capture retry(--lf): $* (first rc=$_rc)" >> "$_flaky_ledger"
+  python3 -m pytest -q -rf --tb=line --lf "$@" 2>&1 | tee -a "$_flaky_ledger"
+  local _rc2="${PIPESTATUS[0]}"
+  if [ "$_rc2" -eq 0 ]; then
+    echo "[$(date -Iseconds)] FLAKY(判为偶发，不阻断门禁): $*" >> "$_flaky_ledger"
+    echo "(flaky-capture: first rc=$_rc -> --lf retry rc=0 => 判 flaky，不阻断；详见 logs/ralph-flaky.txt)"
+    return 0
+  fi
+  echo "[$(date -Iseconds)] REAL-FAIL(两遍均红): $* (rc1=$_rc rc2=$_rc2)" >> "$_flaky_ledger"
+  echo "(flaky-capture: first rc=$_rc -> --lf retry rc=$_rc2 => 两遍均红，判真失败)"
+  return "$_rc"
 }
 for _attempt in $(seq 1 $((RETRY_COUNT > 0 ? RETRY_COUNT + 1 : 1))); do
   if [ "$_attempt" -gt 1 ]; then
