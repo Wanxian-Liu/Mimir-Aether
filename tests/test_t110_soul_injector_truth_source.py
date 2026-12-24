@@ -30,10 +30,15 @@ SENTINEL = "MARKER_T110_SOUL_LIVE"
 DECOY = "MARKER_T110_DECOY"
 
 
-def _clean_env(**over):
-    """最小环境：清掉所有 home 键，只留 HOME/PATH/PYTHONPATH。"""
+def _clean_env(home=None, **over):
+    """最小环境：清掉所有 home 键，只留 HOME/PATH/PYTHONPATH。
+
+    home=None 时沿用真实 Path.home()（旧行为）；传 tmp_path 可把 HOME 隔离到
+    临时目录——§2「未设键回默认」断言的是 Path.home()/.mimiraether，
+    读真实 HOME 会让用例依赖 ~/.mimiraether 的现场状态（全量并发下的外部依赖）。
+    """
     env = {
-        "HOME": str(Path.home()),
+        "HOME": str(home) if home is not None else str(Path.home()),
         "PATH": os.environ.get("PATH", ""),
         "PYTHONPATH": str(ROOT),
     }
@@ -137,18 +142,27 @@ def test_twin_resolver_is_legacy_and_diverges():
     assert "TWIN .mimir" in r.stdout, r.stdout
 
 
-def test_smoke_script_positive_control():
-    """档位④ 正控：脚本该绿则绿（rc=0）。"""
+def test_smoke_script_positive_control(tmp_path):
+    """档位④ 正控：脚本该绿则绿（rc=0）。
+
+    HOME 隔离到 tmp_path：§2 断言 got == Path.home()/.mimiraether，
+    用真实 HOME 会读 ~/.mimiraether 现场状态 = 外部依赖（全量并发下会偶发红）。
+    """
+    home = tmp_path / "home"
+    home.mkdir()
     r = subprocess.run(["bash", str(SMOKE)], capture_output=True, text=True,
-                       cwd=str(ROOT), env=_clean_env())
+                       cwd=str(ROOT), env=_clean_env(home=home))
     assert r.returncode == 0, (r.stdout[-1500:], r.stderr[-1500:])
     assert "all checks passed" in r.stdout, r.stdout[-500:]
 
 
-def test_smoke_script_negative_control():
+def test_smoke_script_negative_control(tmp_path):
     """档位④ 负控：期望值故意改错 => 必须拦住（rc!=0）。"""
+    home = tmp_path / "home"
+    home.mkdir()
     r = subprocess.run(["bash", str(SMOKE)], capture_output=True, text=True,
                        cwd=str(ROOT),
-                       env=_clean_env(SMOKE_EXPECT_HOME_OVERRIDE="/tmp/t110_wrong_home"))
+                       env=_clean_env(home=home,
+                                      SMOKE_EXPECT_HOME_OVERRIDE="/tmp/t110_wrong_home"))
     assert r.returncode != 0, r.stdout[-1500:]
     assert "未设键时必须回默认" in r.stderr, r.stderr[-800:]
