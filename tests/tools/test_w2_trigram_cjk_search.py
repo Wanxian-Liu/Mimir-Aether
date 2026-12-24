@@ -186,3 +186,71 @@ def test_session_search_db_modern_schema_still_works(tmp_path):
     rows = SessionSearchDB(str(db)).search("记忆提纯", limit=5, session_limit=3)
     assert len(rows) == 1
     assert rows[0]["session_id"] == "s2"
+
+
+# ============================================================================
+# 2026-12-24：H5 收口时发现的两个真 bug（英文 0 命中 / 2 字中文 0 命中）
+# ============================================================================
+
+def _make_engine_db(tmp_path, rows):
+    """造一个带 trigram 表的最小库（unicode61 表留空，复现 12-22 切换后的形态）。"""
+    import sqlite3
+    db = tmp_path / "h5.db"
+    conn = sqlite3.connect(str(db))
+    conn.executescript(
+        """
+        CREATE TABLE sessions (session_id TEXT PRIMARY KEY, source TEXT,
+          started_at REAL, ended_at REAL, title TEXT, message_count INTEGER);
+        CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT,
+          role TEXT, content TEXT, tool_name TEXT, timestamp REAL, seq INTEGER);
+        CREATE VIRTUAL TABLE messages_fts USING fts5(content, tokenize='unicode61');
+        CREATE VIRTUAL TABLE messages_fts_trigram USING fts5(content, tokenize='trigram');
+        INSERT INTO sessions VALUES ('s1','cli',1700000000,1700000000,'t',3);
+        """
+    )
+    for i, txt in enumerate(rows, start=1):
+        conn.execute(
+            "INSERT INTO messages (session_id,role,content,timestamp,seq) VALUES (?,?,?,?,?)",
+            ("s1", "user", txt, 1700000000 + i, i),
+        )
+        conn.execute("INSERT INTO messages_fts_trigram(rowid, content) VALUES (?,?)", (i, txt))
+    conn.commit()
+    conn.close()
+    return db
+
+
+def test_non_cjk_query_uses_trigram_not_empty_unicode61(tmp_path):
+    """bug A 正控：unicode61 表空、trigram 有数据 ⇒ 英文查询必须命中。
+
+    修前 engine.py:802 硬编码 table="messages_fts"，只有 CJK 才切 trigram
+    ⇒ 'memory' 恒返回 0（实测活体库 0 vs 10323）。
+    """
+    from tools.fts5_search.engine import FTS5SearchEngine, SearchOptions
+
+    db = _make_engine_db(tmp_path, ["memory leak in gateway", "config loader fix"])
+    eng = FTS5SearchEngine(str(db))
+    resp = eng.search(SearchOptions(query="memory", limit=5))
+    assert resp.total_matches >= 1, "英文查询走空 unicode61 表 -> 0 命中（bug A 回归）"
+
+
+def test_two_char_cjk_query_falls_back_to_like(tmp_path):
+    """bug B 正控：trigram 要求 >=3 字符 ⇒ 2 字中文必须回退 LIKE 而非静默 0。
+
+    修前 '记忆' 走 trigram 恒 0（实测 LIKE 有 9171 命中）。
+    """
+    from tools.fts5_search.engine import FTS5SearchEngine, SearchOptions
+
+    db = _make_engine_db(tmp_path, ["记忆提纯 方案", "会话记忆 归档"])
+    eng = FTS5SearchEngine(str(db))
+    resp = eng.search(SearchOptions(query="记忆", limit=5))
+    assert resp.total_matches >= 1, "2 字中文走 trigram 恒 0 且无兜底（bug B 回归）"
+
+
+def test_three_char_cjk_query_still_uses_trigram(tmp_path):
+    """负控：>=3 字中文仍走 trigram（不能被 LIKE 兜底抢走）。"""
+    from tools.fts5_search.engine import FTS5SearchEngine, SearchOptions
+
+    db = _make_engine_db(tmp_path, ["记忆提纯 方案", "无关内容"])
+    eng = FTS5SearchEngine(str(db))
+    resp = eng.search(SearchOptions(query="记忆提纯", limit=5))
+    assert resp.total_matches >= 1

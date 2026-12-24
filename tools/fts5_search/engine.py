@@ -799,8 +799,12 @@ class FTS5SearchEngine:
         """
         from .schema import TRIGRAM_TABLE_NAME, contains_cjk
 
+        # 2026-12-24：trigram 表是活体索引（unicode61 表在 12-22 切换后是空壳，
+        # 实测 COUNT(messages_fts)=0 而 messages_fts_trigram=121007）。
+        # 旧逻辑只在 CJK 查询时切 trigram ⇒ 英文/数字查询走空表恒返回 0。
+        # 现在：trigram 可用就优先用它（对英文同样有效），不可用才回落 unicode61。
         table = "messages_fts"
-        if contains_cjk(options.query) and self._trigram_available():
+        if self._trigram_available():
             table = TRIGRAM_TABLE_NAME
         results: dict[str, SearchResult] = {}
 
@@ -865,23 +869,40 @@ class FTS5SearchEngine:
             logger.error("FTS5 search error: %s", e)
             # 降级为LIKE搜索
             return self._fallback_search(options)
-        
+
+        # 2026-12-24 bug B：trigram 分词器要求子串 >= 3 字符，2 字中文词
+        # （如「记忆」「会话」）走 trigram 恒返回 0（实测 LIKE 有 9171 命中）。
+        # 表选中 trigram 且查询过短且 0 命中 ⇒ 回退 LIKE，避免静默空结果。
+        if not results and table == TRIGRAM_TABLE_NAME and len(options.query.strip()) < 3:
+            logger.debug(
+                "trigram query too short (%d chars) -> LIKE fallback", len(options.query.strip())
+            )
+            return self._fallback_search(options)
+
         return list(results.values())
     
     def _fallback_search(self, options: SearchOptions) -> list[SearchResult]:
         """降级搜索（当FTS5不可用时）"""
         results: dict[str, SearchResult] = {}
-        
-        sql = """
+
+        # 2026-12-24：老 schema 兜底（与 _execute_fts_search 同源）。
+        # 实测活体库 messages 列为 id/session_id/role/content/tool_name/timestamp/seq
+        # —— 无 created_at；sessions 有 started_at 无 created_at。
+        # 不兜底则 LIKE 回退路径直接 OperationalError（bug B 修复后暴露）。
+        legacy = self._is_legacy_schema()
+        msg_ts = "m.timestamp" if legacy else "m.created_at"
+        sess_ts = "s.started_at" if legacy else "s.created_at"
+
+        sql = f"""
             SELECT 
                 m.session_id,
                 m.id,
                 m.role,
                 m.content,
-                m.created_at,
+                {msg_ts},
                 s.title,
                 s.source,
-                s.created_at
+                {sess_ts}
             FROM messages m
             JOIN sessions s ON m.session_id = s.session_id
             WHERE m.content LIKE ?
@@ -893,7 +914,7 @@ class FTS5SearchEngine:
             sql += f" AND m.session_id IN ({placeholders})"
             params.extend(options.session_ids)
         
-        sql += " ORDER BY m.created_at DESC LIMIT 1000"
+        sql += f" ORDER BY {msg_ts} DESC LIMIT 1000"
         
         cursor = self._conn.execute(sql, params)
         for row in cursor.fetchall():
