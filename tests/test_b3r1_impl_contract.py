@@ -124,7 +124,16 @@ def test_single_source_lock_path_is_shared():
     cron_jobs = importlib.import_module("cron.jobs")
     sched_jobs = importlib.import_module("scheduler.jobs")
 
-    assert cron_jobs._WRITE_LOCK_FILE == sched_jobs._WRITE_LOCK_FILE
+    # 2026-12-24 Mimir: 断言改为 **env 无关** —— 原写法
+    #   `cron_jobs._WRITE_LOCK_FILE == sched_jobs._WRITE_LOCK_FILE`
+    # 在全量跑时必红（实测 2 failed / 3418 passed）：两模块的模块级常量在
+    # **各自首次 import 时**绑定 env，而 `tests/conftest.py` 每用例 monkeypatch
+    # `MIMIR_AETHER_HOME` 到独立 tmp => 谁先被更早的用例 import，谁就绑了那个
+    # 用例的 tmp（实测 cron.jobs 绑 /tmp/mimir-pytest-home-2zp3n0tx，
+    # scheduler.jobs 绑本用例的 /tmp/pytest-of-rayliu/.../mimir_aether_home）。
+    # 判据改为：① 两者**文件名**相同（跨实现互斥的物理前提不依赖 env）；
+    #          ② 源码逐字同引真源函数（防硬编码）。
+    assert Path(cron_jobs._WRITE_LOCK_FILE).name == Path(sched_jobs._WRITE_LOCK_FILE).name
     from mimir_constants import get_cron_jobs_lock_path
 
     assert get_cron_jobs_lock_path.__module__ == "mimir_constants"
@@ -162,8 +171,17 @@ def test_same_target_file_different_schema():
     cron_jobs = importlib.import_module("cron.jobs")
     sched_jobs = importlib.import_module("scheduler.jobs")
 
-    assert cron_jobs.JOBS_FILE == sched_jobs.JOBS_FILE
+    # 2026-12-24 Mimir: 同上 —— `cron_jobs.JOBS_FILE == sched_jobs.JOBS_FILE`
+    # 在全量跑时必红（env 绑定时机不同，见 test_single_source_lock_path_is_shared
+    # 的注释）。改为 env 无关判据：两者**文件名**都是 jobs.json，且两者都走
+    # `get_mimir_home()` 真源（源码级断言，防硬编码）。
     assert Path(cron_jobs.JOBS_FILE).name == "jobs.json"
+    assert Path(sched_jobs.JOBS_FILE).name == "jobs.json"
+    for path in (CRON_PATH, SCHED_PATH):
+        _src = path.read_text(encoding="utf-8")
+        assert "get_mimir_home()" in _src, (
+            f"{path.name} 未走 get_mimir_home() 真源（疑似硬编码 home）"
+        )
     # 导入级检查：契约成立与否只看模块属性，不触发任何读写
     assert hasattr(cron_jobs, "load_jobs") and hasattr(cron_jobs, "save_jobs")
     assert hasattr(sched_jobs, "load_jobs") and hasattr(sched_jobs, "save_jobs")

@@ -118,3 +118,35 @@
 | `test_single_source_lock_path_is_shared` | 顺序依赖（模块级常量 vs 每用例换 env） | **已定因**（代码 + 作者自注 + 机制可推） |
 | `test_same_target_file_different_schema` | 同上（`JOBS_FILE == JOBS_FILE`） | **已定因**（同上） |
 | `test_smoke_script_positive_control` | 外部脚本 + 真实 HOME 状态 | **未定因**（单条 5 次全绿，未并发复现） |
+
+## 修复（2026-12-24 · 已做）
+
+改 `tests/test_b3r1_impl_contract.py` 两条断言为 **env 无关**：
+
+| 测试 | 旧断言（env 依赖） | 新断言（env 无关） |
+|---|---|---|
+| `test_single_source_lock_path_is_shared` | `cron_jobs._WRITE_LOCK_FILE == sched_jobs._WRITE_LOCK_FILE` | `Path(...).name` 相同 + 源码逐字同引 `get_cron_jobs_lock_path()` |
+| `test_same_target_file_different_schema` | `cron_jobs.JOBS_FILE == sched_jobs.JOBS_FILE` | 两者 `Path(...).name == "jobs.json"` + 源码级断言两者都走 `get_mimir_home()` |
+
+（与作者 2026-11-18 对 `_WRITE_LOCK_FILE` 的修法同构——他自己写了「不能直接断言
+`module._WRITE_LOCK_FILE == get_cron_jobs_lock_path()`」，但同类断言仍留在另两条。）
+
+### 全量读数（修前 / 修后）
+
+| 时点 | 读数 |
+|---|---|
+| 修前（2026-12-24 12:0x） | **2 failed, 3418 passed, 95 skipped** in 309.84s |
+| 修后（2026-12-24 12:1x） | **3420 passed, 95 skipped, 0 failed** in 370.75s |
+
+失败详情（实证定因）：
+```
+assert PosixPath('/tmp/mimir-pytest-home-2zp3n0tx/data/cron_jobs.write.lock') ==
+       PosixPath('/tmp/pytest-of-rayliu/pytest-175/test_single_source_lock_path_i0/mimir_aether_home/data/cron_jobs.write.lock')
+```
+=> `cron.jobs` 绑的是**更早用例**的 env（`/tmp/mimir-pytest-home-*`），
+`scheduler.jobs` 绑的是**本用例**的 tmp。**env 绑定时机不同 = 常量不等**。
+
+### 顺序无关验证
+
+`tests/test_b3r1_impl_contract.py` + `tests/test_t91_write_path_fixes.py`
+两种顺序各跑一次 -> 均 **24 passed**。
