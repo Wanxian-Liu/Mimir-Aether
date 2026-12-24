@@ -1,9 +1,9 @@
 {
-  "_note": "性能基线（B1 立尺 · 2026-12-22 时点）。p50 单位 ms。回归判据：p50 退化 > 阈值% 告警。",
+  "_note": "性能基线（B1 立尺 · 2026-12-22 时点 · 2026-12-23 更新 H2）。p50 单位 ms。回归判据：p50 退化 > 阈值% 告警。H2 改测活体路径 build_system_prompt_parts 并加预热。",
   "_iters": 10,
   "p50": {
     "H1_cross_session_context": 1.46,
-    "H2_build_system_prompt": 5.561,
+    "H2_build_system_prompt": 2.397,
     "H3_search_first_guard": 0.012,
     "H5_session_search": 0.971,
     "H4_resolve_threshold_tokens": 0.059

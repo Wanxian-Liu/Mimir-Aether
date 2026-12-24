@@ -27,8 +27,18 @@ import sys
 import time
 
 
-def timed(fn, iters: int):
-    """跑 iters 次，返回 (p50, p95, p99, mean, min, max) 毫秒。"""
+def timed(fn, iters: int, warmup: int = 2):
+    """跑 iters 次，返回 (p50, p95, p99, mean, min, max) 毫秒。
+
+    warmup: 预热次数（不计入样本）。冷启动开销（首次调用要 import/建缓存）
+    会污染 p95 —— 实测 build_system_prompt_parts 首次 13.3ms、稳态 2.38ms。
+    活体是常驻进程，冷启动只发生一次，不该算进稳态读数。
+    """
+    for _ in range(max(0, warmup)):
+        try:
+            fn()
+        except Exception:  # noqa: BLE001 - 预热失败留给正式跑报错
+            break
     samples = []
     for _ in range(iters):
         t0 = time.perf_counter()
@@ -79,7 +89,12 @@ def main() -> int:
     if hasattr(pb, "_build_cross_session_context"):
         results["handlers"]["H1_cross_session_context"] = timed(
             pb._build_cross_session_context, args.iters)
-    if hasattr(pb, "build_system_prompt"):
+    # H2: 测活体路径 build_system_prompt_parts（callers_mixin.py:532/787 真调用它）。
+    # 旧接口 build_system_prompt 已标 [DEPRECATED]，活体不走它。
+    if hasattr(pb, "build_system_prompt_parts"):
+        results["handlers"]["H2_build_system_prompt"] = timed(
+            lambda: pb.build_system_prompt_parts("deepseek-chat"), args.iters)
+    elif hasattr(pb, "build_system_prompt"):
         results["handlers"]["H2_build_system_prompt"] = timed(
             lambda: pb.build_system_prompt("deepseek-chat"), args.iters)
 
