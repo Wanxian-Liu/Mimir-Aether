@@ -1,0 +1,430 @@
+# 宽 except 静默吞异常扫描清单
+
+扫描面: agent/ tools/ gateway/ scripts/ 共 493 个 .py
+判据: ast 解析 ExceptHandler，type 为 None / Exception / BaseException，body 全为 pass|continue|return None
+读数: 宽 except 1652 条 / 静默 401 条 / 排除 migrations 后 389 条
+
+## 按文件统计（前 30）
+
+-  21  gateway/session_mixin.py
+-  17  gateway/command_handlers.py
+-  15  gateway/run.py
+-  13  agent/context_compressor.py
+-  12  gateway/agent_mixin.py
+-  11  agent/credential_pool.py
+-  11  agent/model_metadata.py
+-  11  gateway/cron_mixin.py
+-  11  gateway/platforms/feishu_adapter.py
+-  11  gateway/platforms/api_server.py
+-  11  gateway/router/agent_route_mixin.py
+-   9  agent/exec_mixin.py
+-   7  agent/prompt_builder.py
+-   7  agent/execution_pipeline.py
+-   7  agent/auxiliary_client.py
+-   7  gateway/exit_record.py
+-   7  gateway/platforms/base.py
+-   6  agent/dream_memory.py
+-   6  tools/delegate_tool.py
+-   6  gateway/platforms/matrix.py
+-   6  gateway/router/tuning_commands_mixin.py
+-   5  agent/run_context.py
+-   5  agent/agent_loop.py
+-   5  tools/voice_mode.py
+-   5  tools/environments/base.py
+-   5  gateway/router/session_commands_mixin.py
+-   4  agent/callers_mixin.py
+-   4  agent/skill_commands.py
+-   4  agent/skill_utils.py
+-   4  tools/session_search_indexer.py
+
+## 明细（排除 migrations）
+
+- `agent/__init__.py:30` [Exception] return None
+- `agent/agent_loop.py:939` [Exception] pass
+- `agent/agent_loop.py:948` [Exception] pass
+- `agent/agent_loop.py:1167` [Exception] pass
+- `agent/agent_loop.py:1522` [Exception] pass
+- `agent/agent_loop.py:1851` [Exception] pass
+- `agent/anthropic_adapter.py:120` [Exception] pass
+- `agent/async_bridge.py:129` [Exception] pass
+- `agent/auxiliary_client.py:814` [Exception] pass
+- `agent/auxiliary_client.py:842` [Exception] pass
+- `agent/auxiliary_client.py:847` [Exception] pass
+- `agent/auxiliary_client.py:851` [Exception] pass
+- `agent/auxiliary_client.py:982` [Exception] pass
+- `agent/auxiliary_client.py:1914` [Exception] pass
+- `agent/auxiliary_client.py:1940` [Exception] pass
+- `agent/auxiliary_client_new.py:177` [Exception] pass
+- `agent/auxiliary_client_new.py:191` [Exception] pass
+- `agent/callers_mixin.py:422` [Exception] pass
+- `agent/callers_mixin.py:550` [Exception] pass
+- `agent/callers_mixin.py:572` [Exception] pass
+- `agent/callers_mixin.py:646` [Exception] pass
+- `agent/chat_interface.py:49` [Exception] pass
+- `agent/chat_interface.py:105` [Exception] pass
+- `agent/compress_cooldown.py:88` [Exception] pass
+- `agent/context_compressor.py:42` [Exception] pass
+- `agent/context_compressor.py:120` [Exception] pass
+- `agent/context_compressor.py:141` [Exception] return None
+- `agent/context_compressor.py:155` [Exception] pass
+- `agent/context_compressor.py:305` [Exception] pass
+- `agent/context_compressor.py:369` [Exception] return None
+- `agent/context_compressor.py:433` [Exception] pass
+- `agent/context_compressor.py:1062` [Exception] pass
+- `agent/context_compressor.py:1615` [Exception] pass
+- `agent/context_compressor.py:1866` [Exception] return None
+- `agent/context_compressor.py:1899` [Exception] return None
+- `agent/context_compressor.py:1972` [Exception] pass
+- `agent/context_compressor.py:2048` [Exception] pass
+- `agent/context_references.py:897` [Exception] pass
+- `agent/context_usage_snapshot.py:128` [Exception] pass
+- `agent/core_loop.py:192` [Exception] return None
+- `agent/core_loop.py:431` [Exception] pass
+- `agent/core_loop.py:664` [Exception] pass
+- `agent/credential_pool.py:152` [Exception] return None
+- `agent/credential_pool.py:516` [Exception] pass
+- `agent/credential_pool.py:535` [Exception] pass
+- `agent/credential_pool.py:537` [Exception] pass
+- `agent/credential_pool.py:552` [Exception] pass
+- `agent/credential_pool.py:582` [Exception] pass
+- `agent/credential_pool.py:1270` [Exception] pass
+- `agent/credential_pool.py:1644` [Exception] pass
+- `agent/credential_pool.py:1714` [Exception] return None
+- `agent/credential_pool.py:1734` [Exception] pass
+- `agent/credential_pool.py:1825` [Exception] pass
+- `agent/cross_session_retrieval.py:116` [Exception] pass
+- `agent/cross_session_retrieval.py:125` [Exception] pass
+- `agent/decision_compressor_policy.py:487` [Exception] pass
+- `agent/decision_compressor_policy.py:495` [Exception] pass
+- `agent/decision_ring.py:145` [Exception] pass
+- `agent/degeneration_guard.py:152` [Exception] pass
+- `agent/dream_memory.py:251` [Exception] pass
+- `agent/dream_memory.py:1156` [Exception] pass
+- `agent/dream_memory.py:2366` [Exception] pass
+- `agent/dream_memory.py:2386` [Exception] pass
+- `agent/dream_memory.py:2408` [Exception] pass
+- `agent/dream_memory.py:2410` [Exception] pass
+- `agent/error_classifier.py:789` [Exception] pass
+- `agent/exec_mixin.py:55` [Exception] pass
+- `agent/exec_mixin.py:71` [Exception] pass
+- `agent/exec_mixin.py:480` [Exception] pass
+- `agent/exec_mixin.py:689` [Exception] pass
+- `agent/exec_mixin.py:912` [Exception] pass
+- `agent/exec_mixin.py:940` [Exception] pass
+- `agent/exec_mixin.py:987` [Exception] pass
+- `agent/exec_mixin.py:1021` [Exception] pass
+- `agent/exec_mixin.py:1032` [Exception] pass
+- `agent/execution_pipeline.py:152` [Exception] pass
+- `agent/execution_pipeline.py:166` [Exception] pass
+- `agent/execution_pipeline.py:171` [Exception] pass
+- `agent/execution_pipeline.py:224` [Exception] pass
+- `agent/execution_pipeline.py:242` [Exception] pass
+- `agent/execution_pipeline.py:255` [Exception] pass
+- `agent/execution_pipeline.py:433` [Exception] pass
+- `agent/execution_recorder.py:191` [Exception] pass
+- `agent/hook_observe.py:85` [Exception] pass
+- `agent/hook_observe.py:104` [Exception] pass
+- `agent/insights.py:1018` [Exception] pass
+- `agent/model_metadata.py:509` [Exception] pass
+- `agent/model_metadata.py:588` [Exception] pass
+- `agent/model_metadata.py:598` [Exception] pass
+- `agent/model_metadata.py:600` [Exception] pass
+- `agent/model_metadata.py:609` [Exception] pass
+- `agent/model_metadata.py:618` [Exception] pass
+- `agent/model_metadata.py:620` [Exception] pass
+- `agent/model_metadata.py:636` [Exception] return None
+- `agent/model_metadata.py:665` [Exception] pass
+- `agent/model_metadata.py:736` [Exception] pass
+- `agent/model_metadata.py:820` [Exception] pass
+- `agent/monitor.py:163` [Exception] pass
+- `agent/monitor.py:317` [Exception] pass
+- `agent/post_close_analysis.py:117` [Exception] pass
+- `agent/probe_attest.py:92` [Exception] pass
+- `agent/prompt_builder.py:1072` [Exception] return None
+- `agent/prompt_builder.py:1266` [Exception] pass
+- `agent/prompt_builder.py:1393` [Exception] pass
+- `agent/prompt_builder.py:1398` [Exception] pass
+- `agent/prompt_builder.py:1412` [Exception] pass
+- `agent/prompt_builder.py:1472` [Exception] pass
+- `agent/prompt_builder.py:1536` [Exception] pass
+- `agent/provider_registry.py:98` [Exception] pass
+- `agent/provider_registry.py:164` [Exception] pass
+- `agent/redact_rules.py:50` [Exception] pass
+- `agent/run_context.py:287` [Exception] pass
+- `agent/run_context.py:335` [Exception] pass
+- `agent/run_context.py:474` [Exception] pass
+- `agent/run_context.py:558` [Exception] pass
+- `agent/run_context.py:567` [Exception] pass
+- `agent/run_health.py:113` [Exception] continue
+- `agent/runtime_provider.py:42` [Exception] return None
+- `agent/self_evolution/memory.py:152` [Exception] pass
+- `agent/self_evolution/memory.py:171` [Exception] pass
+- `agent/session_reflect.py:699` [Exception] return None
+- `agent/skill_commands.py:68` [Exception] return None
+- `agent/skill_commands.py:121` [Exception] pass
+- `agent/skill_commands.py:270` [Exception] continue
+- `agent/skill_commands.py:272` [Exception] pass
+- `agent/skill_curator.py:81` [Exception] pass
+- `agent/skill_curator.py:88` [Exception] pass
+- `agent/skill_curator.py:938` [Exception] pass
+- `agent/skill_funcs.py:34` [Exception] pass
+- `agent/skill_funcs.py:49` [Exception] pass
+- `agent/skill_utils.py:446` [Exception] pass
+- `agent/skill_utils.py:485` [Exception] continue
+- `agent/skill_utils.py:670` [Exception] return None
+- `agent/skill_utils.py:780` [Exception] continue
+- `agent/subagent.py:116` [Exception] pass
+- `agent/title_generator.py:149` [Exception] return None
+- `agent/tool_event_emitter.py:105` [Exception] pass
+- `agent/tool_ranker.py:60` [Exception] pass
+- `agent/tool_ranker.py:64` [Exception] pass
+- `agent/usage_pricing.py:201` [Exception] return None
+- `gateway/_shared.py:106` [Exception] pass
+- `gateway/_shared.py:187` [Exception] pass
+- `gateway/agent_mixin.py:101` [Exception] return None
+- `gateway/agent_mixin.py:132` [Exception] return None
+- `gateway/agent_mixin.py:602` [Exception] pass
+- `gateway/agent_mixin.py:623` [Exception] pass
+- `gateway/agent_mixin.py:648` [Exception] pass
+- `gateway/agent_mixin.py:872` [Exception] pass
+- `gateway/agent_mixin.py:1045` [Exception] pass
+- `gateway/agent_mixin.py:1602` [Exception] pass
+- `gateway/agent_mixin.py:1739` [Exception] pass
+- `gateway/agent_mixin.py:1830` [Exception] pass
+- `gateway/agent_mixin.py:1884` [Exception] pass
+- `gateway/agent_mixin.py:1993` [Exception] pass
+- `gateway/channel_directory.py:141` [Exception] pass
+- `gateway/command_handlers.py:67` [Exception] pass
+- `gateway/command_handlers.py:74` [Exception] pass
+- `gateway/command_handlers.py:80` [Exception] pass
+- `gateway/command_handlers.py:96` [Exception] pass
+- `gateway/command_handlers.py:132` [Exception] pass
+- `gateway/command_handlers.py:316` [Exception] pass
+- `gateway/command_handlers.py:344` [Exception] pass
+- `gateway/command_handlers.py:418` [Exception] pass
+- `gateway/command_handlers.py:569` [Exception] pass
+- `gateway/command_handlers.py:679` [Exception] pass
+- `gateway/command_handlers.py:720` [Exception] pass
+- `gateway/command_handlers.py:1022` [Exception] pass
+- `gateway/command_handlers.py:1479` [Exception] pass
+- `gateway/command_handlers.py:1648` [Exception] pass
+- `gateway/command_handlers.py:1654` [Exception] pass
+- `gateway/command_handlers.py:1741` [Exception] pass
+- `gateway/command_handlers.py:1881` [Exception] pass
+- `gateway/cron_mixin.py:316` [Exception] pass
+- `gateway/cron_mixin.py:326` [Exception] pass
+- `gateway/cron_mixin.py:344` [Exception] pass
+- `gateway/cron_mixin.py:493` [Exception] pass
+- `gateway/cron_mixin.py:499` [Exception] pass
+- `gateway/cron_mixin.py:510` [Exception] pass
+- `gateway/cron_mixin.py:570` [Exception] pass
+- `gateway/cron_mixin.py:717` [Exception] pass
+- `gateway/cron_mixin.py:981` [Exception] pass
+- `gateway/cron_mixin.py:1457` [Exception] pass
+- `gateway/cron_mixin.py:1478` [Exception] pass
+- `gateway/delivery.py:203` [Exception] pass
+- `gateway/delivery.py:219` [Exception] pass
+- `gateway/delivery.py:274` [Exception] continue
+- `gateway/delivery.py:337` [Exception] continue
+- `gateway/exit_record.py:36` [Exception] pass
+- `gateway/exit_record.py:61` [Exception] return None
+- `gateway/exit_record.py:70` [Exception] return None
+- `gateway/exit_record.py:106` [Exception] return None
+- `gateway/exit_record.py:179` [Exception] continue
+- `gateway/exit_record.py:242` [Exception] continue
+- `gateway/exit_record.py:321` [Exception] return None
+- `gateway/exit_watchdog.py:105` [Exception] pass
+- `gateway/exit_watchdog.py:109` [Exception] pass
+- `gateway/exit_watchdog.py:142` [Exception] pass
+- `gateway/health_mixin.py:57` [Exception] pass
+- `gateway/health_mixin.py:141` [Exception] pass
+- `gateway/platforms/api_server.py:102` [Exception] pass
+- `gateway/platforms/api_server.py:227` [Exception] pass
+- `gateway/platforms/api_server.py:379` [Exception] pass
+- `gateway/platforms/api_server.py:397` [Exception] pass
+- `gateway/platforms/api_server.py:468` [Exception] pass
+- `gateway/platforms/api_server.py:965` [Exception] pass
+- `gateway/platforms/api_server.py:989` [Exception] pass
+- `gateway/platforms/api_server.py:1581` [Exception] pass
+- `gateway/platforms/api_server.py:1659` [Exception] pass
+- `gateway/platforms/api_server.py:1790` [Exception] pass
+- `gateway/platforms/api_server.py:1796` [Exception] pass
+- `gateway/platforms/base.py:126` [Exception] return None
+- `gateway/platforms/base.py:867` [Exception] pass
+- `gateway/platforms/base.py:882` [Exception] pass
+- `gateway/platforms/base.py:898` [Exception] pass
+- `gateway/platforms/base.py:1402` [Exception] pass
+- `gateway/platforms/base.py:1919` [Exception] pass
+- `gateway/platforms/base.py:1933` [Exception] pass
+- `gateway/platforms/email.py:399` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:85` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:824` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:936` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:942` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:1117` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:1275` [Exception] return None
+- `gateway/platforms/feishu_adapter.py:1344` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:1359` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:1453` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:1538` [Exception] pass
+- `gateway/platforms/feishu_adapter.py:1696` [Exception] pass
+- `gateway/platforms/helpers.py:222` [Exception] pass
+- `gateway/platforms/matrix.py:352` [Exception] pass
+- `gateway/platforms/matrix.py:615` [Exception] pass
+- `gateway/platforms/matrix.py:713` [Exception] pass
+- `gateway/platforms/matrix.py:729` [Exception] pass
+- `gateway/platforms/matrix.py:1732` [Exception] pass
+- `gateway/platforms/matrix.py:1818` [Exception] pass
+- `gateway/platforms/signal.py:353` [Exception] pass
+- `gateway/platforms/wecom_callback.py:243` [Exception] continue
+- `gateway/platforms/weixin.py:226` [Exception] return None
+- `gateway/platforms/whatsapp.py:71` [Exception] pass
+- `gateway/platforms/whatsapp.py:317` [Exception] pass
+- `gateway/platforms/whatsapp.py:370` [Exception] continue
+- `gateway/platforms/whatsapp.py:401` [Exception] pass
+- `gateway/router/agent_route_mixin.py:153` [Exception] pass
+- `gateway/router/agent_route_mixin.py:174` [Exception] pass
+- `gateway/router/agent_route_mixin.py:208` [Exception] pass
+- `gateway/router/agent_route_mixin.py:275` [Exception] pass
+- `gateway/router/agent_route_mixin.py:405` [Exception] pass
+- `gateway/router/agent_route_mixin.py:435` [Exception] pass
+- `gateway/router/agent_route_mixin.py:739` [Exception] pass
+- `gateway/router/agent_route_mixin.py:979` [Exception] pass
+- `gateway/router/agent_route_mixin.py:1000` [Exception] pass
+- `gateway/router/agent_route_mixin.py:1067` [Exception] pass
+- `gateway/router/agent_route_mixin.py:1076` [Exception] pass
+- `gateway/router/core_route_mixin.py:168` [Exception] pass
+- `gateway/router/inbound_prep_mixin.py:109` [Exception] pass
+- `gateway/router/model_commands_mixin.py:88` [Exception] pass
+- `gateway/router/model_commands_mixin.py:239` [Exception] pass
+- `gateway/router/model_commands_mixin.py:349` [Exception] pass
+- `gateway/router/model_commands_mixin.py:390` [Exception] pass
+- `gateway/router/session_commands_mixin.py:64` [Exception] pass
+- `gateway/router/session_commands_mixin.py:71` [Exception] pass
+- `gateway/router/session_commands_mixin.py:77` [Exception] pass
+- `gateway/router/session_commands_mixin.py:101` [Exception] pass
+- `gateway/router/session_commands_mixin.py:137` [Exception] pass
+- `gateway/router/tuning_commands_mixin.py:58` [Exception] pass
+- `gateway/router/tuning_commands_mixin.py:510` [Exception] pass
+- `gateway/router/tuning_commands_mixin.py:679` [Exception] pass
+- `gateway/router/tuning_commands_mixin.py:685` [Exception] pass
+- `gateway/router/tuning_commands_mixin.py:772` [Exception] pass
+- `gateway/router/tuning_commands_mixin.py:912` [Exception] pass
+- `gateway/run.py:208` [Exception] pass
+- `gateway/run.py:217` [Exception] pass
+- `gateway/run.py:224` [Exception] pass
+- `gateway/run.py:310` [Exception] continue
+- `gateway/run.py:520` [Exception] pass
+- `gateway/run.py:614` [Exception] pass
+- `gateway/run.py:1054` [Exception] pass
+- `gateway/run.py:1108` [Exception] pass
+- `gateway/run.py:1129` [Exception] pass
+- `gateway/run.py:1163` [Exception] pass
+- `gateway/run.py:1198` [Exception] pass
+- `gateway/run.py:1214` [Exception] pass
+- `gateway/run.py:1225` [Exception] pass
+- `gateway/run.py:1238` [Exception] pass
+- `gateway/run.py:1424` [Exception] pass
+- `gateway/session_mixin.py:191` [Exception] pass
+- `gateway/session_mixin.py:229` [Exception] pass
+- `gateway/session_mixin.py:296` [Exception] pass
+- `gateway/session_mixin.py:312` [Exception] pass
+- `gateway/session_mixin.py:366` [Exception] pass
+- `gateway/session_mixin.py:517` [Exception] pass
+- `gateway/session_mixin.py:522` [Exception] pass
+- `gateway/session_mixin.py:530` [Exception] pass
+- `gateway/session_mixin.py:596` [Exception] pass
+- `gateway/session_mixin.py:601` [Exception] pass
+- `gateway/session_mixin.py:667` [Exception] pass
+- `gateway/session_mixin.py:783` [Exception] pass
+- `gateway/session_mixin.py:793` [Exception] pass
+- `gateway/session_mixin.py:963` [Exception] pass
+- `gateway/session_mixin.py:968` [Exception] pass
+- `gateway/session_mixin.py:1097` [Exception] pass
+- `gateway/session_mixin.py:1252` [Exception] pass
+- `gateway/session_mixin.py:1257` [Exception] pass
+- `gateway/session_mixin.py:1262` [Exception] pass
+- `gateway/session_mixin.py:1268` [Exception] pass
+- `gateway/session_mixin.py:1280` [Exception] pass
+- `gateway/stack_dump.py:143` [Exception] pass
+- `gateway/stack_dump.py:277` [Exception] pass
+- `gateway/status.py:283` [Exception] pass
+- `gateway/stream_consumer.py:457` [Exception] pass
+- `gateway/voice_mixin.py:292` [Exception] pass
+- `scripts/archive_signal_bridge.py:44` [Exception] pass
+- `scripts/check_run_health_alerts.py:124` [Exception] return None
+- `scripts/chroma_backfill_full.py:63` [Exception] pass
+- `scripts/chroma_backfill_full.py:95` [Exception] pass
+- `scripts/chroma_health_report.py:122` [Exception] return None
+- `scripts/iq_reeval_ready_probe.py:97` [Exception] return None
+- `scripts/legacy/capsule/migrate_capsules_batch.py:47` [Exception] pass
+- `scripts/post_restart_verify.py:95` [Exception] continue
+- `scripts/probes/empty_content_diagnosis.py:69` [Exception] continue
+- `scripts/probes/f1_graceful_stop_probe.py:112` [Exception] pass
+- `scripts/probes/f1_graceful_stop_probe.py:129` [Exception] pass
+- `scripts/run_evolution.py:256` [Exception] pass
+- `scripts/scan_todos.py:148` [Exception] pass
+- `scripts/scan_todos.py:165` [Exception] pass
+- `scripts/watermark_reconcile.py:100` [Exception] continue
+- `scripts/watermark_reconcile.py:270` [Exception] continue
+- `scripts/wiki_edge_matrix.py:126` [Exception] continue
+- `scripts/x1c_purge_dryrun.py:57` [Exception] pass
+- `tools/browser_camofox.py:289` [Exception] pass
+- `tools/browser_camofox.py:533` [Exception] pass
+- `tools/browser_tool.py:111` [Exception] pass
+- `tools/browser_tool.py:2069` [Exception] pass
+- `tools/chroma_guard.py:74` [Exception] pass
+- `tools/chroma_session_indexer.py:845` [Exception] return None
+- `tools/chroma_session_indexer.py:853` [Exception] return None
+- `tools/chroma_session_indexer.py:963` [Exception] pass
+- `tools/code_execution_tool.py:1151` [Exception] pass
+- `tools/cronjob_tools.py:141` [Exception] pass
+- `tools/delegate_tool.py:204` [Exception] continue
+- `tools/delegate_tool.py:649` [Exception] pass
+- `tools/delegate_tool.py:653` [Exception] pass
+- `tools/delegate_tool.py:1025` [Exception] pass
+- `tools/delegate_tool.py:1233` [Exception] pass
+- `tools/delegate_tool.py:1241` [Exception] pass
+- `tools/environments/base.py:102` [Exception] pass
+- `tools/environments/base.py:206` [Exception] pass
+- `tools/environments/base.py:441` [Exception] pass
+- `tools/environments/base.py:449` [Exception] pass
+- `tools/environments/base.py:573` [Exception] pass
+- `tools/environments/daytona.py:128` [Exception] pass
+- `tools/environments/daytona.py:201` [Exception] pass
+- `tools/environments/docker.py:465` [Exception] pass
+- `tools/environments/docker.py:567` [Exception] pass
+- `tools/environments/local.py:298` [Exception] pass
+- `tools/environments/managed_modal.py:218` [Exception] return None
+- `tools/environments/managed_modal.py:276` [Exception] pass
+- `tools/environments/modal.py:431` [Exception] pass
+- `tools/environments/modal_utils.py:112` [Exception] pass
+- `tools/environments/modal_utils.py:127` [Exception] pass
+- `tools/environments/ssh.py:104` [Exception] pass
+- `tools/file_operations.py:96` [Exception] return None
+- `tools/file_tools.py:55` [Exception] pass
+- `tools/managed_tool_gateway.py:46` [Exception] pass
+- `tools/mcp_tool.py:1144` [Exception] pass
+- `tools/mcp_tool.py:2102` [Exception] pass
+- `tools/mimir_ops_tool.py:98` [Exception] pass
+- `tools/rl_training_tool.py:543` [Exception] pass
+- `tools/send_message_tool.py:225` [Exception] pass
+- `tools/session_search_indexer.py:621` [Exception] pass
+- `tools/session_search_indexer.py:671` [Exception] pass
+- `tools/session_search_indexer.py:1033` [Exception] pass
+- `tools/session_search_indexer.py:1117` [Exception] pass
+- `tools/skill_manager_tool.py:285` [Exception] pass
+- `tools/skill_manager_tool.py:291` [Exception] pass
+- `tools/skill_manager_tool.py:767` [Exception] pass
+- `tools/terminal_tool.py:750` [Exception] pass
+- `tools/transcription_tools.py:105` [Exception] pass
+- `tools/tts_tool.py:1002` [Exception] pass
+- `tools/vision_tools.py:70` [Exception] pass
+- `tools/vision_tools.py:574` [Exception] pass
+- `tools/voice_mode.py:368` [Exception] pass
+- `tools/voice_mode.py:569` [Exception] pass
+- `tools/voice_mode.py:636` [Exception] pass
+- `tools/voice_mode.py:845` [Exception] pass
+- `tools/voice_mode.py:851` [Exception] pass
+- `tools/web_tools.py:389` [Exception] pass
+- `tools/web_tools.py:395` [Exception] pass

@@ -24,6 +24,7 @@ import queue as _queue
 import re
 import shlex
 import atexit
+import sys
 from collections import deque
 
 # P3/B5 审计修复（2026-08-18）：异步写入 + ring buffer（满丢最旧保最新）+ 丢弃计数告警 + atexit flush
@@ -46,14 +47,30 @@ def _audit_log_path() -> str:
 
 
 def _audit_flush() -> None:
-    """atexit 钩子（P3）：进程退出前排空队列——daemon 线程被杀前写出。"""
-    try:
-        while _AUDIT_QUEUE:
-            _line = _AUDIT_QUEUE.popleft()
+    """atexit 钩子（P3）：进程退出前排空队列——daemon 线程被杀前写出。
+
+    逐条 try（2026-12-24 修）：旧版把 while 整段包在一个 try 里，首条写失败
+    （磁盘满/权限/路径不可写）即跳出 ⇒ 队列剩余 1~2000 条审计记录全部静默丢失。
+    现改为逐条独立 try + 失败计数 + stderr 一行告警（AGENTS §5.5 第 0 级：审计留痕
+    不得静默清除）。
+    """
+    failed = 0
+    total = len(_AUDIT_QUEUE)
+    while _AUDIT_QUEUE:
+        _line = _AUDIT_QUEUE.popleft()
+        try:
             with open(_audit_log_path(), "a", encoding="utf-8") as _af:
                 _af.write(_line)
-    except Exception:
-        pass
+        except Exception:
+            failed += 1
+    if failed:
+        try:
+            sys.stderr.write(
+                f"[AUDIT-FLUSH-FAIL] dropped={failed}/{total} path={_audit_log_path()}\n"
+            )
+            sys.stderr.flush()
+        except Exception:
+            pass
 
 
 def _audit_writer_worker() -> None:
