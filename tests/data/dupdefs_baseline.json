@@ -1472,18 +1472,6 @@
         "lines": 2
       }
     ],
-    "_start_cron_ticker": [
-      {
-        "file": "gateway/cron_mixin.py",
-        "line": 1326,
-        "lines": 64
-      },
-      {
-        "file": "gateway/run.py",
-        "line": 976,
-        "lines": 58
-      }
-    ],
     "_state_path": [
       {
         "file": "gateway/conn_downtime.py",
@@ -4079,10 +4067,10 @@
       "render"
     ],
     "files": 674,
-    "lines": 266241,
-    "mergeable_lines": 4639,
-    "names": 308,
+    "lines": 266182,
+    "mergeable_lines": 4581,
+    "names": 307,
     "ref": "HEAD",
-    "sha": "b7801d1fb6c1ad32be8d3f57a064320ff4ba7032"
+    "sha": "8d094f42bebe000a8ec438be195dd9efcf523deb"
   }
 }
