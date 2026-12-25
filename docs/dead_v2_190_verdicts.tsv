@@ -45,16 +45,16 @@ skills/.dormant/mimiraether/mimiraether-capsule-factory/classifier.py	保留（�
 scripts/legacy/capsule/mimircore_tool.py	保留（代码引用）	scripts/legacy/capsule/step3_append_generate_and_evaluate.py:4
 skills/.dormant/skills/mimiraether-physics-reasoner/world_model_engine.py	保留（导入引用）	skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py:16
 skills/.dormant/root/mimiraether-physics-reasoner/world_model_engine.py	保留（导入引用）	skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py:16
-skills/.dormant/productivity/docx/tests/test_docx_skill.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+skills/.dormant/productivity/docx/tests/test_docx_skill.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
 deploy/data-surface/buzz_inbox_claim.py	保留（代码引用）	gateway/inbox_claim_gate.py:40
 skills/.dormant/mimiraether/mimiraether-skill_generator/__init__.py	保留（代码引用）	agent/__init__.py:32
 memory/providers/memory_provider.py	保留（代码引用）	scripts/dead_code_gate.py:37
-skills/.dormant/productivity/powerpoint/tests/test_powerpoint_skill.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+skills/.dormant/productivity/powerpoint/tests/test_powerpoint_skill.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
 optional-skills/creative/meme-generation/scripts/generate_meme.py	保留（技能入口）	optional-skills/creative/meme-generation/SKILL.md:47
 skills/.dormant/mimiraether/mimiraether-capsule-factory/gdi_scorer.py	保留（导入引用）	skills/.dormant/mimiraether/mimiraether-capsule-factory/capsule_generator.py:28
 skills/.dormant/productivity/powerpoint/scripts/pptx_edit.py	保留（代码引用）	skills/.dormant/productivity/powerpoint/tests/test_powerpoint_skill.py:190
-skills/.dormant/skills/mimiraether-prompt-armory/adapters.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
-skills/.dormant/productivity/pdf/tests/test_pdf_skill.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+skills/.dormant/skills/mimiraether-prompt-armory/adapters.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
+skills/.dormant/productivity/pdf/tests/test_pdf_skill.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
 skills/.dormant/skills/mimiraether-physics-reasoner/planner.py	保留（文档引用）	agent/self_evolution/self_evolution_review_v1v2.md:39
 skills/.dormant/root/mimiraether-physics-reasoner/planner.py	保留（文档引用）	agent/self_evolution/self_evolution_review_v1v2.md:39
 optional-skills/research/domain-intel/scripts/domain_intel.py	保留（技能入口）	optional-skills/research/domain-intel/SKILL.md:13
@@ -62,15 +62,15 @@ scheduler/tasks/learn_and_evolve_8h.py	保留（代码引用）	tests/test_t91_w
 optional-skills/productivity/memento-flashcards/scripts/memento_cards.py	保留（技能入口）	optional-skills/productivity/memento-flashcards/SKILL.md:107
 skills/.dormant/skills/mimiraether-physics-reasoner/cost_module.py	保留（代码引用）	agent/self_evolution/cost_framework.py:4
 skills/.dormant/root/mimiraether-physics-reasoner/cost_module.py	保留（代码引用）	agent/self_evolution/cost_framework.py:4
-skills/.dormant/skills/mimiraether-physics-reasoner/world_model.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
-skills/.dormant/root/mimiraether-physics-reasoner/world_model.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+skills/.dormant/skills/mimiraether-physics-reasoner/world_model.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
+skills/.dormant/root/mimiraether-physics-reasoner/world_model.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
 scheduler/tasks/learn_and_evolve.py	保留（代码引用）	scheduler/tasks/auto_self_evolution.py:126
 optional-skills/security/oss-forensics/scripts/evidence-store.py	保留（技能入口）	optional-skills/security/oss-forensics/SKILL.md:73
 heartbeat/capability_snapshot.py	保留（入口表）	heartbeat/beat.sh:12
 skills/.dormant/skills/mimiraether-physics-reasoner/llm_wm_bridge.py	保留（导入引用）	skills/.dormant/skills/mimiraether-physics-reasoner/test_llm_wm_bridge.py:4
 skills/.dormant/root/mimiraether-physics-reasoner/llm_wm_bridge.py	保留（导入引用）	skills/.dormant/root/mimiraether-physics-reasoner/test_llm_wm_bridge.py:4
 skills/.dormant/productivity/docx/scripts/docx_comments.py	保留（代码引用）	skills/.dormant/productivity/docx/tests/test_docx_skill.py:357
-skills/.dormant/research/polymarket/scripts/polymarket.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+skills/.dormant/research/polymarket/scripts/polymarket.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
 skills/.dormant/productivity/xlsx/scripts/xlsx_edit.py	保留（技能入口）	skills/.dormant/productivity/xlsx/SKILL.md:56
 docs/archive/world-model-20260803/world_model_spike.py	保留（文档引用）	docs/MIMIR_BRAIN_AUTONOMY_CHAIN.md:83
 skills/.dormant/productivity/xlsx/scripts/xlsx_create.py	保留（技能入口）	skills/.dormant/productivity/xlsx/SKILL.md:52
@@ -83,8 +83,8 @@ docs/phase0/search_first_audit.py	保留（代码引用）	agent/search_first_gu
 skills/.dormant/productivity/powerpoint/scripts/pptx_create.py	保留（代码引用）	skills/.dormant/productivity/powerpoint/scripts/pptx_edit.py:254
 optional-skills/health/fitness-nutrition/scripts/body_calc.py	保留（技能入口）	optional-skills/health/fitness-nutrition/SKILL.md:212
 benchmarks/scorer.py	保留（入口表）	benchmarks/run_benchmark.sh:12
-skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
-skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+skills/.dormant/skills/mimiraether-physics-reasoner/test_grain4.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
+skills/.dormant/root/mimiraether-physics-reasoner/test_grain4.py	保留	琬弦 12-25 裁：整技能处置，不掏空（.dormant 整包保留）
 skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py	保留（文档引用）	docs/MIMIR_PHYSICS_WORLD_MODEL_PLAN.md:249
 skills/.dormant/root/mimiraether-physics-reasoner/tests/test_mechanics.py	保留（文档引用）	docs/MIMIR_PHYSICS_WORLD_MODEL_PLAN.md:249
 skills/.dormant/productivity/docx/scripts/docx_create.py	保留（代码引用）	skills/.dormant/productivity/docx/tests/test_docx_skill.py:92
@@ -134,13 +134,13 @@ mimir-content-loop.py	保留（文档引用）	docs/evolution_log.md:193
 skills/.dormant/productivity/powerpoint/scripts/pptx_from_template.py	保留（代码引用）	skills/.dormant/productivity/powerpoint/scripts/pptx_edit.py:254
 skills/.dormant/productivity/pdf/scripts/extract_marker.py	保留（技能入口）	skills/.dormant/productivity/pdf/SKILL.md:19
 optional-skills/productivity/memento-flashcards/scripts/youtube_quiz.py	保留（技能入口）	optional-skills/productivity/memento-flashcards/SKILL.md:204
-optional-skills/health/fitness-nutrition/scripts/nutrition_search.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+optional-skills/health/fitness-nutrition/scripts/nutrition_search.py	保留	琬弦 12-25 裁：整技能处置，不掏空
 skills/.dormant/productivity/pdf/scripts/pdf_split.py	保留（代码引用）	skills/.dormant/productivity/pdf/tests/test_pdf_skill.py:131
 scheduler/delivery.py	保留（技能入口）	skills/.dormant/mimiraether/mimir-aether-hermes-d5-d10/SKILL.md:77
 scripts/_t1_probe_tmp.py	保留（文档引用）	docs/CODE_REDUCTION_BATCH1.md:59
 optional-skills/mcp/fastmcp/templates/database_server.py	保留（技能入口）	optional-skills/mcp/fastmcp/SKILL.md:53
 skills/.dormant/productivity/pdf/scripts/_raster.py	保留（导入引用）	skills/.dormant/productivity/pdf/scripts/pdf_form_layout.py:105
-scripts/strategy_target.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+scripts/strategy_target.py	保留	琬弦 12-25 裁：仓外 ~/.mimiraether 有 23 处活引用（前判仅搜仓内=假阴性）
 gateway/platforms/__init__.py	保留（代码引用）	agent/__init__.py:32
 skills/.dormant/productivity/pdf/scripts/pdf_secure.py	保留（代码引用）	skills/.dormant/productivity/pdf/scripts/pdf_merge.py:35
 skills/.dormant/productivity/docx/scripts/docx_template.py	保留（代码引用）	skills/.dormant/productivity/docx/tests/test_docx_skill.py:210
@@ -154,22 +154,22 @@ optional-skills/mcp/fastmcp/templates/api_wrapper.py	保留（技能入口）	op
 heartbeat/soft_beat.py	保留（代码引用）	agent/exec_mixin.py:1001
 gateway/__init__.py	保留（代码引用）	gateway/session.py:322
 skills/.dormant/productivity/pdf/scripts/pdf_watermark.py	保留（代码引用）	skills/.dormant/productivity/pdf/tests/test_pdf_skill.py:150
-scripts/strategy_capsule.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+scripts/strategy_capsule.py	保留	琬弦 12-25 裁：仓外 ~/.mimiraether 有 24 处活引用
 skills/.dormant/productivity/pdf/scripts/pdf_merge.py	保留（代码引用）	skills/.dormant/productivity/pdf/tests/test_pdf_skill.py:126
 scripts/legacy/capsule/diag_capsule.py	保留（文档引用）	docs/MIMIR_CLARIFY_BASELINE.md:67
-optional-skills/research/drug-discovery/scripts/ro5_screen.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+optional-skills/research/drug-discovery/scripts/ro5_screen.py	保留	琬弦 12-25 裁：整技能处置，不掏空
 memory/__init__.py	保留（代码引用）	agent/__init__.py:32
 skills/.dormant/skills/mimiraether-physics-reasoner/__init__.py	保留（代码引用）	agent/__init__.py:32
 skills/.dormant/root/mimiraether-physics-reasoner/__init__.py	保留（代码引用）	agent/__init__.py:32
 create_dirs.py	保留（代码引用）	tools/file_pipeline.py:15
 scripts/verify-learning-kp.py	保留（代码引用）	tests/test_wiki_scripts_migration.py:32
 scripts/run_dream_distillation.py	保留（代码引用）	scripts/run_distillation_standalone.py:9
-scheduler/tasks/report.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+scheduler/tasks/report.py	保留	独立 CLI 入口（__main__ + from health import HealthChecker）；无按文件名动态加载——scheduler/jobs.py 不引用 tasks 包（搜索面：scheduler/*.py + scheduler/tasks/*.py + ~/.mimiraether/cron/jobs.json）；琬弦 12-25 裁保留
 environments/__init__.py	保留（代码引用）	agent/__init__.py:32
 scheduler/daemon.py	保留（代码引用）	cron/jobs.py:71
 skills/.dormant/research/grounded-citations/scripts/_hermes_home.py	保留（导入引用）	skills/.dormant/research/grounded-citations/scripts/sources.py:44
 deploy/data-surface/probe_firstline_wake.py	保留（入口表）	.github/workflows/ralph.yml:81
-scheduler/tasks/health_check.py	待裁（无活引用）	仅测量产物引用/全仓无引用（搜索面：git grep 全跟踪面 py/sh/json/yml/md，字符串+导入两种形态）
+scheduler/tasks/health_check.py	保留	独立 CLI 入口（__main__ + from health import HealthChecker）；无按文件名动态加载——scheduler/jobs.py 不引用 tasks 包（搜索面：scheduler/*.py + scheduler/tasks/*.py + ~/.mimiraether/cron/jobs.json）；琬弦 12-25 裁保留
 run_mimicore.py	保留（文档引用）	docs/evolution_log.md:46
 memory/providers/__init__.py	保留（代码引用）	agent/__init__.py:32
 skills/__init__.py	保留（代码引用）	agent/__init__.py:32
