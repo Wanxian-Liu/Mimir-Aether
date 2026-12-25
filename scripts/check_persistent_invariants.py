@@ -46,20 +46,11 @@ AKL_MISS_RATIO = 0.5
 AKL_MIN_ENTRIES = 5
 
 
-def _mimir_home() -> Path:
-    """Runtime data root: env-first, and immune to the ``$HOME`` double-nesting.
-
-    ``$HOME`` is already the runtime root inside agent sandboxes; appending
-    ``.mimiraether`` again yields ``<root>/.mimiraether`` and the default path
-    silently misses (2026-09-26: two mech-checks items reported "unparseable"
-    for exactly this reason).
-    """
-    for key in ("MIMIR_HOME", "MIMIR_AETHER_HOME", "MIMIRAETHER_HOME"):
-        v = os.environ.get(key, "").strip()
-        if v:
-            return Path(v).expanduser()
-    home = Path.home()
-    return home if home.name == ".mimiraether" else home / ".mimiraether"
+# 阶段1-1d 去重：_mimir_home 唯一实现见 mimir_constants.py（调用方签名不变）
+_ROOT_MMH = Path(__file__).resolve().parents[1]
+if str(_ROOT_MMH) not in sys.path:
+    sys.path.insert(0, str(_ROOT_MMH))
+from mimir_constants import _mimir_home  # noqa: E402
 
 DEFAULT_PATH = _mimir_home() / "data" / "persistent.json"
 

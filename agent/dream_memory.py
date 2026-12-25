@@ -220,13 +220,11 @@ def _save_persistent(path: str, data: dict) -> bool:
         return False
 
 
-def _mimir_home() -> str:
-    """$MIMIR_AETHER_HOME（含 HOME 已被覆盖为 .mimiraether 的兜底，同 _get_persistent_path）。"""
-    home = os.environ.get("MIMIR_AETHER_HOME")
-    if home:
-        return home
-    base = os.path.expanduser("~")
-    return base if base.endswith(".mimiraether") else os.path.join(base, ".mimiraether")
+# 阶段1-1d 去重：_mimir_home 唯一实现见 mimir_constants.py（调用方签名不变）
+_ROOT_MMH = Path(__file__).resolve().parents[1]
+if str(_ROOT_MMH) not in sys.path:
+    sys.path.insert(0, str(_ROOT_MMH))
+from mimir_constants import _mimir_home  # noqa: E402
 
 
 def _failure_record_path() -> str:
@@ -262,7 +260,7 @@ def _record_failure(stage: str, exc: BaseException) -> str:
                     "traceback_tail": "".join(
                         traceback.format_exception(type(exc), exc, exc.__traceback__)
                     )[-2000:],
-                    "home": _mimir_home(),
+                    "home": str(_mimir_home()),
                     # 原始载荷（仅追加；为空则与旧格式等价）
                     **(_LAST_DREAM_DIAG or {}),
                 },
@@ -345,7 +343,7 @@ def _backup_memory_surface() -> str:
         raise
     manifest = {
         "ts": datetime.now(UTC).isoformat(),
-        "source_home": home,
+        "source_home": str(home),
         "files": files,
         "restore_cmd": f"cp -a {dest}/. {home}/",
     }

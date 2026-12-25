@@ -159,8 +159,11 @@ def default_jobs_file() -> Path:
     return Path(home) / "cron" / "jobs.json"
 
 
-def _mimir_home() -> Path:
-    return default_jobs_file().parent.parent
+# 阶段1-1d 去重：_mimir_home 唯一实现见 mimir_constants.py（调用方签名不变）
+_ROOT_MMH = Path(__file__).resolve().parents[1]
+if str(_ROOT_MMH) not in sys.path:
+    sys.path.insert(0, str(_ROOT_MMH))
+from mimir_constants import _mimir_home  # noqa: E402
 
 
 def _parse_ts(value: Any) -> datetime | None:

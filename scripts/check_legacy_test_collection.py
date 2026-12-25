@@ -44,14 +44,11 @@ REPO = Path(__file__).resolve().parent.parent
 PARK_REL = "tests/legacy"
 
 
-def _mimir_home() -> Path:
-    """Runtime data root: env-first, immune to the ``$HOME`` double-nesting."""
-    for key in ("MIMIR_HOME", "MIMIR_AETHER_HOME", "MIMIRAETHER_HOME"):
-        v = os.environ.get(key, "").strip()
-        if v:
-            return Path(v).expanduser()
-    home = Path.home()
-    return home if home.name == ".mimiraether" else home / ".mimiraether"
+# 阶段1-1d 去重：_mimir_home 唯一实现见 mimir_constants.py（调用方签名不变）
+_ROOT_MMH = Path(__file__).resolve().parents[1]
+if str(_ROOT_MMH) not in sys.path:
+    sys.path.insert(0, str(_ROOT_MMH))
+from mimir_constants import _mimir_home  # noqa: E402
 
 
 DEFAULT_BASELINE = _mimir_home() / "data" / "ops" / "legacy_tests_baseline.json"

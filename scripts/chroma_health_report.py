@@ -85,17 +85,11 @@ def drift_direction_of(health: dict | None) -> str | None:
     return classify_drift(docs - src, drift_threshold(src))
 
 
-def _mimir_home() -> Path:
-    """与运行时同一真源；import 失败退回环境变量/约定路径（CI 可用）。"""
-    try:
-        from mimir_constants import get_mimir_home  # type: ignore
-
-        return Path(get_mimir_home())
-    except Exception:
-        env = os.environ.get("MIMIR_AETHER_HOME")
-        if env:
-            return Path(env)
-        return Path.home() / ".mimiraether"
+# 阶段1-1d 去重：_mimir_home 唯一实现见 mimir_constants.py（调用方签名不变）
+_ROOT_MMH = Path(__file__).resolve().parents[1]
+if str(_ROOT_MMH) not in sys.path:
+    sys.path.insert(0, str(_ROOT_MMH))
+from mimir_constants import _mimir_home  # noqa: E402
 
 
 def _parse_ts(raw: str) -> _dt.datetime | None:

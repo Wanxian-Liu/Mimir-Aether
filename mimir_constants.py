@@ -35,6 +35,24 @@ def get_mimir_home() -> Path:
 _HERMES_HOME_WARNED = False
 
 
+
+def _mimir_home() -> Path:
+    """脚本/agent 侧统一 runtime 数据根（阶段1-1d 去重后的唯一实现）。
+
+    与 :func:`get_mimir_home` 的两点差异（有意保留，见
+    ``tests/scripts/test_home_resolution_no_double_nest.py``）：
+
+    1. 另认 ``MIMIR_HOME``（runner 子进程导出的键）；
+    2. ``HOME`` 已是 runtime root（basename == ``.mimiraether``）时不再双嵌套。
+    """
+    for key in ("MIMIR_AETHER_HOME", "MIMIRAETHER_HOME", "MIMIR_HOME"):
+        v = os.environ.get(key, "").strip()
+        if v:
+            return Path(v).expanduser()
+    home = Path.home()
+    return home if home.name == ".mimiraether" else home / ".mimiraether"
+
+
 def _warn_ignored_hermes_home() -> None:
     """出声（每进程一次）：HERMES_HOME 是 Hermes 自家的键，已忽略。
 
