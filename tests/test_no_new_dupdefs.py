@@ -45,13 +45,26 @@ def current_scan(scanner):
 
 
 def test_baseline_exists_and_pins_stage1_readings(baseline):
+    """自洽 + 棘轮（只缩不涨）——不再钉死某一时点的读数。
+
+    阶段 1 历史锚（仅作记录，不当断言）：
+      @62e1c00bbdc0 = 705 文件 / 269,596 行 / 310 名 / 4,838 可合并行。
+    现行口径（琬弦 12-25 裁）：len(dups) == meta["names"]（自洽）；
+    names / mergeable_lines 只允许 <= 阶段 1 锚点（棘轮只缩不涨）；
+    sha 必须是仓内真实存在的提交；excluded_entry_names 不变。
+    """
+    import subprocess
+
     meta = baseline["meta"]
-    assert meta["sha"].startswith("62e1c00bbdc0"), meta["sha"]
-    assert meta["files"] == 705, meta["files"]
-    assert meta["lines"] == 269596, meta["lines"]
-    assert meta["names"] == 310, meta["names"]
-    assert meta["mergeable_lines"] == 4838, meta["mergeable_lines"]
-    assert len(baseline["dups"]) == 310
+    assert len(baseline["dups"]) == meta["names"], (len(baseline["dups"]), meta["names"])
+    assert meta["names"] <= 310, meta["names"]
+    assert meta["mergeable_lines"] <= 4838, meta["mergeable_lines"]
+    checkout = subprocess.run(
+        ["git", "cat-file", "-e", meta["sha"] + "^{commit}"],
+        cwd=str(ROOT),
+        capture_output=True,
+    )
+    assert checkout.returncode == 0, (meta["sha"], checkout.stderr.decode("utf-8", "replace"))
     assert meta["excluded_entry_names"] == [
         "main",
         "selftest",

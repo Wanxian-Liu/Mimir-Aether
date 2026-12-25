@@ -648,12 +648,12 @@
       },
       {
         "file": "scripts/check_cron_hygiene.py",
-        "line": 489,
+        "line": 492,
         "lines": 10
       },
       {
         "file": "scripts/check_persistent_invariants.py",
-        "line": 119,
+        "line": 110,
         "lines": 2
       },
       {
@@ -757,53 +757,6 @@
         "file": "scripts/state_event_log.py",
         "line": 179,
         "lines": 40
-      }
-    ],
-    "_mimir_home": [
-      {
-        "file": "agent/dream_memory.py",
-        "line": 223,
-        "lines": 7
-      },
-      {
-        "file": "scripts/audit_send_paths.py",
-        "line": 28,
-        "lines": 15
-      },
-      {
-        "file": "scripts/b7_index_check.py",
-        "line": 46,
-        "lines": 15
-      },
-      {
-        "file": "scripts/check_cron_hygiene.py",
-        "line": 162,
-        "lines": 2
-      },
-      {
-        "file": "scripts/check_fts_idempotency.py",
-        "line": 25,
-        "lines": 14
-      },
-      {
-        "file": "scripts/check_legacy_test_collection.py",
-        "line": 47,
-        "lines": 8
-      },
-      {
-        "file": "scripts/check_persistent_invariants.py",
-        "line": 49,
-        "lines": 14
-      },
-      {
-        "file": "scripts/chroma_health_report.py",
-        "line": 88,
-        "lines": 11
-      },
-      {
-        "file": "scripts/wiki_quality_report.py",
-        "line": 493,
-        "lines": 16
       }
     ],
     "_model_config_dict": [
@@ -973,12 +926,12 @@
       },
       {
         "file": "scripts/check_cron_hygiene.py",
-        "line": 166,
+        "line": 169,
         "lines": 11
       },
       {
         "file": "scripts/chroma_health_report.py",
-        "line": 101,
+        "line": 95,
         "lines": 11
       },
       {
@@ -1789,7 +1742,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 205,
+        "line": 223,
         "lines": 40
       }
     ],
@@ -2112,7 +2065,7 @@
     "collect": [
       {
         "file": "scripts/b7_index_check.py",
-        "line": 68,
+        "line": 58,
         "lines": 14
       },
       {
@@ -2206,7 +2159,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 133,
+        "line": 151,
         "lines": 3
       }
     ],
@@ -2365,7 +2318,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 330,
+        "line": 348,
         "lines": 3
       },
       {
@@ -2411,14 +2364,14 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 568,
+        "line": 586,
         "lines": 3
       }
     ],
     "get_hermes_home": [
       {
         "file": "mimir_constants.py",
-        "line": 118,
+        "line": 136,
         "lines": 3
       },
       {
@@ -2430,7 +2383,7 @@
     "get_mimir_chroma_dir": [
       {
         "file": "mimir_constants.py",
-        "line": 102,
+        "line": 120,
         "lines": 9
       },
       {
@@ -2447,7 +2400,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 125,
+        "line": 143,
         "lines": 7
       }
     ],
@@ -2483,7 +2436,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 139,
+        "line": 157,
         "lines": 8
       }
     ],
@@ -2524,7 +2477,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 563,
+        "line": 581,
         "lines": 3
       }
     ],
@@ -2553,7 +2506,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 313,
+        "line": 331,
         "lines": 15
       }
     ],
@@ -2690,7 +2643,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 283,
+        "line": 301,
         "lines": 26
       }
     ],
@@ -2702,7 +2655,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 249,
+        "line": 267,
         "lines": 8
       }
     ],
@@ -2714,7 +2667,7 @@
       },
       {
         "file": "mimir_constants.py",
-        "line": 262,
+        "line": 280,
         "lines": 16
       }
     ],
@@ -3334,7 +3287,7 @@
     "resolve": [
       {
         "file": "scripts/b7_index_check.py",
-        "line": 91,
+        "line": 81,
         "lines": 19
       },
       {
@@ -3505,7 +3458,7 @@
       },
       {
         "file": "scripts/check_persistent_invariants.py",
-        "line": 260,
+        "line": 251,
         "lines": 7
       }
     ],
@@ -3577,7 +3530,7 @@
     "scan_file": [
       {
         "file": "scripts/audit_send_paths.py",
-        "line": 127,
+        "line": 117,
         "lines": 34
       },
       {
@@ -3690,18 +3643,6 @@
         "file": "skills/.dormant/skills/mimiraether-physics-reasoner/tests/test_mechanics.py",
         "line": 15,
         "lines": 2
-      }
-    ],
-    "start_gateway": [
-      {
-        "file": "gateway/cron_mixin.py",
-        "line": 1392,
-        "lines": 113
-      },
-      {
-        "file": "gateway/run.py",
-        "line": 1036,
-        "lines": 395
       }
     ],
     "state_path": [
@@ -4137,11 +4078,11 @@
       "evaluate",
       "render"
     ],
-    "files": 705,
-    "lines": 269596,
-    "mergeable_lines": 4838,
-    "names": 310,
-    "ref": "62e1c00bbdc0",
-    "sha": "62e1c00bbdc08c053b3a37e5b575c48ef1481899"
+    "files": 674,
+    "lines": 266241,
+    "mergeable_lines": 4639,
+    "names": 308,
+    "ref": "HEAD",
+    "sha": "b7801d1fb6c1ad32be8d3f57a064320ff4ba7032"
   }
 }
