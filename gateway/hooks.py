@@ -41,20 +41,12 @@ class HookRegistry:
         return list(self._loaded_hooks)
 
     def _register_builtin_hooks(self) -> None:
-        """Register built-in hooks that are always active."""
-        # builtin_hooks路径已适配
-        try:
-            # from gateway.builtin_hooks.boot_md import handle as boot_md_handle
-            # self._handlers.setdefault("gateway:startup", []).append(boot_md_handle)
-            # self._loaded_hooks.append({
-            #     "name": "boot-md",
-            #     "description": "Run ~/.openclaw/BOOT.md on gateway startup",
-            #     "events": ["gateway:startup"],
-            #     "path": "(builtin)",
-            # })
-            pass
-        except Exception as e:
-            print(f"[hooks] Could not load built-in boot-md hook: {e}", flush=True)
+        """Register built-in hooks that are always active.
+
+        当前无内置 hook（原内置 hook 文件已随批1c-2b 死码清理删除）；
+        保留空实现作为扩展点。
+        """
+        return
 
     def discover_and_load(self) -> None:
         """
