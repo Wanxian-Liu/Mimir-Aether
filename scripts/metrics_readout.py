@@ -4,12 +4,22 @@
 四指标（口径真源：wiki 方案卡 §四 阶段 2 + 大会 B 席 G1–G4 规格）:
   1) 端到端延迟   轨迹 data/trajectories/<date>/<session>.jsonl 的 session_end.duration_seconds
   2) 每任务 token  usage 真源 —— G2 未装前给「无法判定」（现唯一来源 agent.log [S2-cache] prompt= 只有
-                  prompt 侧、无 task_id 关联键）→ 只作观察值单列
-  3) 成功率        run_health.jsonl exit_reason（natural=成功）分子/分母绝对量 + 分母=0 报「无读数」
+                  prompt 侧、无 task_id 关联键）→ 只作观察值单列，不得当作每任务 token
+  3) 成功率        run_health.jsonl exit_reason + has_written（临时口径 provisional：
+                  「exit natural ∧ has_written」，待 G3 双证后定）；max_turns∧has_written 另计一栏，
+                  不并入失败（分母剔除，见 definition）
   4) 吞吐          run_health.jsonl 按日 runs 数 + completed task_id 去重计数 + 重复行占比
 
+D 口径（2026-12-25 口径订正 1）: 有样本的去重日期数（不是日历跨度）。
+每指标分三窗输出：今日 / 近 7 天（target_date-6..target_date 日历日）/ 全部，各带 n 与 D。
+
+has_written 来源（2026-12-25 口径订正 2）: 轨迹 session_end 所在文件的写盘工具调用证据
+（write_file/patch/create_file/edit/write 任一）∨ final_response_summary 非空；
+按 run_health.task_id ↔ session_end.session_id 且终止时刻 ±2s 对齐取轨迹侧值；
+未对齐时回落 run_health content_len>0（仅当 content_len_source 存在）。
+
 输出：人读表（默认）＋ 一行 JSON；--json-only 只出 JSON。
-判据：每条指标都带 样本数 n 与 可用天数 D（及起始日）——不足 7 天如实报。
+JSON 既有字段名不改（只增不改）。
 
 用法:
   ~/src/MimirAether/.venv/bin/python3 scripts/metrics_readout.py
@@ -22,8 +32,8 @@ import json
 import os
 import re
 import sys
-from collections import Counter
-from datetime import date, datetime
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 MIMIR_HOME = Path(os.path.expanduser(os.environ.get("MIMIR_AETHER_HOME") or "~/.mimiraether"))
@@ -33,6 +43,9 @@ AGENT_LOG = MIMIR_HOME / "logs" / "agent.log"
 
 SUCCESS_EXITS = {"natural"}
 S2_RE = re.compile(r"^(?P<day>\d{4}-\d{2}-\d{2}) .*\[S2-cache\] prompt=(?P<prompt>\d+)")
+# 轨迹 tool_call 的写盘类工具（对齐 agent_loop._check_has_written 的 _WRITE_TOOLS）
+_WRITE_TOOL_RE = re.compile(r'"tool_name"\s*:\s*"(write_file|patch|create_file|edit|write)"')
+END_MATCH_TOLERANCE = 2.0
 
 
 def _pct(sorted_vals, q):
@@ -63,7 +76,7 @@ def load_run_health(path=RUN_HEALTH):
 
 
 def load_session_end(days=None):
-    """轨迹 session_end 行（含 duration_seconds / exit_reason）。纯读。"""
+    """轨迹 session_end 行（含 duration_seconds / exit_reason / 写盘工具证据）。纯读。"""
     out = []
     if not TRAJ_DIR.exists():
         return out
@@ -77,6 +90,9 @@ def load_session_end(days=None):
                 text = f.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
+            if '"session_end"' not in text:
+                continue
+            wrote = bool(_WRITE_TOOL_RE.search(text))
             for line in text.splitlines():
                 if '"session_end"' not in line:
                     continue
@@ -87,6 +103,9 @@ def load_session_end(days=None):
                 if r.get("type") != "session_end":
                     continue
                 r["_date"] = d.name
+                r["_file"] = str(f)
+                r["_wrote_tool"] = wrote
+                r["_has_written"] = bool(wrote or r.get("final_response_summary"))
                 out.append(r)
     return out
 
@@ -108,72 +127,162 @@ def load_s2cache_days():
     return agg
 
 
+def _end_index(ends):
+    idx = defaultdict(list)
+    for e in ends:
+        idx[e.get("session_id")].append(e)
+    return idx
+
+
+def _match_end(run_row, by_id, local_tz):
+    """按 task_id ↔ session_id + 终止时刻 ±2s 取最近轨迹 session_end（只为 has_written 取值）。"""
+    cands = by_id.get(run_row.get("task_id"), [])
+    if not cands:
+        return None
+    ts_raw = run_row.get("ts")
+    if not isinstance(ts_raw, str):
+        return None
+    try:
+        ts = datetime.fromisoformat(ts_raw).replace(tzinfo=local_tz)
+    except ValueError:
+        return None
+    best, best_dt = None, None
+    for e in cands:
+        et = e.get("end_time")
+        if not isinstance(et, str):
+            continue
+        try:
+            dt = abs((ts - datetime.fromisoformat(et)).total_seconds())
+        except ValueError:
+            continue
+        if best_dt is None or dt < best_dt:
+            best, best_dt = e, dt
+    if best_dt is not None and best_dt <= END_MATCH_TOLERANCE:
+        return best
+    return None
+
+
+def _row_has_written(row, by_id, local_tz):
+    """run 级 has_written: 轨迹写盘证据（对齐成功时）；否则回落 run_health content_len。"""
+    e = _match_end(row, by_id, local_tz)
+    if e is not None:
+        return bool(e.get("_has_written"))
+    if row.get("content_len_source") is not None:
+        return (row.get("content_len") or 0) > 0
+    return False
+
+
+def _D(dates):
+    return len({d for d in dates if d})
+
+
 def readout(target_date=None):
     rh = load_run_health()
     rh_dates = sorted({r.get("date") for r in rh if r.get("date")})
     ends = load_session_end()
-    end_dates = sorted({r["_date"] for r in ends})
+    by_id = _end_index(ends)
+    local_tz = datetime.now().astimezone().tzinfo
     s2 = load_s2cache_days()
-    s2_dates = sorted(s2)
 
     if target_date is None:
         target_date = rh_dates[-1] if rh_dates else date.today().isoformat()
+    tday = date.fromisoformat(target_date)
+    d7 = (tday - timedelta(days=6)).isoformat()
 
-    day_rows = [r for r in rh if r.get("date") == target_date]
-    day_ends = [r for r in ends if r["_date"] == target_date]
+    win_preds = [
+        ("today", lambda d: d == target_date),
+        ("last7d", lambda d: d is not None and d7 <= d <= target_date),
+        ("all", lambda d: True),
+    ]
+    hw_flags = [_row_has_written(r, by_id, local_tz) for r in rh]
 
-    # 1) 延迟
-    dur = sorted(float(r["duration_seconds"]) for r in day_ends
-                 if isinstance(r.get("duration_seconds"), (int, float)) and r["duration_seconds"] > 0)
-    latency = {
-        "status": "ok" if dur else "无法判定",
-        "n": len(dur),
-        "p50_ms": _pct(dur, 0.5) * 1000 if dur else None,
-        "p95_ms": _pct(dur, 0.95) * 1000 if dur else None,
-        "days": len(end_dates),
-        "since": end_dates[0] if end_dates else None,
-    }
-    if not dur:
+    latency_w, token_w, success_w, thru_w = {}, {}, {}, {}
+    for wname, pred in win_preds:
+        # 1) 延迟
+        samp = [e for e in ends if pred(e.get("_date"))
+                and isinstance(e.get("duration_seconds"), (int, float)) and e["duration_seconds"] > 0]
+        dur = sorted(float(e["duration_seconds"]) for e in samp)
+        dates = sorted({e["_date"] for e in samp})
+        latency_w[wname] = {
+            "status": "ok" if dur else "无法判定",
+            "n": len(dur),
+            "D": len(dates),
+            "days": len(dates),
+            "p50_ms": round(_pct(dur, 0.5) * 1000, 1) if dur else None,
+            "p95_ms": round(_pct(dur, 0.95) * 1000, 1) if dur else None,
+            "since": dates[0] if dates else None,
+        }
+
+        # 2) 每任务 token（G2 未装 ⇒ 无法判定；prompt_tokens 只作观察值）
+        s2days = sorted(d for d in s2 if pred(d))
+        token_w[wname] = {
+            "status": "无法判定",
+            "n": sum(s2[d]["calls"] for d in s2days),
+            "D": len(s2days),
+            "days": len(s2days),
+            "observed_prompt_tokens": sum(s2[d]["prompt_tokens"] for d in s2days) if s2days else None,
+            "observed_llm_calls": sum(s2[d]["calls"] for d in s2days),
+            "since": s2days[0] if s2days else None,
+            "reason": "G2 未装：usage 真源无 task_id 关联键；[S2-cache] prompt= 只含 prompt 侧，禁冒充每任务 token",
+        }
+
+        # 3) 成功率（临时口径 provisional：exit natural ∧ has_written；max_turns∧has_written 单列、不进失败）
+        idxs = [i for i, r in enumerate(rh) if pred(r.get("date"))]
+        n = len(idxs)
+        natural = [i for i in idxs if rh[i].get("exit_reason") in SUCCESS_EXITS]
+        succ = sum(1 for i in natural if hw_flags[i])
+        mt_written = sum(1 for i in idxs if rh[i].get("exit_reason") == "max_turns" and hw_flags[i])
+        failures = n - succ - mt_written
+        denom = n - mt_written
+        wdates = sorted({rh[i].get("date") for i in idxs if rh[i].get("date")})
+        success_w[wname] = {
+            "status": "ok" if n else "无读数",
+            "value": round(succ / denom, 4) if denom else None,
+            "numerator": succ,
+            "denominator": denom,
+            "n": n,
+            "D": len(wdates),
+            "days": len(wdates),
+            "since": wdates[0] if wdates else None,
+            "failures": failures,
+            "max_turns_with_written": mt_written,
+            "exit_reasons": dict(Counter(rh[i].get("exit_reason", "unknown") for i in idxs)),
+        }
+
+        # 4) 吞吐
+        done_ids = {rh[i].get("task_id") for i in idxs
+                    if rh[i].get("exit_reason") in SUCCESS_EXITS and rh[i].get("task_id")}
+        dup_rows = n - len({(rh[i].get("task_id"), rh[i].get("session_id")) for i in idxs})
+        thru_w[wname] = {
+            "status": "ok" if n else "无读数",
+            "n": n,
+            "D": len(wdates),
+            "days": len(wdates),
+            "completed_task_ids": len(done_ids),
+            "runs": n,
+            "dup_rows": dup_rows,
+            "dup_rate": round(dup_rows / n, 4) if n else None,
+            "tasks_per_day": len(done_ids),
+            "since": wdates[0] if wdates else None,
+        }
+
+    latency = dict(latency_w["today"])
+    if not latency["n"]:
         latency["reason"] = "当日轨迹无 session_end.duration_seconds（G1 写路径未装前用轨迹口径兜底）"
+    latency["windows"] = latency_w
 
-    # 2) 每任务 token
-    s2_day = s2.get(target_date)
-    tokens = {
-        "status": "无法判定",
-        "reason": "G2 未装：usage 真源无 task_id 关联键；agent.log [S2-cache] prompt= 只含 prompt 侧",
-        "observed_prompt_tokens_day": s2_day["prompt_tokens"] if s2_day else None,
-        "observed_llm_calls": s2_day["calls"] if s2_day else 0,
-        "days": len(s2_dates),
-        "since": s2_dates[0] if s2_dates else None,
-    }
+    tokens = dict(token_w["today"])
+    tokens["observed_prompt_tokens_day"] = token_w["today"]["observed_prompt_tokens"]
+    tokens["windows"] = token_w
 
-    # 3) 成功率
-    n = len(day_rows)
-    succ = sum(1 for r in day_rows if r.get("exit_reason") in SUCCESS_EXITS)
-    exit_counts = Counter(r.get("exit_reason", "unknown") for r in day_rows)
-    success = {
-        "status": "ok" if n else "无读数",
-        "value": round(succ / n, 4) if n else None,
-        "numerator": succ,
-        "denominator": n,
-        "exit_reasons": dict(exit_counts),
-        "days": len(rh_dates),
-        "since": rh_dates[0] if rh_dates else None,
-    }
+    success = dict(success_w["today"])
+    success["provisional"] = True
+    success["definition"] = "exit natural ∧ has_written（临时口径，待 G3 双证后定）；分母剔除 max_turns∧has_written"
+    success["has_written_source"] = "轨迹写盘工具证据 ∨ 非空交付摘要（task_id↔session_id ±2s 对齐）；未对齐回落 content_len>0"
+    success["windows"] = success_w
 
-    # 4) 吞吐
-    done_ids = {r.get("task_id") for r in day_rows if r.get("exit_reason") in SUCCESS_EXITS and r.get("task_id")}
-    dup_rows = n - len({(r.get("task_id"), r.get("session_id")) for r in day_rows})
-    throughput = {
-        "status": "ok" if n else "无读数",
-        "completed_task_ids": len(done_ids),
-        "runs": n,
-        "dup_rows": dup_rows,
-        "dup_rate": round(dup_rows / n, 4) if n else None,
-        "tasks_per_day": len(done_ids),
-        "days": len(rh_dates),
-        "since": rh_dates[0] if rh_dates else None,
-    }
+    throughput = dict(thru_w["today"])
+    throughput["windows"] = thru_w
 
     return {
         "date": target_date,
@@ -184,19 +293,39 @@ def readout(target_date=None):
     }
 
 
+def _winline(tag, s):
+    return f"  {tag} n={s['n']} D={s['D']}"
+
+
 def render_table(d):
     L = []
     L.append(f"== MimirAether 今日读数 · {d['date']} ==")
     lat = d["latency_ms"]
-    L.append(f"端到端延迟   p50={lat['p50_ms']}ms p95={lat['p95_ms']}ms  n={lat['n']}  D={lat['days']}(自 {lat['since']})"
+    L.append(f"端到端延迟   p50={lat['p50_ms']}ms p95={lat['p95_ms']}ms  n={lat['n']}  D={lat['D']}(自 {lat['since']})"
              + ("" if lat["status"] == "ok" else f"  [{lat['status']}]"))
+    for k in ("today", "last7d", "all"):
+        w = lat["windows"][k]
+        L.append(f"  {k:<6} p50={w['p50_ms']}ms p95={w['p95_ms']}ms n={w['n']} D={w['D']}")
     tok = d["tokens_per_task"]
-    obs = tok["observed_prompt_tokens_day"]
-    L.append(f"每任务token  [{tok['status']}] 观察值时点 prompt_tokens={obs} calls={tok['observed_llm_calls']} D={tok['days']}(自 {tok['since']})")
+    L.append(f"每任务token  [{tok['status']}] 观察值时点 prompt_tokens={tok['observed_prompt_tokens_day']} "
+             f"calls={tok['observed_llm_calls']} D={tok['D']}(自 {tok['since']})")
+    for k in ("today", "last7d", "all"):
+        w = tok["windows"][k]
+        L.append(f"  {k:<6} prompt_tokens={w['observed_prompt_tokens']} calls={w['n']} n={w['n']} D={w['D']} [{w['status']}]")
     s = d["success_rate"]
-    L.append(f"成功率       {s['value']}  ({s['numerator']}/{s['denominator']})  D={s['days']}(自 {s['since']})  exits={s['exit_reasons']}")
+    L.append(f"成功率[provisional] {s['value']}  ({s['numerator']}/{s['denominator']})  n={s['n']} D={s['D']}(自 {s['since']})  "
+             f"exits={s['exit_reasons']}  max_turns∧has_written={s['max_turns_with_written']}")
+    for k in ("today", "last7d", "all"):
+        w = s["windows"][k]
+        L.append(f"  {k:<6} value={w['value']} ({w['numerator']}/{w['denominator']}) n={w['n']} D={w['D']} "
+                 f"failures={w['failures']} max_turns∧has_written={w['max_turns_with_written']} exits={w['exit_reasons']}")
     t = d["throughput"]
-    L.append(f"吞吐         {t['tasks_per_day']} completed task/日  runs={t['runs']}  dup_rows={t['dup_rows']} ({t['dup_rate']})  D={t['days']}(自 {t['since']})")
+    L.append(f"吞吐         {t['tasks_per_day']} completed task/日  runs={t['runs']}  dup_rows={t['dup_rows']} "
+             f"({t['dup_rate']})  D={t['D']}(自 {t['since']})")
+    for k in ("today", "last7d", "all"):
+        w = t["windows"][k]
+        L.append(f"  {k:<6} completed_task_ids={w['completed_task_ids']} runs={w['runs']} n={w['n']} D={w['D']} "
+                 f"dup_rows={w['dup_rows']} ({w['dup_rate']})")
     return chr(10).join(L)
 
 
