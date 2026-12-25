@@ -18,6 +18,7 @@ MIMIRAETHER_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(MIMIRAETHER_DIR))
 
 from mimir_constants import get_mimir_home  # noqa: E402
+from scheduler.tasks import quarantine_corrupt_log  # noqa: E402
 
 MIMIRAETHER_HOME = get_mimir_home()
 LEARNINGS_DIR = MIMIRAETHER_HOME / "learnings"
@@ -143,7 +144,7 @@ def save_evolution_log(skill_name, status, details):
                     try:
                         legacy = json.loads(EVOLUTION_LOG.read_text(encoding="utf-8"))
                     except (json.JSONDecodeError, UnicodeDecodeError, OSError):
-                        _quarantine_corrupt_log()
+                        quarantine_corrupt_log(EVOLUTION_LOG)
                         legacy = []
                     if legacy:
                         with open(EVOLUTION_LOG, "w", encoding="utf-8") as fh:
@@ -153,7 +154,7 @@ def save_evolution_log(skill_name, status, details):
                             os.fsync(fh.fileno())
                 elif head and head != "{":
                     # 非 JSONL 也非旧数组 = 损坏件 ⇒ 隔离改名留盘再从空档起。
-                    _quarantine_corrupt_log()
+                    quarantine_corrupt_log(EVOLUTION_LOG)
 
             rec = {
                 "timestamp": datetime.now().isoformat(),
@@ -168,16 +169,6 @@ def save_evolution_log(skill_name, status, details):
         finally:
             fcntl.flock(lk, fcntl.LOCK_UN)
 
-
-def _quarantine_corrupt_log():
-    """损坏的进化日志隔离改名 ``.corrupt-<ts>``（留盘可恢复，不清零）。"""
-    target = EVOLUTION_LOG.with_name(
-        f"{EVOLUTION_LOG.name}.corrupt-{datetime.now().strftime('%Y%m%dT%H%M%S%f')}"
-    )
-    try:
-        os.replace(EVOLUTION_LOG, target)
-    except OSError:
-        pass
 
 def main():
     """主函数"""
