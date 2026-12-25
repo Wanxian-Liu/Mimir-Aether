@@ -41,6 +41,17 @@ RUN_HEALTH = MIMIR_HOME / "logs" / "run_health.jsonl"
 TRAJ_DIR = MIMIR_HOME / "data" / "trajectories"
 AGENT_LOG = MIMIR_HOME / "logs" / "agent.log"
 
+try:
+    import metrics_tokens  # G2 每任务 token 读口（同目录脚本）
+except ImportError:  # pragma: no cover - 按包路径加载时的兜底
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import metrics_tokens
+
+TASK_RUN_DEFINITION = (
+    "任务 run == run_health 行 turns_used>=1 或（对齐轨迹）duration_seconds>=1s；"
+    "探针/心跳行单列计数，不入延迟分位"
+)
+
 SUCCESS_EXITS = {"natural"}
 S2_RE = re.compile(r"^(?P<day>\d{4}-\d{2}-\d{2}) .*\[S2-cache\] prompt=(?P<prompt>\d+)")
 # 轨迹 tool_call 的写盘类工具（对齐 agent_loop._check_has_written 的 _WRITE_TOOLS）
@@ -176,6 +187,24 @@ def _D(dates):
     return len({d for d in dates if d})
 
 
+def _task_run_ids(rh, ends):
+    """任务 run 总体的 task_id 集（turns_used>=1 或 duration_seconds>=1s；缺能力判据不纳入）。"""
+    dur_by_id = {}
+    for e in ends:
+        dur = e.get("duration_seconds")
+        if isinstance(dur, (int, float)):
+            dur_by_id[e.get("session_id")] = dur
+    ids = set()
+    for r in rh:
+        tid = r.get("task_id")
+        if not tid:
+            continue
+        dur = dur_by_id.get(tid) or 0
+        if int(r.get("turns_used") or 0) >= 1 or dur >= 1:
+            ids.add(tid)
+    return ids
+
+
 def readout(target_date=None):
     rh = load_run_health()
     rh_dates = sorted({r.get("date") for r in rh if r.get("date")})
@@ -183,6 +212,8 @@ def readout(target_date=None):
     by_id = _end_index(ends)
     local_tz = datetime.now().astimezone().tzinfo
     s2 = load_s2cache_days()
+    tok_mod = metrics_tokens.read_tokens_readout(target_date=target_date)
+    task_ids = _task_run_ids(rh, ends)
 
     if target_date is None:
         target_date = rh_dates[-1] if rh_dates else date.today().isoformat()
@@ -198,9 +229,11 @@ def readout(target_date=None):
 
     latency_w, token_w, success_w, thru_w = {}, {}, {}, {}
     for wname, pred in win_preds:
-        # 1) 延迟
-        samp = [e for e in ends if pred(e.get("_date"))
-                and isinstance(e.get("duration_seconds"), (int, float)) and e["duration_seconds"] > 0]
+        # 1) 延迟（总体定义：任务 run；探针/心跳行单列计数不入分位）
+        raw_samp = [e for e in ends if pred(e.get("_date"))
+                    and isinstance(e.get("duration_seconds"), (int, float)) and e["duration_seconds"] > 0]
+        samp = [e for e in raw_samp if e.get("session_id") in task_ids]
+        excluded_probe = len(raw_samp) - len(samp)
         dur = sorted(float(e["duration_seconds"]) for e in samp)
         dates = sorted({e["_date"] for e in samp})
         latency_w[wname] = {
@@ -211,20 +244,23 @@ def readout(target_date=None):
             "p50_ms": round(_pct(dur, 0.5) * 1000, 1) if dur else None,
             "p95_ms": round(_pct(dur, 0.95) * 1000, 1) if dur else None,
             "since": dates[0] if dates else None,
+            "excluded_probe_n": excluded_probe,
+            "raw_n": len(raw_samp),
         }
 
-        # 2) 每任务 token（G2 未装 ⇒ 无法判定；prompt_tokens 只作观察值）
+        # 2) 每任务 token（G2 装入：metrics_tokens 真源；原有字段名不改，只增）
         s2days = sorted(d for d in s2 if pred(d))
-        token_w[wname] = {
-            "status": "无法判定",
-            "n": sum(s2[d]["calls"] for d in s2days),
-            "D": len(s2days),
-            "days": len(s2days),
+        mod_w = tok_mod["windows"][wname]
+        token_w[wname] = dict(mod_w)
+        token_w[wname].update({
+            "n": mod_w["n"],
+            "D": mod_w["D"],
+            "days": mod_w["D"],
             "observed_prompt_tokens": sum(s2[d]["prompt_tokens"] for d in s2days) if s2days else None,
             "observed_llm_calls": sum(s2[d]["calls"] for d in s2days),
-            "since": s2days[0] if s2days else None,
-            "reason": "G2 未装：usage 真源无 task_id 关联键；[S2-cache] prompt= 只含 prompt 侧，禁冒充每任务 token",
-        }
+            "since": mod_w["since"],
+            "reason": mod_w.get("reason"),
+        })
 
         # 3) 成功率（临时口径 provisional：exit natural ∧ has_written；max_turns∧has_written 单列、不进失败）
         idxs = [i for i, r in enumerate(rh) if pred(r.get("date"))]
@@ -270,10 +306,16 @@ def readout(target_date=None):
     if not latency["n"]:
         latency["reason"] = "当日轨迹无 session_end.duration_seconds（G1 写路径未装前用轨迹口径兜底）"
     latency["windows"] = latency_w
+    latency["task_run_definition"] = TASK_RUN_DEFINITION
+    latency["excluded_probe_n"] = latency_w["today"].get("excluded_probe_n")
 
     tokens = dict(token_w["today"])
     tokens["observed_prompt_tokens_day"] = token_w["today"]["observed_prompt_tokens"]
     tokens["windows"] = token_w
+    tokens["task_run_definition"] = TASK_RUN_DEFINITION
+    tokens["excluded_sources"] = tok_mod.get("excluded_sources")
+    tokens["observed_last_context"] = tok_mod.get("observed_last_context")
+    tokens["source"] = tok_mod.get("source")
 
     success = dict(success_w["today"])
     success["provisional"] = True
@@ -305,13 +347,19 @@ def render_table(d):
              + ("" if lat["status"] == "ok" else f"  [{lat['status']}]"))
     for k in ("today", "last7d", "all"):
         w = lat["windows"][k]
-        L.append(f"  {k:<6} p50={w['p50_ms']}ms p95={w['p95_ms']}ms n={w['n']} D={w['D']}")
+        L.append(f"  {k:<6} p50={w['p50_ms']}ms p95={w['p95_ms']}ms n={w['n']} D={w['D']} "
+                 f"excluded_probe_n={w.get('excluded_probe_n')}")
     tok = d["tokens_per_task"]
-    L.append(f"每任务token  [{tok['status']}] 观察值时点 prompt_tokens={tok['observed_prompt_tokens_day']} "
-             f"calls={tok['observed_llm_calls']} D={tok['D']}(自 {tok['since']})")
+    L.append(f"每任务token  [{tok['status']}] prompt p50={tok.get('prompt_p50')} p95={tok.get('prompt_p95')} "
+             f"n={tok['n']} D={tok['D']}(自 {tok['since']}) | completion/total[{tok.get('completion_status')}] "
+             f"missing_rows={tok.get('completion_missing_rows')} | 观察值时点 prompt_tokens={tok['observed_prompt_tokens_day']} "
+             f"calls={tok['observed_llm_calls']}")
     for k in ("today", "last7d", "all"):
         w = tok["windows"][k]
-        L.append(f"  {k:<6} prompt_tokens={w['observed_prompt_tokens']} calls={w['n']} n={w['n']} D={w['D']} [{w['status']}]")
+        L.append(f"  {k:<6} [{w['status']}] prompt p50={w.get('prompt_p50')} p95={w.get('prompt_p95')} "
+                 f"n={w['n']} D={w['D']} calls={w.get('n_calls')} task_runs={w.get('task_runs')} "
+                 f"unjudged_runs={w.get('unjudged_runs')} | completion[{w.get('completion_status')}] "
+                 f"missing_rows={w.get('completion_missing_rows')} | total[{w.get('total_status')}]")
     s = d["success_rate"]
     L.append(f"成功率[provisional] {s['value']}  ({s['numerator']}/{s['denominator']})  n={s['n']} D={s['D']}(自 {s['since']})  "
              f"exits={s['exit_reasons']}  max_turns∧has_written={s['max_turns_with_written']}")
