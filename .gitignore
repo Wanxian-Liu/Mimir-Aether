@@ -82,3 +82,6 @@ learnings/
 *.bak-*
 *.bak.*
 *.bak_*
+
+# perf 闸门临时产物（perf_regression_gate.py 每次重写；勿入库）
+benchmarks/perf/results/_gate_tmp.json
