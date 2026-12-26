@@ -1352,6 +1352,15 @@ class FeishuAdapter(BasePlatformAdapter):
         metadata: dict[str, Any] | None = None,
     ) -> SendResult:
         metadata = metadata or {}
+        # 3a 回放沙箱闸（fail-closed）：replay 模式下短路——只记意图不发送
+        try:
+            from gateway.replay_sandbox import guard_outbound as _rs_guard_outbound
+            _rs_ob = _rs_guard_outbound("feishu", content, chat_id=chat_id, reply_to=reply_to)
+            if _rs_ob.get("short_circuited"):
+                return SendResult(success=True, message_id="replay-short-circuited",
+                                  raw_response=_rs_ob)
+        except ImportError:
+            pass
         # 2026-09-27 B: 出站文本作为「完工：结果一句」素材（状态播报自身自动过滤）
         try:
             from gateway.work_status import get_broadcaster as _get_ws

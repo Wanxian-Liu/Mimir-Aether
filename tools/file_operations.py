@@ -611,6 +611,7 @@ class ShellFileOperations(FileOperations):
     def delete_file(self, path: str) -> WriteResult:
         """Delete a file via rm."""
         path = self._expand_path(path)
+        path = self._replay_guard(path)
         if _is_write_denied(path):
             return WriteResult(error=f"Delete denied: {path} is a protected path")
         result = self._exec(f"rm -f {self._escape_shell_arg(path)}")
@@ -622,6 +623,8 @@ class ShellFileOperations(FileOperations):
         """Move a file via mv."""
         src = self._expand_path(src)
         dst = self._expand_path(dst)
+        src = self._replay_guard(src)
+        dst = self._replay_guard(dst)
         for p in (src, dst):
             if _is_write_denied(p):
                 return WriteResult(error=f"Move denied: {p} is a protected path")
@@ -635,6 +638,14 @@ class ShellFileOperations(FileOperations):
     # =========================================================================
     # WRITE Implementation
     # =========================================================================
+
+    def _replay_guard(self, path: str) -> str:
+        """3a 回放沙箱闸：replay 模式下拒绝沙箱外写（抛 SandboxViolation）；非回放原样返回。"""
+        try:
+            from gateway.replay_sandbox import guard_write as _rs_guard_write
+        except ImportError:
+            return path
+        return str(_rs_guard_write(path))
 
     def write_file(self, path: str, content: str) -> WriteResult:
         """
@@ -653,6 +664,7 @@ class ShellFileOperations(FileOperations):
         """
         # Expand ~ and other shell paths
         path = self._expand_path(path)
+        path = self._replay_guard(path)
 
         # Block writes to sensitive paths
         if _is_write_denied(path):
@@ -710,6 +722,7 @@ class ShellFileOperations(FileOperations):
         """
         # Expand ~ and other shell paths
         path = self._expand_path(path)
+        path = self._replay_guard(path)
 
         # Block writes to sensitive paths
         if _is_write_denied(path):

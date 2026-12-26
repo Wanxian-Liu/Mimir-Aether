@@ -88,6 +88,23 @@ def _home() -> Path:
         return Path(env_home) if env_home else Path(os.path.expanduser("~/.mimiraether"))
 
 
+def _trigger_source() -> str:
+    """run 来源标记（阶段 3a）：run_context 当前 run 优先，其次 env MIMIR_TRIGGER_SOURCE。
+
+    读口按该字段分群（replay / natural）；缺字段旧行按 natural 计（向后兼容）。
+    """
+    try:
+        from agent.run_context import current_run  # type: ignore
+
+        ctx = current_run() or {}
+        ts = ctx.get("trigger_source")
+        if ts:
+            return str(ts)
+    except Exception:
+        pass
+    return str(os.environ.get("MIMIR_TRIGGER_SOURCE") or "unknown")
+
+
 def ledger_path() -> Path:
     return _home() / "logs" / "run_health.jsonl"
 
@@ -200,6 +217,7 @@ def record_run_start(
             "content_len": 0,
             "content_len_source": "none",
             "has_written": False,
+            "trigger_source": _trigger_source(),
         }
         _append_jsonl(start_path(), rec)
         result = {"enabled": True, "ts": rec["ts"], "date": rec["date"]}
@@ -258,6 +276,7 @@ def record_run_exit(
             # G1 duration_ms（阶段 2d）· 起止时刻之差（毫秒整数）；None = 本行未测得（读侧计无法判定）
             "duration_ms": (int(duration_ms) if duration_ms is not None else None),
             "has_written": bool(has_written),
+            "trigger_source": _trigger_source(),
         }
         _append_jsonl(ledger_path(), rec)
 

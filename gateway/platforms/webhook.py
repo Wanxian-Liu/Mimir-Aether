@@ -175,6 +175,15 @@ class WebhookAdapter(BasePlatformAdapter):
         do not consume the entry and silently downgrade the final response
         to the ``log`` deliver type.  TTL cleanup happens on POST.
         """
+        # 3a 回放沙箱闸（fail-closed）：replay 模式下短路——只记意图不发送
+        try:
+            from gateway.replay_sandbox import guard_outbound as _rs_guard_outbound
+            _rs_ob = _rs_guard_outbound("webhook", content, chat_id=chat_id, reply_to=reply_to)
+            if _rs_ob.get("short_circuited"):
+                return SendResult(success=True, message_id="replay-short-circuited",
+                                  raw_response=_rs_ob)
+        except ImportError:
+            pass
         delivery = self._delivery_info.get(chat_id, {})
         deliver_type = delivery.get("deliver", "log")
 

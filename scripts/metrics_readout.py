@@ -205,14 +205,11 @@ def _task_run_ids(rh, ends):
     return ids
 
 
-def readout(target_date=None):
-    rh = load_run_health()
+def _readout_core(rh, ends, s2, tok_mod, target_date=None):
+    """四指标核心计算（rh/ends/s2/tok_mod 由调用方给——主账与 cohort 分群共用同一套口径）。"""
     rh_dates = sorted({r.get("date") for r in rh if r.get("date")})
-    ends = load_session_end()
     by_id = _end_index(ends)
     local_tz = datetime.now().astimezone().tzinfo
-    s2 = load_s2cache_days()
-    tok_mod = metrics_tokens.read_tokens_readout(target_date=target_date)
     task_ids = _task_run_ids(rh, ends)
 
     if target_date is None:
@@ -395,6 +392,112 @@ def readout(target_date=None):
     }
 
 
+REPLAY_LEDGER_NAME = 'replay_run_health.jsonl'
+REPLAY_RUNS_NAME = 'replay_runs.jsonl'
+
+
+def load_replay_run_health(path=None):
+    # 回放 run 账（logs/replay_run_health.jsonl）——每行 trigger_source 强制标 replay
+    p = Path(path) if path is not None else (MIMIR_HOME / 'logs' / REPLAY_LEDGER_NAME)
+    rows = load_run_health(p)
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        r['trigger_source'] = 'replay'
+        r['_cohort'] = 'replay'
+    return rows
+
+
+def _replay_tokens_block(target_date):
+    # replay 群 token 面：读 logs/replay_runs.jsonl（回放器逐条记录；无文件 ⇒ n=0 无读数）
+    p = MIMIR_HOME / 'logs' / REPLAY_RUNS_NAME
+    rows = load_run_health(p)
+    tday = date.fromisoformat(target_date)
+    d7 = (tday - timedelta(days=6)).isoformat()
+    preds = [
+        ('today', lambda d: d == target_date),
+        ('last7d', lambda d: d is not None and d7 <= d <= target_date),
+        ('all', lambda d: True),
+    ]
+
+    def _nums(rs, key):
+        out = []
+        for r in rs:
+            v = r.get(key)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                out.append(float(v))
+        return sorted(out)
+
+    def _summ(rs):
+        pt = _nums(rs, 'prompt_tokens')
+        ct = _nums(rs, 'completion_tokens')
+        tt = _nums(rs, 'total_tokens')
+        dates = sorted({r.get('date') for r in rs if r.get('date')})
+        return {
+            'status': 'ok' if pt else '无读数',
+            'n': len(pt),
+            'D': len(dates),
+            'days': len(dates),
+            'since': dates[0] if dates else None,
+            'prompt_p50': _pct(pt, 0.5),
+            'prompt_p95': _pct(pt, 0.95),
+            'n_calls': len(rs),
+            'task_runs': len(rs),
+            'unjudged_runs': len(rs) - len(pt),
+            'completion_status': 'ok' if ct else '无读数',
+            'completion_p50': _pct(ct, 0.5),
+            'completion_p95': _pct(ct, 0.95),
+            'completion_missing_rows': len(rs) - len(ct),
+            'total_status': 'ok' if tt else '无读数',
+            'total_p50': _pct(tt, 0.5),
+            'total_p95': _pct(tt, 0.95),
+            'total_missing_rows': len(rs) - len(tt),
+            'reason': None if pt else '回放器逐条记录 logs/replay_runs.jsonl（3c 落地后写入）',
+        }
+
+    out_w = {name: _summ([r for r in rows if pred(r.get('date'))]) for name, pred in preds}
+    today_rows = [r for r in rows if preds[0][1](r.get('date'))]
+    top = dict(out_w['today'])
+    top['windows'] = out_w
+    top['observed_prompt_tokens_day'] = (
+        sum(int(r.get('prompt_tokens') or 0) for r in today_rows) if today_rows else None
+    )
+    top['observed_llm_calls'] = len(today_rows)
+    top['excluded_sources'] = []
+    top['observed_last_context'] = None
+    top['source'] = 'logs/replay_runs.jsonl (回放器逐条记录)'
+    top['reason'] = out_w['today'].get('reason')
+    return top
+
+
+def _cohorts_readout(rh, ends, s2, tok_mod, target_date):
+    # 按 cohort 分群（3a · R14）：replay / natural 两群各出四指标，不混
+    #   replay 群 = 回放账（logs/replay_run_health.jsonl，强制 trigger_source=replay）
+    #             + 回放器 token 账（logs/replay_runs.jsonl）
+    #   natural 群 = 主账中 trigger_source != replay 的行（缺字段旧行按 natural 计）
+    replay_rows = load_replay_run_health()
+    natural_rows = [
+        r for r in rh
+        if str(r.get('trigger_source') or '').strip().lower() != 'replay'
+    ]
+    replay_tok = _replay_tokens_block(target_date)
+    return {
+        'replay': _readout_core(replay_rows, [], {}, replay_tok, target_date=target_date),
+        'natural': _readout_core(natural_rows, ends, s2, tok_mod, target_date=target_date),
+    }
+
+
+def readout(target_date=None):
+    rh = load_run_health()
+    ends = load_session_end()
+    s2 = load_s2cache_days()
+    tok_mod = metrics_tokens.read_tokens_readout(target_date=target_date)
+    d = _readout_core(rh, ends, s2, tok_mod, target_date=target_date)
+    # 3a · R14 分群（只增键不改既有字段）：replay / natural 各出四指标
+    d['cohorts'] = _cohorts_readout(rh, ends, s2, tok_mod, d['date'])
+    return d
+
+
 def _winline(tag, s):
     return f"  {tag} n={s['n']} D={s['D']}"
 
@@ -435,6 +538,14 @@ def render_table(d):
         w = t["windows"][k]
         L.append(f"  {k:<6} completed_task_ids={w['completed_task_ids']} runs={w['runs']} n={w['n']} D={w['D']} "
                  f"dup_rows={w['dup_rows']} ({w['dup_rate']})")
+    coh = d.get('cohorts') or {}
+    for name in ('replay', 'natural'):
+        c = coh.get(name) or {}
+        lat_c = c.get('latency_ms') or {}
+        suc_c = c.get('success_rate') or {}
+        L.append(f"  [cohort {name}] latency p50={lat_c.get('p50_ms')}ms n={lat_c.get('n')} D={lat_c.get('D')} | "
+                 f"success={suc_c.get('value')} ({suc_c.get('numerator')}/{suc_c.get('denominator')}) n={suc_c.get('n')} | "
+                 f"runs={(c.get('throughput') or {}).get('runs')} | token_status={(c.get('tokens_per_task') or {}).get('status')}")
     return chr(10).join(L)
 
 

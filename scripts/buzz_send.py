@@ -41,6 +41,23 @@ except ImportError:
     _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
     from report_template import raise_safe
 
+def _replay_outbound_gate(channel: str, content: str, **meta):
+    """3a 回放沙箱：replay 模式下短路出站（返回 guard 结果 dict）；非回放返回 None。
+
+    fail-closed：回放模式缺沙箱根 ⇒ guard_outbound 抛 SandboxNotConfigured（不发送）。
+    非回放模式 guard_outbound 返回 {"allowed": True} ⇒ 返回 None（调用方照常发送）。
+    """
+    try:
+        _root = str(Path(__file__).resolve().parents[1])
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        from gateway.replay_sandbox import guard_outbound as _guard
+    except ImportError:
+        return None
+    res = _guard(channel, content, **meta)
+    return res if res.get("short_circuited") else None
+
+
 def _os_home() -> Path:
     """OS 家目录。
 
@@ -200,6 +217,12 @@ def send(to: str, content: str, kind: int = 1, card: str | None = None,
          asks: str | None = None, sender: str = DEFAULT_SENDER,
          dry_run: bool = False) -> dict:
     """唯一发件入口。返回信封 dict（dry_run 时不落盘）。落盘后做**回写校验**。"""
+    # 3a 回放沙箱闸（fail-closed）：replay 模式下短路——只记意图不发送
+    _rs_ob = _replay_outbound_gate("buzz", content, to=to, kind=kind, sender=sender, dry_run=dry_run)
+    if _rs_ob is not None:
+        return {"envelope": None, "path": "", "written": False, "short_circuited": True,
+                "warnings": ["replay-sandbox: outbound short-circuited (not sent)"],
+                "intent": _rs_ob}
     warnings: list = []
     env = build_envelope(to, content, kind=kind, card=card, asks=asks,
                          sender=sender, warnings=warnings)
@@ -238,6 +261,11 @@ def append_envelope(to: str, envelope: dict) -> dict:
 
     契约（与 send() 同一套）：仍强制 `content` 非空、`kind` 在枚举内。
     """
+    _rs_ob = _replay_outbound_gate("buzz-append", str(envelope.get("content") or ""), to=to)
+    if _rs_ob is not None:
+        return {"envelope": None, "path": "", "written": False, "short_circuited": True,
+                "warnings": ["replay-sandbox: outbound short-circuited (not sent)"],
+                "intent": _rs_ob}
     if not isinstance(envelope, dict):
         raise_safe(ValueError, "envelope 必须是 dict，收到 %s", type(envelope).__name__)
     content = envelope.get("content")
