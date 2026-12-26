@@ -1,0 +1,127 @@
+"""回放 worker（阶段 3c · 零改动基线回放）：在沙箱 env 下跑**一条** suite 任务，输出一条结果 JSON。
+
+设计
+----
+- **零改动**：不改 agent 代码；走活体入口 `api_service.AgentManager().get_agent()` →
+  `run_conversation(prompt)`（与 `/v1/runs` 同一条路）。
+- **fail-closed**：进门前断言 HOME == 沙箱根 且 `assert_can_start()` 过；不满足即 rc=2（拒跑）。
+- **采集**（全部读盘，不猜）：
+  - exit_reason / turns_used / content_len / duration_ms ← 沙箱 logs/run_health.jsonl 末行（core_loop 自落）
+  - prompt_tokens / completion_tokens / api_calls ← agent 会话累加器（callers_mixin 唯一 usage 咽喉）
+  - tool_calls ← agent.conversation_history 里 assistant 消息的 tool_calls 计数
+- 结果写 --out（JSON），stdout 亦打印一行。
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+
+def _last_run_health_row(sandbox: Path) -> dict:
+    p = sandbox / "logs" / "run_health.jsonl"
+    if not p.exists():
+        return {}
+    last = {}
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            last = json.loads(line)
+        except Exception:
+            continue
+    return last
+
+
+def _count_tool_calls(agent) -> int:
+    n = 0
+    try:
+        hist = getattr(agent, "conversation_history", None) or []
+    except Exception:
+        return 0
+    for m in hist:
+        tcs = getattr(m, "tool_calls", None)
+        if tcs:
+            try:
+                n += len(tcs)
+            except Exception:
+                pass
+    return n
+
+
+async def _run_one(prompt: str):
+    from api_service import AgentManager
+
+    mgr = AgentManager()
+    agent = await mgr.get_agent("replay")
+    try:
+        resp = await agent.run_conversation(prompt)
+        err = ""
+    except Exception as e:
+        resp = ""
+        err = "%s: %s" % (type(e).__name__, e)
+    return agent, str(resp or ""), err
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sandbox", required=True)
+    ap.add_argument("--prompt-file", required=True)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+
+    root = Path(os.path.realpath(os.path.abspath(a.sandbox)))
+    home = os.environ.get("HOME", "")
+    if not home or Path(os.path.realpath(os.path.abspath(home))) != root:
+        print("REPLAY_WORKER_REFUSE: HOME(%s) != sandbox(%s)" % (home, root), file=sys.stderr)
+        return 2
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from gateway.replay_sandbox import assert_can_start, counters, replay_mode
+
+    if not replay_mode():
+        print("REPLAY_WORKER_REFUSE: replay_mode off", file=sys.stderr)
+        return 2
+    try:
+        assert_can_start()
+    except Exception as e:
+        print("REPLAY_WORKER_REFUSE: %s: %s" % (type(e).__name__, e), file=sys.stderr)
+        return 2
+
+    prompt = Path(a.prompt_file).read_text(encoding="utf-8")
+    t0 = time.monotonic()
+    agent, resp, err = asyncio.run(_run_one(prompt))
+    wall_ms = int(round((time.monotonic() - t0) * 1000))
+
+    rh = _last_run_health_row(root)
+    cn = counters()
+    rec = {
+        "exit_reason": rh.get("exit_reason", ""),
+        "turns_used": int(rh.get("turns_used", 0) or 0),
+        "content_len": int(rh.get("content_len", 0) or 0),
+        "duration_ms": int(rh.get("duration_ms") or wall_ms),
+        "wall_ms": wall_ms,
+        "prompt_tokens": int(getattr(agent, "session_prompt_tokens", 0) or 0),
+        "completion_tokens": int(getattr(agent, "session_completion_tokens", 0) or 0),
+        "api_calls": int(getattr(agent, "session_api_calls", 0) or 0),
+        "tool_calls": _count_tool_calls(agent),
+        "final_response_len": len(resp),
+        "error": err,
+        "sandbox_counters": cn,
+        "run_health_row": rh,
+    }
+    rec["total_tokens"] = rec["prompt_tokens"] + rec["completion_tokens"]
+    Path(a.out).write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({k: rec[k] for k in ("exit_reason", "turns_used", "duration_ms",
+                                          "prompt_tokens", "completion_tokens",
+                                          "tool_calls", "final_response_len")},
+                     ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
