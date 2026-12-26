@@ -96,6 +96,17 @@ def alert_path() -> Path:
     return _home() / "data" / "ops" / "run_health_alerts.jsonl"
 
 
+def start_path() -> Path:
+    """run 开始行账（append-only · G1 duration_ms · 阶段 2d）。
+
+    与 `logs/run_health.jsonl`（结束行账）分文件：开始行 duration_ms 待定（null）、
+    turns_used=0、exit_reason 空，若混入结束行账会让 metrics_tokens / metrics_g3_reconcile /
+    daily_counts 等既有读者把一次 run 数成两次（本令边界禁改那些读者）。
+    崩溃/被杀（无结束行）时开始行即遗留证据。
+    """
+    return _home() / "logs" / "run_health_start.jsonl"
+
+
 def state_path() -> Path:
     return _home() / "data" / "ops" / "run_health_state.json"
 
@@ -160,6 +171,56 @@ def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
         fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
 
 
+def record_run_start(
+    *,
+    task_id: str = "",
+    session_id: str = "",
+    max_turns: int = 0,
+    now: _dt.datetime | None = None,
+) -> dict[str, Any]:
+    """run 开始即落一行（duration_ms 待定 = null）——G1 duration_ms 写路径起点。
+
+    **fail-open**：任何异常都吞掉并在返回体 `error` 里报出。
+    """
+    result: dict[str, Any] = {"enabled": False}
+    if not health_enabled():
+        return result
+    try:
+        stamp = now or _dt.datetime.now()
+        rec = {
+            "ts": stamp.isoformat(timespec="seconds"),
+            "date": today(stamp),
+            "phase": "start",
+            "duration_ms": None,
+            "exit_reason": "",
+            "turns_used": 0,
+            "max_turns": int(max_turns or 0),
+            "task_id": str(task_id or ""),
+            "session_id": str(session_id or ""),
+            "content_len": 0,
+            "content_len_source": "none",
+            "has_written": False,
+        }
+        _append_jsonl(start_path(), rec)
+        result = {"enabled": True, "ts": rec["ts"], "date": rec["date"]}
+    except Exception as exc:
+        logger.warning("[RUN_HEALTH] start 记录失败（已降级）：%s", exc)
+        result = {"enabled": True, "error": "%s: %s" % (type(exc).__name__, exc)}
+    return result
+
+
+def ensure_exit_recorded(recorded: bool, exc: BaseException | None, **kwargs: Any) -> dict[str, Any]:
+    """finally 兜底：主收尾路径已落行（recorded=True）⇒ 跳过；否则补一行。
+
+    异常退出（崩溃/取消/异常传播）时 `exc` 非空 ⇒ exit_reason 记 `exception:<类型>`；
+    无异常对象但未落行（半途 return 等）⇒ `unfinished`。
+    """
+    if recorded:
+        return {"enabled": False, "skipped": "already_recorded"}
+    reason = ("exception:%s" % type(exc).__name__) if exc is not None else "unfinished"
+    return record_run_exit(reason, **kwargs)
+
+
 def record_run_exit(
     exit_reason: str,
     *,
@@ -169,6 +230,8 @@ def record_run_exit(
     session_id: str = "",
     content_len: int = 0,
     content_len_source: str = "caller",
+    duration_ms: int | None = None,
+    has_written: bool = False,
     now: _dt.datetime | None = None,
 ) -> dict[str, Any]:
     """一个 run 收尾时调用：落 ledger + 算当日计数 + 越线出声。
@@ -192,6 +255,9 @@ def record_run_exit(
             "content_len": int(content_len or 0),
             # 真源标记：final_content / session_tail / none / caller（旧调用方）
             "content_len_source": str(content_len_source or "caller"),
+            # G1 duration_ms（阶段 2d）· 起止时刻之差（毫秒整数）；None = 本行未测得（读侧计无法判定）
+            "duration_ms": (int(duration_ms) if duration_ms is not None else None),
+            "has_written": bool(has_written),
         }
         _append_jsonl(ledger_path(), rec)
 

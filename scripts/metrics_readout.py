@@ -229,23 +229,82 @@ def readout(target_date=None):
 
     latency_w, token_w, success_w, thru_w = {}, {}, {}, {}
     for wname, pred in win_preds:
-        # 1) 延迟（总体定义：任务 run；探针/心跳行单列计数不入分位）
+        # 1) 延迟（G1 duration_ms · 阶段 2d 真源 = run_health.duration_ms；总体定义不变：任务 run）
+        #    判据（方案卡）：duration_ms 列存在且 >0 的行入分位；=0 计数为 0 才算 ok；
+        #    缺键旧行（或非数值/负值/None）计 unjudgeable（无法判定，不估不补零）。
+        rh_idx = [i for i, r in enumerate(rh) if pred(r.get("date"))]
+        judged = [i for i in rh_idx if rh[i].get("task_id") in task_ids]
+        excluded_probe = len(rh_idx) - len(judged)
+        dur_ms: list[float] = []
+        zero_n = 0
+        unjudgeable_n = 0
+        for i in judged:
+            row = rh[i]
+            if "duration_ms" not in row:
+                unjudgeable_n += 1
+                continue
+            v = row.get("duration_ms")
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                unjudgeable_n += 1
+            elif v > 0:
+                dur_ms.append(float(v))
+            elif v == 0:
+                zero_n += 1
+            else:
+                unjudgeable_n += 1
+        dur = sorted(dur_ms)
+        dates = sorted({rh[i].get("date") for i in judged
+                        if isinstance(rh[i].get("duration_ms"), (int, float))
+                        and not isinstance(rh[i].get("duration_ms"), bool)
+                        and rh[i].get("duration_ms") > 0})
+        # 旧轨迹口径（兜底兼容面）：窗口内**尚无** duration_ms 行（上一代行全缺键）时回落到轨迹
+        # session_end.duration_seconds，并显式标 source=trajectory_fallback（不冒充新口径）。
         raw_samp = [e for e in ends if pred(e.get("_date"))
                     and isinstance(e.get("duration_seconds"), (int, float)) and e["duration_seconds"] > 0]
         samp = [e for e in raw_samp if e.get("session_id") in task_ids]
-        excluded_probe = len(raw_samp) - len(samp)
-        dur = sorted(float(e["duration_seconds"]) for e in samp)
-        dates = sorted({e["_date"] for e in samp})
+        traj_dur = sorted(float(e["duration_seconds"]) for e in samp)
+        traj_dates = sorted({e["_date"] for e in samp})
+        if dur or zero_n:
+            source = "run_health.duration_ms"
+            lat_excl, lat_raw = excluded_probe, len(rh_idx)
+            lat_n, lat_D = len(dur), len(dates)
+            lat_p50 = round(_pct(dur, 0.5), 1) if dur else None
+            lat_p95 = round(_pct(dur, 0.95), 1) if dur else None
+            lat_since = dates[0] if dates else None
+            if dur and zero_n == 0:
+                lat_status = "ok"
+            elif dur or zero_n:
+                lat_status = "不达标"   # =0 行 >0 ⇒ 写路径退化（=0 计数须为 0 才算 ok）
+            else:
+                lat_status = "无法判定"
+        else:
+            source = "trajectory_fallback"
+            lat_excl, lat_raw = len(raw_samp) - len(samp), len(raw_samp)
+            lat_n, lat_D = len(traj_dur), len(traj_dates)
+            lat_p50 = round(_pct(traj_dur, 0.5) * 1000, 1) if traj_dur else None
+            lat_p95 = round(_pct(traj_dur, 0.95) * 1000, 1) if traj_dur else None
+            lat_since = traj_dates[0] if traj_dates else None
+            lat_status = "ok" if traj_dur else "无法判定"
         latency_w[wname] = {
-            "status": "ok" if dur else "无法判定",
-            "n": len(dur),
-            "D": len(dates),
-            "days": len(dates),
-            "p50_ms": round(_pct(dur, 0.5) * 1000, 1) if dur else None,
-            "p95_ms": round(_pct(dur, 0.95) * 1000, 1) if dur else None,
-            "since": dates[0] if dates else None,
-            "excluded_probe_n": excluded_probe,
-            "raw_n": len(raw_samp),
+            "status": lat_status,
+            "source": source,
+            "n": lat_n,
+            "D": lat_D,
+            "days": lat_D,
+            "p50_ms": lat_p50,
+            "p95_ms": lat_p95,
+            "since": lat_since,
+            "zero_duration_n": zero_n,
+            "unjudgeable_n": unjudgeable_n,
+            "excluded_probe_n": lat_excl,
+            "raw_n": lat_raw,
+            "traj_basis": {
+                "n": len(traj_dur),
+                "excluded_probe_n": len(raw_samp) - len(samp),
+                "raw_n": len(raw_samp),
+                "p50_ms": round(_pct(traj_dur, 0.5) * 1000, 1) if traj_dur else None,
+                "p95_ms": round(_pct(traj_dur, 0.95) * 1000, 1) if traj_dur else None,
+            },
         }
 
         # 2) 每任务 token（G2 装入：metrics_tokens 真源；原有字段名不改，只增）
@@ -304,7 +363,8 @@ def readout(target_date=None):
 
     latency = dict(latency_w["today"])
     if not latency["n"]:
-        latency["reason"] = "当日轨迹无 session_end.duration_seconds（G1 写路径未装前用轨迹口径兜底）"
+        latency["reason"] = ("当日无 duration_ms>0 的 run_health 行（缺键旧行计 unjudgeable、"
+                             "=0 行计 zero_duration_n；G1 写路径生效后新行带 duration_ms）")
     latency["windows"] = latency_w
     latency["task_run_definition"] = TASK_RUN_DEFINITION
     latency["excluded_probe_n"] = latency_w["today"].get("excluded_probe_n")
@@ -348,7 +408,8 @@ def render_table(d):
     for k in ("today", "last7d", "all"):
         w = lat["windows"][k]
         L.append(f"  {k:<6} p50={w['p50_ms']}ms p95={w['p95_ms']}ms n={w['n']} D={w['D']} "
-                 f"excluded_probe_n={w.get('excluded_probe_n')}")
+                 f"unjudgeable_n={w.get('unjudgeable_n')} zero_duration_n={w.get('zero_duration_n')} "
+                 f"excluded_probe_n={w.get('excluded_probe_n')} src={w.get('source')}")
     tok = d["tokens_per_task"]
     L.append(f"每任务token  [{tok['status']}] prompt p50={tok.get('prompt_p50')} p95={tok.get('prompt_p95')} "
              f"n={tok['n']} D={tok['D']}(自 {tok['since']}) | completion/total[{tok.get('completion_status')}] "

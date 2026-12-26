@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import threading
+import time as _time
 import uuid
 import hashlib
 from typing import List, Dict, Any, Optional, Callable, Union
@@ -888,6 +889,23 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
         # 断点续传:用于跟踪当前步骤
         _current_step = checkpoint.current_step if checkpoint else 0
 
+        # G1 duration_ms（阶段 2d）写路径起点：run 开始即落一行（duration_ms 待定=null）。
+        # 结束行由收尾处 record_run_exit 补齐；异常退出由 finally 的 ensure_exit_recorded 兜底。
+        _rh_t0 = _time.monotonic()
+        _rh_recorded = False
+        try:
+            from agent.run_health import record_run_start as _record_run_start
+            _record_run_start(
+                task_id=str(task_id or ""),
+                session_id=str(session_id or ""),
+                max_turns=int(
+                    self._resolved_max_turns
+                    if self._resolved_max_turns is not None
+                    else self.max_iterations
+                ),
+            )
+        except Exception as _rh_s_e:
+            logger.warning("[RUN_HEALTH] start 记录失败（已降级）：%s", _rh_s_e)
         try:
             # 恢复主运行时(Fallback后)
             self._restore_primary_runtime()
@@ -1147,7 +1165,11 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
                     session_id=str(session_id or ""),
                     content_len=_rh_content_len,
                     content_len_source=_rh_content_src,
+                    # G1 duration_ms（阶段 2d）：起止时刻之差（毫秒整数）+ has_written 一并落行
+                    duration_ms=int(round((_time.monotonic() - _rh_t0) * 1000)),
+                    has_written=bool(_rh_content_len > 0),
                 )
+                _rh_recorded = True
                 if _rh.get("fired"):
                     logger.error("[%s] [RUN_HEALTH] 当日越线出声: %s",
                                  str(task_id or "")[:8], _rh.get("fired"))
@@ -1258,6 +1280,26 @@ class MimirAetherAgent(RecoveryMixin, ExecMixin, CallersMixin, ConfigMixin):
             _final_content = self._strip_think_blocks(_final_content)
             return _final_content
         finally:
+            # G1 duration_ms（阶段 2d）· finally 兜底：异常退出（崩溃/取消/异常传播）也必须落一行；
+            # 主收尾路径已落行 ⇒ _rh_recorded=True ⇒ 不重复（ensure_exit_recorded 内部判）。
+            try:
+                import sys as _sys
+                from agent.run_health import ensure_exit_recorded as _rh_ensure
+                _rh_ensure(
+                    _rh_recorded,
+                    _sys.exc_info()[1],
+                    task_id=str(task_id or ""),
+                    session_id=str(session_id or ""),
+                    max_turns=int(
+                        self._resolved_max_turns
+                        if self._resolved_max_turns is not None
+                        else self.max_iterations
+                    ),
+                    duration_ms=int(round((_time.monotonic() - _rh_t0) * 1000)),
+                    has_written=False,
+                )
+            except Exception as _rh_fb_e:
+                logger.warning("[RUN_HEALTH] finally 兜底记录失败（已降级）：%s", _rh_fb_e)
             checkpoint_mgr.clear_checkpoint(task_id)
 
             # 保存轨迹
