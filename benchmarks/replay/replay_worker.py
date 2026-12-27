@@ -57,11 +57,30 @@ def _count_tool_calls(agent) -> int:
     return n
 
 
+def _resolve_replay_max_turns() -> int:
+    """回放 run 的 turn 上限：读**沙箱 config.yaml**（run_replay._apply_replay_max_turns 落 150）。
+
+    实测（3c-2）：活体入口 api_service.AgentManager.get_agent 把 max_iterations **硬编码 90**
+    （被测路径基线期冻结，不改它）⇒ 只在 worker 侧把 agent.max_iterations 设为沙箱真源值；
+    natural 流仍走原 90 路径。
+    """
+    from mimir_constants import resolve_max_iterations
+
+    r = resolve_max_iterations(caller="replay_worker")
+    return int(r.value)
+
+
 async def _run_one(prompt: str):
     from api_service import AgentManager
 
     mgr = AgentManager()
     agent = await mgr.get_agent("replay")
+    try:
+        _want_turns = _resolve_replay_max_turns()
+        if _want_turns and int(getattr(agent, "max_iterations", 0) or 0) != _want_turns:
+            agent.max_iterations = _want_turns
+    except Exception:
+        pass
     try:
         resp = await agent.run_conversation(prompt)
         err = ""

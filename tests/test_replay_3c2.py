@@ -70,3 +70,16 @@ def test_global_ledger_row_has_replay_trigger_source(tmp_path):
     assert row["turns_used"] == 12
     assert row["exit_reason"] == "natural"
     assert row["suite_index"] == 87
+
+
+def test_worker_resolves_max_turns_from_sandbox_config(tmp_path, monkeypatch):
+    rw = _load("replay_worker.py")
+    sandbox = tmp_path / "sandbox"
+    sandbox.mkdir()
+    (sandbox / "config.yaml").write_text("agent:\n  max_iterations: 150\n", encoding="utf-8")
+    monkeypatch.setenv("MIMIR_AETHER_HOME", str(sandbox))
+    monkeypatch.setenv("MIMIR_HOME", str(sandbox))
+    monkeypatch.delenv("MAX_ITERATIONS", raising=False)
+    monkeypatch.delenv("HERMES_MAX_ITERATIONS", raising=False)
+    monkeypatch.delenv("MIMIRAETHER_MAX_ITERATIONS", raising=False)
+    assert rw._resolve_replay_max_turns() == 150
