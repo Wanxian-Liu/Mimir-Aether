@@ -28,7 +28,7 @@
 
 ```bash
 export MIMIR_AETHER_HOME="${MIMIR_AETHER_HOME:-$(pwd)}"
-export HERMES_HOME="${HERMES_HOME:-$MIMIR_AETHER_HOME}"
+export HERMES_HOME="$MIMIR_AETHER_HOME"
 ./scripts/smoke_mimir_home.sh
 ```
 

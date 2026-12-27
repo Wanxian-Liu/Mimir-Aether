@@ -11,7 +11,7 @@
 set -euo pipefail
 
 MIMIR_REPO_ROOT="${MIMIR_REPO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-MIMIR_AETHER_HOME="${MIMIR_AETHER_HOME:-${HERMES_HOME:-$HOME/.mimiraether}}"
+MIMIR_AETHER_HOME="${MIMIR_AETHER_HOME:-${MIMIRAETHER_HOME:-$HOME/.mimiraether}}"
 
 cd "$MIMIR_REPO_ROOT"
 
@@ -23,7 +23,7 @@ if [[ -f "$MIMIR_AETHER_HOME/.env" ]]; then
 fi
 
 export MIMIR_AETHER_HOME
-export HERMES_HOME="${HERMES_HOME:-$MIMIR_AETHER_HOME}"
+export HERMES_HOME="$MIMIR_AETHER_HOME"
 
 pids=$(pgrep -f 'gateway/run\.py' || true)
 if [[ -n "${pids}" ]]; then

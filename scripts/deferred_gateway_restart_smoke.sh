@@ -18,7 +18,7 @@
 set -uo pipefail
 
 REPO="${MIMIR_REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-HOME_DIR="${MIMIR_AETHER_HOME:-${HERMES_HOME:-$HOME/.mimiraether}}"
+HOME_DIR="${MIMIR_AETHER_HOME:-${MIMIRAETHER_HOME:-$HOME/.mimiraether}}"
 UNIT="mimiraether.service"
 PORT="${MIMIR_PORT:-18999}"
 GATE="agent/empty_run_gate.py"

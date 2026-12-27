@@ -30,7 +30,7 @@ if [[ -z "${MIMIR_AETHER_HOME:-}" ]]; then
   fi
 fi
 
-HOME_DIR="${MIMIR_AETHER_HOME:-${HERMES_HOME:-$HOME/.mimiraether}}"
+HOME_DIR="${MIMIR_AETHER_HOME:-${MIMIRAETHER_HOME:-$HOME/.mimiraether}}"
 ART_DIR="$HOME_DIR/data/analysis_artifacts"
 
 if [[ ! -d "$ART_DIR" ]]; then

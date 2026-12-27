@@ -20,8 +20,10 @@ MimirAether de-platformed from OpenClaw/Hermes deploy layouts. Production sets *
 
 1. `MIMIR_AETHER_HOME`
 2. `MIMIRAETHER_HOME` (rename era)
-3. `HERMES_HOME` (legacy read — systemd / old deploys)
-4. Default `~/.mimiraether` (not the git checkout)
+3. Default `~/.mimiraether` (not the git checkout)
+
+> `HERMES_HOME` is **not** a fallback (第 20 单 · 跨环境假红族, 2026-10-07): it is
+> Hermes' own key. A set `HERMES_HOME` is ignored loudly (stderr `[mimir-home]`).
 
 **Data directory:** `get_mimir_data_dir()` → `{home}/data`
 
@@ -31,7 +33,7 @@ MimirAether de-platformed from OpenClaw/Hermes deploy layouts. Production sets *
 
 | Variable | Read in | Purpose | Replacement |
 |----------|---------|---------|-------------|
-| `HERMES_HOME` | `get_mimir_home()` fallback | Old unit files set only this | Set `MIMIR_AETHER_HOME` to same path |
+| `HERMES_HOME` | **no longer read for own-home** (2026-10-07) | Hermes' own key — never a Mimir home source | Set `MIMIR_AETHER_HOME` |
 | `MIMIRAETHER_HOME` | `get_mimir_home()` fallback | Rename-era installs | `MIMIR_AETHER_HOME` |
 | `OPENCLAW_SESSION_DB` | `get_mimir_session_search_db_path()` | Session search SQLite override | **`MIMIR_SESSION_DB`** (IND-03) |
 | `OPENCLAW_FTS5_DB` | `session_search_tool._default_fts5_db_path()` | FTS5 index path override | Document only; prefer under `data/` |

@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export MIMIR_AETHER_HOME="${MIMIR_AETHER_HOME:-$ROOT}"
-export HERMES_HOME="${HERMES_HOME:-$MIMIR_AETHER_HOME}"
+export HERMES_HOME="$MIMIR_AETHER_HOME"
 cd "$MIMIR_AETHER_HOME"
 if [[ -f "$MIMIR_AETHER_HOME/.env" ]]; then
   set -a

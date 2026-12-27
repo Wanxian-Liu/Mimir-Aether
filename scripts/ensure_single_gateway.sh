@@ -3,7 +3,7 @@
 set -euo pipefail
 
 MIMIR_REPO_ROOT="${MIMIR_REPO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-MIMIR_AETHER_HOME="${MIMIR_AETHER_HOME:-${HERMES_HOME:-$HOME/.mimiraether}}"
+MIMIR_AETHER_HOME="${MIMIR_AETHER_HOME:-${MIMIRAETHER_HOME:-$HOME/.mimiraether}}"
 PYTHON="${MIMIR_PYTHON:-$MIMIR_REPO_ROOT/.venv/bin/python}"
 [[ -x "$PYTHON" ]] || PYTHON="python3"
 
@@ -15,7 +15,7 @@ if [[ -f "$MIMIR_AETHER_HOME/.env" ]]; then
   set +a
 fi
 export MIMIR_AETHER_HOME
-export HERMES_HOME="${HERMES_HOME:-$MIMIR_AETHER_HOME}"
+export HERMES_HOME="$MIMIR_AETHER_HOME"
 
 _gateway_pids() {
   # Match only real python gateway processes (not bash wrappers that embed the path).

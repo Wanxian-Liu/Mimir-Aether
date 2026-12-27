@@ -184,9 +184,13 @@ def get_default_hermes_root() -> Path:
 
     In standard deployments this is ``~/.mimiraether`` (default home).
 
-    In Docker or custom deployments where ``MIMIR_AETHER_HOME`` / ``HERMES_HOME``
-    points outside ``~/.mimiraether`` (e.g. ``/opt/data``), returns that path
-    directly — that IS the root.
+    In Docker or custom deployments where ``MIMIR_AETHER_HOME`` /
+    ``MIMIRAETHER_HOME`` points outside ``~/.mimiraether`` (e.g. ``/opt/data``),
+    returns that path directly — that IS the root.
+
+    ``HERMES_HOME`` is **never** a source (第 20 单残余 · 跨环境假红族): it is
+    Hermes' own key; reading it made profile root / backup / update resolve to
+    ``~/.hermes`` inside a Hermes environment.
 
     In profile mode where the home is ``<root>/profiles/<name>``,
     returns ``<root>`` so that ``profile list`` can see all profiles.
@@ -196,10 +200,14 @@ def get_default_hermes_root() -> Path:
     Import-safe — no dependencies beyond stdlib.
     """
     native_home = _DEFAULT_MIMIR_HOME
-    env_home = os.environ.get("HERMES_HOME", "")
+    # 自家键序与 get_mimir_home() 一致；HERMES_HOME 是 Hermes 自家的键，不读。
+    env_home = ""
+    for _key in ("MIMIR_AETHER_HOME", "MIMIRAETHER_HOME"):
+        env_home = os.environ.get(_key, "").strip()
+        if env_home:
+            break
     if not env_home:
-        env_home = os.environ.get("MIMIR_AETHER_HOME", "")
-    if not env_home:
+        _warn_ignored_hermes_home()
         return native_home
     env_path = Path(env_home).expanduser()
     try:
@@ -216,7 +224,7 @@ def get_default_hermes_root() -> Path:
     if env_path.parent.name == "profiles":
         return env_path.parent.parent
 
-    # Not a profile path — HERMES_HOME itself is the root
+    # Not a profile path — the env home itself is the root
     return env_path
 
 
@@ -328,18 +336,52 @@ def is_container() -> bool:
 
 # ── Path helper functions ─────────────────────────────────────────────────────
 
+def _own_profile_dir_from_hermes_home() -> str | None:
+    """HERMES_HOME 只在**指向自家 home 树内**时才被认（mimir_cli profile 模式）。
+
+    mimir_cli/main.py::_apply_profile_override 会把 HERMES_HOME 设成
+    ``<自家>/profiles/<name>`` 来表达「活动 profile」——那是自家路径，仍认。
+    指向别处（Hermes 自家的 ~/.hermes）⇒ 不是自家，拒收（第 20 单残余）。
+    """
+    legacy = os.getenv("HERMES_HOME", "").strip()
+    if not legacy:
+        return None
+    try:
+        lp = Path(legacy).expanduser().resolve()
+        roots = [_DEFAULT_MIMIR_HOME.resolve()]
+        for _key in ("MIMIR_AETHER_HOME", "MIMIRAETHER_HOME"):
+            _v = os.getenv(_key, "").strip()
+            if _v:
+                roots.append(Path(_v).expanduser().resolve())
+        for _r in roots:
+            if lp == _r or _r in lp.parents:
+                return legacy
+    except OSError:
+        return None
+    return None
+
+
 def get_subprocess_home() -> str | None:
     """Return a per-profile HOME directory for subprocesses, or None.
 
-    When ``{HERMES_HOME}/home/`` exists on disk, subprocesses should use it
+    When ``{own_home}/home/`` exists on disk, subprocesses should use it
     as ``HOME`` so system tools (git, ssh, gh, npm …) write their configs
-    inside the Hermes data directory instead of the OS-level ``/root`` or
+    inside the Mimir data directory (own-home keys only — a foreign
+    ``HERMES_HOME`` is ignored, 第 20 单残余) instead of the OS-level ``/root`` or
     ``~/``.
     """
-    hermes_home = os.getenv("HERMES_HOME")
-    if not hermes_home:
+    home = _own_profile_dir_from_hermes_home() or ""
+    if not home:
+        for _key in ("MIMIR_AETHER_HOME", "MIMIRAETHER_HOME"):
+            _v = os.getenv(_key, "").strip()
+            if _v:
+                home = _v
+                break
+        if os.getenv("HERMES_HOME", "").strip():
+            _warn_ignored_hermes_home()
+    if not home:
         return None
-    profile_home = os.path.join(hermes_home, "home")
+    profile_home = os.path.join(home, "home")
     if os.path.isdir(profile_home):
         return profile_home
     return None
