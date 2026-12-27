@@ -8,6 +8,12 @@ REPO_ROOT="${MIMIR_REPO_ROOT:-}"
 if [[ -z "$REPO_ROOT" ]]; then
     REPO_ROOT="$(cd "$SCRIPT_DIR" && git rev-parse --show-toplevel 2>/dev/null || echo "$SCRIPT_DIR")"
 fi
+# 解释器统一走项目 venv（2026-12-27 议题五·监控入口）：
+# 裸 python3 = 系统 python，缺依赖 → `cli.py` 直接 ImportError，
+# 看门狗「自动拉起 gateway」那一支就永远不会成功（实测 rc=1）。
+PYTHON_BIN="${REPO_ROOT}/.venv/bin/python3"
+[[ -x "$PYTHON_BIN" ]] || PYTHON_BIN="$(command -v python3 || echo python3)"
+
 MIMIR_DATA="${MIMIR_AETHER_HOME:-$HOME/.mimiraether}"
 LOG_DIR="$MIMIR_DATA/logs"
 mkdir -p "$LOG_DIR"
@@ -30,7 +36,7 @@ check_and_restart() {
     find "$REPO_ROOT" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
     find "$REPO_ROOT" -name "*.pyc" -delete 2>/dev/null || true
 
-    (cd "$REPO_ROOT" && python3 cli.py gateway start) >> "$LOG_FILE" 2>&1
+    (cd "$REPO_ROOT" && "$PYTHON_BIN" cli.py gateway start) >> "$LOG_FILE" 2>&1
 
     # 等5秒验证
     sleep 5
