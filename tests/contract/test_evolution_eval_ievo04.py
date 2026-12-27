@@ -114,6 +114,7 @@ EMBED_TOUCHING_SH = (
     "scripts/start.sh",
     "watchdog.sh",
     "run_ralph_tier0.sh",
+    "scripts/tool_quality_weekly.sh",  # import agent.* ⇒ 需 venv（裸 python3 实测缺 aiohttp）
 )
 
 
