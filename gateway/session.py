@@ -1435,9 +1435,40 @@ class SessionStore:
         def _job() -> None:
             self._do_append_to_sessions_search_index(session_id, snapshot)
 
-        self._schedule_search_index("sessions_search_append", _job)
+        self._schedule_search_index(
+            "sessions_search_append", _job, session_id=session_id
+        )
 
-    def _schedule_search_index(self, label: str, job) -> None:
+    def _mark_index_drop(self, session_id: str | None, label: str) -> None:
+        """落盘「索引任务被丢」标记（append-only · 可复算）。
+
+        修法：丢任务不再静默——写 data/index_drops.jsonl（每行一个 session_id+label）
+        ，补回口径 = 「jsonl 会话窗口行 − 库内行」（见本段上方 _schedule_search_index）。
+        """
+        if not session_id:
+            return
+        try:
+            from mimir_constants import get_mimir_home
+
+            path = Path(get_mimir_home()) / "data" / "index_drops.jsonl"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(
+                    json.dumps(
+                        {"ts": time.time(), "session_id": session_id, "label": label},
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+        except Exception as e:  # noqa: BLE001 — 标记失败必须可听
+            logger.error(
+                "SEARCH-INDEX-DROP-MARK-FAILED session=%s label=%s err=%s",
+                session_id, label, e,
+            )
+
+    def _schedule_search_index(
+        self, label: str, job, *, session_id: str | None = None
+    ) -> None:
         """单写者调度器（append / rewrite 共用）。
 
         inline 环境变量 = 同步执行（负控/排障）；否则入 ``max_workers=1`` 线程池，
@@ -1455,10 +1486,16 @@ class SessionStore:
                 _SEARCH_INDEX_PENDING += 1
         if overflow:
             logger.warning(
-                "SEARCH-INDEX-BACKLOG pending>=%d drop task=%s",
+                "SEARCH-INDEX-BACKLOG pending>=%d drop task=%s session=%s",
                 _SEARCH_INDEX_MAX_PENDING,
                 label,
+                session_id,
             )
+            # 2026-12-27 修（D2-d 实证 113 条永久缺失）：旧实现只打一行 WARNING 就
+            # return —— 该条消息在 sessions_search.db 里永久消失（jsonl 有、索引无、
+            # 无标记、watchdog 只看 mtime ⇒ 看不见）。实测 12-17 46 条 + 12-22 67 条
+            # = 113 条，与 BACKLOG 行数逐条对应。现在落盘丢任务标记，供补回。
+            self._mark_index_drop(session_id, label)
             return
 
         def _run() -> None:
@@ -1506,7 +1543,9 @@ class SessionStore:
         def _job() -> None:
             self._do_rewrite_sessions_search_index(session_id, snapshot)
 
-        self._schedule_search_index("sessions_search_rewrite", _job)
+        self._schedule_search_index(
+            "sessions_search_rewrite", _job, session_id=session_id
+        )
 
     def _do_rewrite_sessions_search_index(
         self, session_id: str, messages: list[dict[str, Any]]
