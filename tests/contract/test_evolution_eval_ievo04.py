@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -86,3 +87,46 @@ def test_compare_cli_against_repo_baseline(tmp_path: Path):
         check=False,
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
+
+# ── 议题五（2026-12-27）：python 入口必须走项目 .venv ─────────────────────────
+# 根因：裸 python3 = 系统解释器（无 torch / sentence-transformers）⇒ 语义腿静默
+# 降级 hash(384) vs 集合 bge-m3(1024) 维度不匹配 ⇒ semantic_hit_rate 假 0.0。
+# 本闸门守两向：① 本入口不得出现裸 python3 调用 ② 已知 embed 触达入口必须 venv 优先。
+
+def test_run_evolution_eval_uses_project_venv():
+    text = RUN_SCRIPT.read_text(encoding="utf-8")
+    code_lines = [
+        line for line in text.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    assert 'PYTHON_BIN="${ROOT}/.venv/bin/python3"' in text
+    assert "exit 2" in text  # venv 缺失 fail-fast，不静默回落
+    bare = [line for line in code_lines if re.search(r"(?<![\w./])python3(?![\w.])", line)]
+    assert bare == [], bare
+
+
+EMBED_TOUCHING_SH = (
+    "scripts/run_evolution_eval.sh",
+    "scripts/ensure_single_gateway.sh",
+    "scripts/restart_gateway_hard.sh",
+    "scripts/deferred_gateway_restart_smoke.sh",
+    "scripts/mimir_health_check.sh",
+    "scripts/start.sh",
+    "watchdog.sh",
+    "run_ralph_tier0.sh",
+)
+
+
+def test_embed_touching_shell_entries_prefer_project_venv():
+    missing = []
+    for rel in EMBED_TOUCHING_SH:
+        path = ROOT / rel
+        if not path.is_file():
+            missing.append(f"{rel}: missing")
+            continue
+        text = path.read_text(encoding="utf-8")
+        has_venv = ".venv/bin/python3" in text or ".venv/bin/python" in text
+        venv_first = "venv" in text and (".venv/bin/python" in text or "MIMIR_TIER0_PYTHON" in text)
+        if not (has_venv and venv_first):
+            missing.append(f"{rel}: no .venv interpreter")
+    assert missing == [], missing
