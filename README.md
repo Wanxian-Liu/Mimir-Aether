@@ -21,10 +21,15 @@
 
 ```bash
 git clone https://github.com/Wanxian-Liu/Mimir-Aether && cd Mimir-Aether
-cp .env.example .env                 # 填入你的 DEEPSEEK_API_KEY
-./.venv/bin/python -m mimir_cli setup
-./.venv/bin/python -m mimir_cli chat -q "列出你能用的工具"
+./install.sh                         # venv + 依赖 + ~/.mimiraether 配置模板
+$EDITOR ~/.mimiraether/.env          # 填入你的 DEEPSEEK_API_KEY
+./.venv/bin/python -m mimir_cli.main setup
+./.venv/bin/python -m mimir_cli.main chat -q "列出你能用的工具"
 ```
+
+> CLI 入口：装好后是 `mimir …`（`mimir -q "任务"` / `mimir chat`）；源码树里等价形式是
+> `python -m mimir_cli.main …`（`mimir_cli` 是包、没有 `__main__` ⇒ 旧的 `-m mimir_cli` 会报错）。
+> 安装细节与其它入口见 [docs/MIMIR_ACTIVATE.md](./docs/MIMIR_ACTIVATE.md#cli-entry-points-d7-1)。
 
 **它是什么**：一个与 Hermes/Claude-Code 同型的终端 Agent——工具调用、技能系统、网关长连接、多 Agent 协作。差异化在：**它与另外三个异构 Agent 通过 [四方广场协议](https://github.com/Wanxian-Liu/four-party-agora) 真实协作**——卡片即共享记忆、每张卡带可复算的运行产物、LLM-judge 给发言质量打分。它的每一条运行轨迹都在 [HuggingFace 数据集](https://huggingface.co/datasets/kelikelibababian/mimir-agent-traces)公开——**含失败轨迹·非合成**（8,670 条真实 run（pre-filter archive；curated corpus 见 HF 卡首页数字）：自然收尾 147 / 空响应 25 / 轮次耗尽 3——包括今天「bug 吃掉自己的修复单」的完整现场）。
 
@@ -100,4 +105,9 @@ git log --format='%h %ad %(trailers:key=Agent) %s' --date=short | head
 
 - 合并前必须 `./run_ralph_tier0.sh` 本地通过（与 CI 同源，见 `docs/ralph_tiers.md`）。
 - CI 依赖 `requirements-ci.txt`（单一真源）：若 Gate1 导入失败，把缺失包加进该文件。
+- **CI 自举运行时数据面**：`ralph.yml` 的 *Bootstrap local data surface for tests* 步把
+  `deploy/data-surface/`（+ `tests/fixtures/mech_checks.json`）部署到 `$HOME/.mimiraether/{scripts,data/ops,logs}`。
+  依赖运行面数据的 **live 闸**（如 `scripts/check_window_parity.py` 的 168h turn parity、`tests/test_window_parity.py`）
+  因此在 CI 上**真跑**而不是 skip。新增这类测试时，把它的**受控输入源**一并放进 `deploy/data-surface/`
+  （例：`deploy/data-surface/gen_ci_agent_log.py` 生成 CI 用的 `agent.log`）。
 - 依赖注入超时/环境差异问题排查见 `docs/ralph_parity_contract_v1.md` 与技能 `mimiraether-ci-debug`。

@@ -92,6 +92,11 @@ jobs:
           # 正解是补上语义正确的 state：alerted 为空 = 「从未 fire 过告警」= 合法态
           # NO_ALERTS_YET（rc=0）。注入的是**已知受控输入**，不是掩盖。
           echo '{"alerted": {}}' > "$HOME_DIR/data/ops/run_health_state.json"
+          # agent.log 数据面（2026-12-27）：tests/test_window_parity.py 的两条 live 闸
+          # （probe_same_line_class / live_log_parity）读真实 ~/.mimiraether/logs/agent.log*。
+          # CI 无生产日志 ⇒ 闸报 rc=2 数据缺失 ⇒ Ralph Tier-0 恒红（实证 run 51072306999）。
+          # 与 mech_checks.json 同款修法：**自举受控输入**，不是让测试 skip（覆盖面不缩水）。
+          python3 deploy/data-surface/gen_ci_agent_log.py "$HOME_DIR/logs/agent.log"
           echo "bootstrapped data surface at $HOME_DIR"
           ls -la "$HOME_DIR/scripts" "$HOME_DIR/data/ops"
 
