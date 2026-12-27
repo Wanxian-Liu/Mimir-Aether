@@ -103,12 +103,50 @@ def _select(items: list, quota: dict) -> list:
     return out
 
 
+REPLAY_MAX_TURNS = 150  # 3c-2：试点 long 撞 max_turns=90 截断 ⇒ 回放 run 提到 150（natural 90 不动）
+
+
+def _apply_replay_max_turns(cfg_path: Path, value: int = REPLAY_MAX_TURNS) -> None:
+    """只改沙箱内 config.yaml 的 agent.max_iterations（natural 真源件不动）。
+
+    文本级改写（保注释/布局）：在顶层 agent: 块内替换/插入 max_iterations；
+    无 agent: 块时追加一段。缺文件 ⇒ RuntimeError（fail-closed，禁静默回落 90）。
+    """
+    if not cfg_path.exists():
+        raise RuntimeError("sandbox config.yaml missing: %s" % cfg_path)
+    lines = cfg_path.read_text(encoding="utf-8").splitlines()
+    start = next((i for i, ln in enumerate(lines) if ln.startswith("agent:")), None)
+    if start is None:
+        lines.append("agent:")
+        lines.append("  max_iterations: %d" % value)
+    else:
+        end = len(lines)
+        for j in range(start + 1, len(lines)):
+            ln = lines[j]
+            if ln.strip() and not ln.startswith((" ", "\t", "#")):
+                end = j
+                break
+        hit = None
+        for j in range(start + 1, end):
+            s = lines[j].lstrip()
+            if s.startswith("max_iterations:") or s.startswith("max_turns:"):
+                hit = j
+                break
+        if hit is not None:
+            indent = lines[hit][: len(lines[hit]) - len(lines[hit].lstrip())]
+            lines[hit] = "%smax_iterations: %d" % (indent, value)
+        else:
+            lines.insert(start + 1, "  max_iterations: %d" % value)
+    cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def _prep_sandbox(root: Path, real_home: Path) -> None:
     for d in ("logs", "data", "memory", "tmp"):
         (root / d).mkdir(parents=True, exist_ok=True)
     cfg = real_home / "config.yaml"
     if cfg.exists():
         shutil.copy2(cfg, root / "config.yaml")
+        _apply_replay_max_turns(root / "config.yaml", REPLAY_MAX_TURNS)
     # 凭据件不复制进沙箱：改为把其中 KEY=VALUE 注入子进程 env（沙箱目录不留密钥）
 
 
@@ -174,7 +212,7 @@ def _eval_assertions(assertions: list, vals: dict):
     return passed, len(assertions), failed
 
 
-def _append_ledger(path: Path, row: dict) -> None:
+def _append_replay_ledger(path: Path, row: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -298,7 +336,9 @@ def main() -> int:
         try:
             proc = subprocess.run(
                 [str(VENV_PY), str(Path(__file__).with_name("replay_worker.py")),
-                 "--sandbox", str(root), "--prompt-file", str(pf), "--out", str(wout)],
+                 "--sandbox", str(root), "--prompt-file", str(pf), "--out", str(wout),
+                 "--global-ledger", str(logs / "run_health.jsonl"),
+                 "--suite-index", str(si)],
                 cwd=str(REPO), env=env, capture_output=True, text=True, timeout=a.timeout)
             rc = proc.returncode
             err_tail = proc.stderr[-600:]
@@ -338,8 +378,8 @@ def main() -> int:
             row.setdefault("duration_ms", rec.get("duration_ms"))
             row["trigger_source"] = "replay"
             row["suite_index"] = si
-            _append_ledger(logs / "replay_run_health.jsonl", row)
-            _append_ledger(logs / "replay_runs.jsonl", {
+            _append_replay_ledger(logs / "replay_run_health.jsonl", row)
+            _append_replay_ledger(logs / "replay_runs.jsonl", {
                 "ts": now.isoformat(timespec="seconds"),
                 "date": now.date().isoformat(),
                 "suite_index": si,

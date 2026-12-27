@@ -10,6 +10,9 @@
   - prompt_tokens / completion_tokens / api_calls ← agent 会话累加器（callers_mixin 唯一 usage 咽喉）
   - tool_calls ← agent.conversation_history 里 assistant 消息的 tool_calls 计数
 - 结果写 --out（JSON），stdout 亦打印一行。
+- **全局 run_health 透传（3c-2）**：--global-ledger 给出真实 home 的 logs/run_health.jsonl 时，
+  额外 append 一行回放行（trigger_source=replay + duration_ms/turns_used/exit_reason/suite_index）——
+  只增回放行，不碰 natural 行。
 """
 from __future__ import annotations
 
@@ -68,11 +71,38 @@ async def _run_one(prompt: str):
     return agent, str(resp or ""), err
 
 
+def _append_global_run_health(ledger: Path, rh: dict, rec: dict, suite_index: int) -> dict:
+    """把本条的 run_health 行透传进全局账（真实 home）。只增 trigger_source=replay 行。
+
+    字段取自沙箱 logs/run_health.jsonl 末行（core_loop 自落），缺项用 rec 兜底；
+    trigger_source 强制 replay（natural 行口径不动）；suite_index 供对账。
+    """
+    import datetime as _dt
+
+    row = dict(rh or {})
+    now = _dt.datetime.now()
+    row.setdefault("ts", now.isoformat(timespec="seconds"))
+    row.setdefault("date", now.date().isoformat())
+    row["exit_reason"] = row.get("exit_reason") or rec.get("exit_reason", "")
+    row["turns_used"] = int(row.get("turns_used", rec.get("turns_used", 0)) or 0)
+    if row.get("duration_ms") is None:
+        row["duration_ms"] = rec.get("duration_ms")
+    row["trigger_source"] = "replay"
+    if suite_index is not None and suite_index >= 0:
+        row["suite_index"] = int(suite_index)
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with open(ledger, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return row
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sandbox", required=True)
     ap.add_argument("--prompt-file", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--global-ledger", default="", help="真实 home 的 logs/run_health.jsonl（回放行透传落点）")
+    ap.add_argument("--suite-index", type=int, default=-1)
     a = ap.parse_args()
 
     root = Path(os.path.realpath(os.path.abspath(a.sandbox)))
@@ -115,6 +145,9 @@ def main() -> int:
         "run_health_row": rh,
     }
     rec["total_tokens"] = rec["prompt_tokens"] + rec["completion_tokens"]
+    if a.global_ledger:
+        rec["global_run_health_row"] = _append_global_run_health(
+            Path(a.global_ledger), rh, rec, a.suite_index)
     Path(a.out).write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({k: rec[k] for k in ("exit_reason", "turns_used", "duration_ms",
                                           "prompt_tokens", "completion_tokens",
