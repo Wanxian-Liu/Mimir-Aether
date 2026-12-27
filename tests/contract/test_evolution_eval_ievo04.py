@@ -99,7 +99,7 @@ def test_run_evolution_eval_uses_project_venv():
         line for line in text.splitlines()
         if line.strip() and not line.strip().startswith("#")
     ]
-    assert 'PYTHON_BIN="${ROOT}/.venv/bin/python3"' in text
+    assert 'PYTHON_BIN="${MIMIR_PYTHON:-${ROOT}/.venv/bin/python3}"' in text
     assert "exit 2" in text  # venv 缺失 fail-fast，不静默回落
     bare = [line for line in code_lines if re.search(r"(?<![\w./])python3(?![\w.])", line)]
     assert bare == [], bare

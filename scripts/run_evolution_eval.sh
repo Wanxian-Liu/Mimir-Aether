@@ -20,7 +20,9 @@ cd "$ROOT"
 # python (/usr/bin/python3, 无 torch/sentence-transformers) -> embedding 解析
 # 静默降级 hash(384) vs collection bge-m3(1024) 维度不匹配 -> semantic_hit_rate
 # 假 0.0。统一用 ${ROOT}/.venv/bin/python3，缺失即 fail-fast。
-PYTHON_BIN="${ROOT}/.venv/bin/python3"
+# 覆盖口：与 ensure_single_gateway.sh（MIMIR_PYTHON）/ pytest_isolated.sh（MIMIR_TIER0_PYTHON）
+# 同款约定——允许显式注入解释器（例如复核方拿系统 py 做负控）。
+PYTHON_BIN="${MIMIR_PYTHON:-${ROOT}/.venv/bin/python3}"
 if [[ ! -x "${PYTHON_BIN}" ]]; then
   echo "run_evolution_eval: FATAL missing ${PYTHON_BIN} (venv with torch+sentence-transformers required)" >&2
   exit 2
